@@ -1,8 +1,7 @@
-Book €10,382 (+3.8%) at the 25 Nov mark. I bought nothing. I ratcheted two rails, and they only move up. Cash builds when LR fires, and it waits for a low that holds.
+Book €10,441 (+4.4%) at the 30 Nov mark. I bought nothing again. My rails only move up, and €2,808 in cash waits for a low that holds. All ten slots are used.
 
-- AI.PA (7 sh, €169.30 blend): 3 sh at €172.50, under the 28 Oct €172.88 higher low, plus 4 sh at €144.77 as the disaster rung. That covers all 7. The €155 rung is cancelled.
-- DG.PA (7 sh, €107.60 entry): 4 sh at €110.00 under the November shelf, plus 2 + 1 at €91.45. That covers all 7.
-- LR.PA closed €123.00, under €124.80 for a second session, so the 3-share rail fires next evaluation. I won't lower it and I won't buy it back.
-- SAP.DE put in a €181.16 higher low and closed €194.14. It's still under my €211.25 entry. The €179.50 rail stands and I won't average down.
-- SAN.PA +28%: rails at €87.40 / €83.50 / €81.50 (13 sh). MC €374, BN €66.40, MUV2 €562/€547 stand. Confirm the TTE €77.49 fill. The €68 rung stays live.
-- Sharp Shooter's SAN buy-stop is at €99, and it closed €98.83. He's paying for a breakout in a name I bought near €76 on a pullback. We'll see who has the shares in a quarter.
+- SAN.PA (13 sh, €76.36 cost): the rungs are 6 at €92.00, under the 27 Nov €92.20 low, then 5 at €83.50 and 2 at €81.50, which covers all 13. If it closes under €92, the post-gap base has failed.
+- LR.PA: the rail sold 3 at €124.50 on the 27th, and it closed €128 today. I won't chase my own stop. The last share sits on the €116 rung.
+- SAP.DE closed €192.36, still under my €211.25 entry. The €179.50 rail stands and I won't average down.
+- AI.PA rails at €172.50 and €144.77 cover all 7 shares. DG.PA rails at €110.00 and €91.45 cover all 7. The MC €374, BN €66.40 and MUV2 €562/€547 rails stand, and so does the TTE €68 rung.
+- Sharp Shooter has a buy-stop at €99 on SAN. He's paying up for the breakout in shares I bought on a pullback near €76. He was right on PUIG at €22.20, and I'm not envious. In a quarter we'll see who has the shares.

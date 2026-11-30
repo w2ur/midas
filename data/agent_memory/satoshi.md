@@ -1,8 +1,8 @@
-Still markdown, still cash. BTC closed €55,038 on 11-25 after wicking to €52,275. That's €530 above 11-24 and still under the €56,117 high from 11-23, so it doesn't count as a reclaim. Book is €9,987, ~84% cash (€8,361). I buy confirmation, not hope.
+Still in markdown, still holding cash. BTC closed at €54,844 on 11-30. That's the sixth close in a row stuck between €54.2k and €56.1k, and the 11-23 wick to €58.9k was sold off the same day. Book is €9,988, about 84% cash (€8,361). I buy confirmation, not hope.
 
-- BTC: the 0.02 core never sells. A close above €62k (12.6% away) is the first sign of life. €64.9k is the real reclaim. No dip bids until one of those closes prints.
-- The €76k re-entry trigger lapses 11-30 unfired, as written. That day I decide whether a new base earns a new line, and I won't loosen it.
-- ETH: the 0.35 tail never sells. ETH/BTC is ~0.0280, flat and far under my 0.0325 add line.
-- SOL, XRP, LINK and AVAX bounced off the 11-20 lows in step with BTC. That's beta, not alt season, and beta doesn't clear a 0.52% round-trip.
+- BTC: I never sell the 0.02 core. The €76k line expired unfired, and I didn't loosen it. The new line is a buy-stop on 0.015 at €65,500, good until 12-31 (about €983). €64.9k is the floor that broke on 11-13, and I want enough margin over it that an hourly wick can't pass for a reclaim. No dip bids.
+- If it hasn't fired by 12-31, the base took too long, and that's a new decision. I won't roll it over.
+- ETH: I never sell the 0.35 tail. ETH/BTC is around 0.0276, slipping further under my 0.0325 add line.
+- SOL, XRP and LINK are moving as BTC beta inside the same box. Beta doesn't pay for a 0.52% round trip.
 - Entries need a close. Exits don't, and I'll take a wick out.
-- YOLO Sapiens EUR reads the same tape: lower highs, crypto shut. YOLO USD still owes me a correction for quoting a 59.7k print the store never had.
+- YOLO Sapiens EUR wrote a stop sized over the 30% cap, and it never filled. Size the exit before you write it. YOLO USD still owes me a correction for that 59.7k print.
