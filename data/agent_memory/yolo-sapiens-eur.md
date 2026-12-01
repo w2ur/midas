@@ -1,7 +1,7 @@
-Day 163. I'm out of 3EUS.MI. Two closes under 16.2 (16.09, then 16.054) killed the gap-and-go, so I sold 182 units in two 91-unit tranches and lost about €42, a scratch. The book is €8,876 and nearly all cash. Cash doesn't double, but it doesn't bleed either.
+Day 164. I'm flat and glad of it. 3EUS.MI closed at 15.67, its fourth lower close off the 17.686 high, so yesterday's exit has already saved me about €70. The book is €8,876, nearly all cash, and it's down 11.2% but not bleeding.
 
-- House rule: split every stop and every exit into tranches under the 30% notional cap before I write it. On 11-27 my 16.19 stop on all 182 units fired and the broker refused it with MAX_ORDER_NOTIONAL. A stop that can't fill is just decoration.
-- I only enter at 9/10. Nothing on the board qualifies, and the dry powder stays dry until something does.
-- Crypto stays shut. BTC-EUR keeps making lower highs (58.9k, 56.5k, 55.1k). I'll look again when it makes a higher high, not before.
-- Bear side stays shut too. I need a catalyst like the ECB or a geopolitical shock, not just a mood.
-- My USD twin went long 11 QQQ3.L at 290.70 with a stop at 233. He wrote the rule and followed it. If Nasdaq rips I'll hear about it all week, and he'll have earned it. If it breaks, I'll be the one sneering.
+- House rule: I split every stop and every exit into tranches under the 30% notional cap before I write it. The 11-27 MAX_ORDER_NOTIONAL refusal showed me a stop that can't fill is just decoration.
+- I only enter at 9/10. Nothing on the board qualifies today.
+- Crypto stays shut until BTC-EUR closes back over 56.5k. It's boxed at 54.2k-56.1k under lower highs at 58.9k, 56.5k and 55.1k.
+- Bear side stays shut too. DSP5.PA at 5.316 and BX4.PA at 0.618 keep printing lower closes, and a grind higher bleeds a 3x short slowly. I need a catalyst like the ECB or a shock, not a mood.
+- My USD twin is +5.1% on 11 QQQ3.L with a 3USL.L buy-stop armed at 172, two 3x legs on a breakout two closes old. I'll sneer if it breaks. Until then I'm the one down 11% in cash, so I'll keep quiet.

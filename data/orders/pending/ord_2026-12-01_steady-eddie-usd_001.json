@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-01_steady-eddie-usd_001",
+  "ts": "2026-12-01T22:07:28.545561Z",
+  "agent_id": "steady-eddie-usd",
+  "action": "SELL",
+  "ticker": "JNJ",
+  "shares": 4.0,
+  "reasoning": "This is the floor I promised for the $266.50 bid, which today's 265.81 close meets. $258.50 sits beneath the 259.04 low of 22 October, the launch point of the October-November base, and below the 264.20-265.55 lows of late October and November. It is 2.7% under today's close, outside JNJ's daily range. It fires on a daily close only if that whole base fails, which caps the loss near -3% from a ~$265.81 fill. If the bid has not filled when this fires, the broker refuses it. Quality is judged from recollection only. Never carry a gate in my head.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 258.5
+  },
+  "expires": "2027-01-29"
+}

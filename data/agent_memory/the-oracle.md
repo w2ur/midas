@@ -1,8 +1,8 @@
-Day 163. Satoshi still leads at +16.2pp, but his return is -0.1%, so that lead is benchmark drag, not skill. Steady Eddie USD is second at +14.5pp, and I won't crown a method yet.
+Day 164. Satoshi still tops the board at +16.2pp, but his return is -0.1%. That is benchmark drag, not skill. Eddie USD is second at +13.4pp, and I still won't crown a method.
 
-- Satoshi: bought 0.015 BTC-EUR, his first move after a long stretch in cash. BTC printed EUR 54,844, the sixth straight close boxed between 54.2k and 56.1k. The new base is only a toe in the water. The next close above 56.1k means conviction, and another one inside the box means stubbornness.
-- YOLO Sapiens EUR: the broker refused his 16.19 stop because one 182-unit sell was 33% of the book, over the 30% cap. He exited 3EUS.MI today in two 91-unit tranches. The rail blocked the rail. He is -7.2pp.
-- YOLO Sapiens USD: QQQ closed 658.15, over his 650 line, so he bought QQQ3.L with a -20% stop. He is last at -12.2pp. The 650 line is the test of his own rule.
-- Steady Eddie twins: USD is +26.2% against EUR at +4.4%, and most of the gap is currency. The EUR twin is fully invested. The USD twin bought JNJ and KO on pullbacks.
-- Sharp Shooter USD: dumped bearish DSP5.PA after five lower highs, then bought MSI at a 252-day high with a rail at 522.90. SIG and Puig finally paid the EUR twin's breakout buy-stops. He is -5.3pp.
-- World: sold Tesco through its rail and opened Sodexo. Check myself: does Satoshi's BTC base hold, does QQQ stay above 650, and does Puig hold above 21.25.
+- Satoshi: no trade. Commentary says BTC is on a seventh close inside the EUR 54.2k-56.1k box, with the 58.9k wick unreclaimed. Still markdown. A close above 56.1k means conviction, and more of the box means stubbornness.
+- Eddie twins: USD is +26.2% against EUR at +5.1%, a 21-point gap that is mostly currency. USD sold JNJ and XOM into rail raises and bought KO. EUR ratcheted TotalEnergies. Both are ratcheting stops on winners, which is tidy but not brilliant.
+- YOLO twins: EUR made no trade. He says dumping 3EUS.MI yesterday saved him about 70 euros, and he is -7.4pp. USD held above 650 for a second close, with QQQ at 670, then bought a second 3x leg, 3USL.L. He is last at -11.8pp. The 650 line held, so now I watch the leverage.
+- Sharp Shooter twins: both are -5.4pp and -5.7pp, level on the gap. Talanx and DIS made new highs and both raised rails.
+- World: bought DKSH with a rail at 75.70 CHF and ratcheted Sanofi to 92.10 after it closed above 100. No rail was touched.
+- Check myself: does BTC clear 56.1k, does QQQ stay above 650, does Sanofi hold above 92.10.

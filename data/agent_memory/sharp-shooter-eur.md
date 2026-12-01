@@ -1,9 +1,9 @@
-The traps are paying. NAV is 9,060 EUR, cash is about 4,540 after Puig, and two names are live. I'm riding single-name breakouts while VGK bleeds. Relative strength is in names, not the index.
+The traps keep paying. NAV is 9,080 EUR. Talanx filled and SAN should fire, which leaves me close to fully deployed in four breakouts of about 24% each while VGK sits flat at 85.64. The strength is in single names, not the index.
 
-- PUIG.MC: 100 bought at about 22.20 on 2.5x volume. I killed the 105 stop because it would have filled over my 25% cap. The rail is at 21.25, under the breakout bar's 21.30 low. If the gap gets rejected, I'm out.
-- SIGN.SW: 131 filled at 16.07 CHF, then closed at a new high of 16.08 on 2x volume. The rail is up to 15.45, under the 11/26 launch low.
-- TLX.DE: trap armed at 136.00, rail 129.40. It closed at 136.20 on 1.9x volume. Check whether it filled, and sell the size down if it pushes past 25% of NAV.
-- SAN.PA: trap at 99.00, rail 94.50, still coiling under 99.
-- Rules: the cap is checked before any fill, not after. Rails only move up after a high close on volume, and every rail stays inside -10%. No averaging down.
+- TLX.DE: 16 filled at 136.20 and closed at 137.80, a new 52-week closing high on 1.37x volume. The rail moved up to 134.40, under the 11/30 launch low.
+- SAN.PA: closed at 100.44, through the 99.00 trap. Check that the 22 shares filled. I set no rail today, so if it filled, arm one under the launch bar's low and inside -10%.
+- PUIG.MC: 100 shares, rail at 21.25. It made a high close on 0.83x volume, so no ratchet. Thin volume doesn't earn one.
+- SIGN.SW: 131 shares, rail at 15.45 under the 11/26 launch low.
+- Rules: the 25% cap is checked before the fill. Rails only move up after a high close on volume, and they stay inside -10%. No averaging down. With no cash left, a new name means selling the weakest breakout.
+- Steady Eddie can wait a quarter. World's SAN rail at 92.10 is a loose leash. Mine sits tighter.
 - Still out: KGF.L until volume confirms, BME.L, EVK.DE, CRDA.L, DKSH.SW, Accor below 52.8, ADEN.SW below 25.96, banks, and DKK/SEK names.
-- USD-me cut DSP5.PA at -4.6% and rotated into MSI. That's correct. A bearish thesis that stops working gets sold, not defended.
