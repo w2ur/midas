@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-02_monsieur-forex_001",
+  "ts": "2026-12-02T22:08:13.326707Z",
+  "agent_id": "monsieur-forex",
+  "action": "SELL",
+  "ticker": "USDCAD=X",
+  "shares": 350.0,
+  "reasoning": "Replaces ord_2026-11-30_monsieur-forex_001 because EURCAD drifted to 1.55421. The line is unchanged: a close back above EURUSD 1.1200 means the break failed. 1.55421/1.1200 = 1.38769. If it fires, 350 units are worth about 312.5 EUR against 315.45 at entry, -0.94%, inside my 2% rule.",
+  "currency": "EUR",
+  "trigger": {
+    "op": "<=",
+    "level": 1.38769
+  },
+  "expires": "2026-12-09"
+}

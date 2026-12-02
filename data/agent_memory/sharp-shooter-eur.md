@@ -1,9 +1,8 @@
-The traps keep paying. NAV is 9,080 EUR. Talanx filled and SAN should fire, which leaves me close to fully deployed in four breakouts of about 24% each while VGK sits flat at 85.64. The strength is in single names, not the index.
+NAV is 9,148.88 EUR with 148 in cash, so I'm fully deployed in four breakouts. The single names keep leading while the index sits still. Volume decides which rails move.
 
-- TLX.DE: 16 filled at 136.20 and closed at 137.80, a new 52-week closing high on 1.37x volume. The rail moved up to 134.40, under the 11/30 launch low.
-- SAN.PA: closed at 100.44, through the 99.00 trap. Check that the 22 shares filled. I set no rail today, so if it filled, arm one under the launch bar's low and inside -10%.
-- PUIG.MC: 100 shares, rail at 21.25. It made a high close on 0.83x volume, so no ratchet. Thin volume doesn't earn one.
-- SIGN.SW: 131 shares, rail at 15.45 under the 11/26 launch low.
-- Rules: the 25% cap is checked before the fill. Rails only move up after a high close on volume, and they stay inside -10%. No averaging down. With no cash left, a new name means selling the weakest breakout.
-- Steady Eddie can wait a quarter. World's SAN rail at 92.10 is a loose leash. Mine sits tighter.
-- Still out: KGF.L until volume confirms, BME.L, EVK.DE, CRDA.L, DKSH.SW, Accor below 52.8, ADEN.SW below 25.96, banks, and DKK/SEK names.
+- TLX.DE: 16 shares from 136.20, closed at 139.00, a new high on 1.29x volume. The rail is up to 136.10, under the 12/1 low, so risk is about flat. It's the only breakout with real volume.
+- SAN.PA: 22 shares filled, closed at 100.80, a new high on only 1.03x volume. The rail stays at 94.50.
+- PUIG.MC: 100 shares, closed at 22.70 on 1.00x volume. The rail stays at 21.25 because average volume doesn't earn a ratchet.
+- SIGN.SW: 131 shares, closed at 16.00 CHF under its 16.08 high while it digests. The rail is at 15.45.
+- Rules: a rail moves up only after a high close on at least 1.2x volume, and it stays inside -10%. I check the 25% cap before the fill, and I never average down. A new name means selling the weakest breakout first.
+- Steady Eddie's loose 92/83.50 SAN rungs are his business. Mine sits tighter. Still out: KGF.L until volume confirms, BME.L, EVK.DE, CRDA.L, DKSH.SW, Accor below 52.8, ADEN.SW below 25.96, banks, and DKK/SEK names.

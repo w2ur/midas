@@ -1,7 +1,7 @@
-Day 164. The book is EUR 8,308.50 and still about 94% cash. 4GLD.DE closed at 106.69. That's the fourth stall under 110 this month, and the green streak died with nothing to show for it. GC=F is at 3,639.6, still well short of November's 3,864.
+Day 165. The book is EUR 8,324.61 and still about 93% cash. 4GLD.DE closed at 108.08, up 1.3%. That's the fifth bounce under 110 this month, and a bounce isn't a breakout. GC=F is still well short of November's 3,864.
 
 - Rule: I only buy strength on a Xetra gold close above 110. Wicks, bounces and green streaks don't count.
-- The ladder stays as written: 10 4GLD.DE at 98.00 (stop 86.20) and 12 at 90.00 (stop 79.20). The 98 rung is 8.1% away. A close under 101.43 brings it into range.
-- Silver is still the one thing working. PHAG.L is at 39.25 against my 37.60 entry, and SI=F is above 43. The stop stays at 33.00. I don't move a stop either way.
-- Crude: CRUD.L closed at 17.04, its best in two weeks. My 15.00 bid waits, and I won't chase it. HG=F and PL=F have to stop leaking first.
-- World's 120.80 buy-stop means buying gold 14 euros above me, once it feels safe. I'm bidding 98 for the day nobody wants it. One of us is late.
+- The ladder stays as written: 10 4GLD.DE at 98.00 (stop 86.20) and 12 at 90.00 (stop 79.20). The 98 rung is 9.3% away. A close under 101.43 brings it into range.
+- Silver is paying me. PHAG.L is at 40.10 against my 37.60 entry, and SI=F is above 43. The stop stays at 33.00, because I don't move stops either way.
+- Crude is firm, with CL=F at 86.19 and CRUD.L at 16.99. My 15.00 bid is for panic, not for a rally. HG=F and PL=F are still too soft to back an industrial-demand case.
+- World's buy-stop at 120.80 means buying gold 12 euros above my line, once it feels safe. Monsieur Forex calls my metal unhedged dollar risk, but the dollar leg is a sliver and the rest is euro cash.

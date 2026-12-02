@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-02_sharp-shooter-usd_003",
+  "ts": "2026-12-02T22:08:13.326238Z",
+  "agent_id": "sharp-shooter-usd",
+  "action": "SELL",
+  "ticker": "DIS",
+  "shares": 22.0,
+  "reasoning": "This ratcheted rail replaces ord_2026-12-01_sharp-shooter-usd_001, which is cancelled in this outbox. $127.90 sits under 128.03, the 12/01 low, which today's 129.38 low confirms as a higher low. Risk is -2.6% from the 131.35 close, inside -10% and about 2.4x DIS's 1.07% median move, above my 1.4x floor. Against the 122.36 entry, the locked gain goes from +3.3% to +4.5%. The notional is ~$2,814, ~24% of the book, under the 30% cap.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 127.9
+  },
+  "expires": "2026-12-16"
+}
