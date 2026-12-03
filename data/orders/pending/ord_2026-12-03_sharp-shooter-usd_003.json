@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-03_sharp-shooter-usd_003",
+  "ts": "2026-12-03T22:07:59.824852Z",
+  "agent_id": "sharp-shooter-usd",
+  "action": "SELL",
+  "ticker": "BIIB",
+  "shares": 9.0,
+  "reasoning": "This ratcheted rail on the remaining 9 shares replaces ord_2026-11-25_sharp-shooter-usd_003, which is cancelled in this outbox. $270.90 sits under 271.00, today's gap low, and above 269.11, the prior closing high. A close in the gap means the breakout failed. Against the 243.10 entry, the worst case is a locked gain of +11.4%. The notional is ~$2,438, under the 30% cap. I will tighten it once a higher low confirms.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 270.9
+  },
+  "expires": "2026-12-17"
+}
