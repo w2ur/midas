@@ -57,7 +57,8 @@ const ogImage = new URL("/og.png", site).toString();
         } catch (_) {}
       })();
     </script>
-    <script is:inline defer src="https://s.revah.paris/u.js" data-website-id="e80e0954-79e0-477c-b4dd-e5e2ddf75f4f"></script>
+    {/* The tracker sends the page's path only (no query string, no fragment): the privacy notice lists "the page viewed". */}
+    <script is:inline defer src="https://s.revah.paris/u.js" data-website-id="e80e0954-79e0-477c-b4dd-e5e2ddf75f4f" data-exclude-search="true" data-exclude-hash="true"></script>
   </head>
   <body>
     <a href="#main" class="skip">Skip to content</a>
