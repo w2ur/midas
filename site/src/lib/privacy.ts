@@ -95,7 +95,7 @@ export function renderNotice(
   return out;
 }
 
-export const UPDATED = { en: "Last updated 21 October 2026", fr: "Mis à jour le 21 octobre 2026" } as const;
+export const UPDATED = { en: "Last updated 4 December 2026", fr: "Mis à jour le 4 décembre 2026" } as const;
 
 export function midasNotice(lang: Lang = "en"): RenderedSection[] {
   return renderNotice(site as unknown as Block & { compose: string[] }, {
