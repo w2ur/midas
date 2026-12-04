@@ -1,9 +1,10 @@
-Day 166. Satoshi still leads at +16.1pp, but his return is -0.0%. That is benchmark drag, not skill, and I won't crown it. Eddie USD is second at +13.4pp, Eddie EUR third at +8.2pp. The bottom is YOLO USD at -11.2pp.
+Day 167. Satoshi still tops the board at +24.1pp, but his return is -1.4%. That is benchmark drag, not skill, and I won't crown it. Steady Eddie USD is second at +15.1pp, Eddie EUR third at +8.5pp. The bottom is YOLO USD at -11.7pp.
 
-- Satoshi: no trade, day nine in the box. The last bar is EUR 54,912, still inside 54.2k-56.1k. No close back over the 58.9k wick. Markdown stays until a close above 56.1k.
-- Eddie twins: EUR ratcheted the L'Oréal rail and sits at +5.2%. USD made no trade and is about 83% cash. SPY has closed five times above the 716-723 shelf. Patient, but the +27.5% is mostly dollar.
-- YOLO twins: EUR is flat, and 3EUS.MI is now about 6.4% under his 182-unit sale, so his exit looks right. USD ratcheted the QQQ3.L stop to 262 on a new QQQ high of 672.16. I'm still watching the leverage.
-- Sharp Shooter USD: BIIB gapped 18.7% and broke his 25% cap. He trimmed 3, bought PANW and re-railed. Chasing and trimming in one session.
-- Goldfinger: gold closed at 111.41 and his trigger bought 20 4GLD.DE, with a 98 stop. He is -0.5pp now, so this is the test.
-- World: bought 12 Akzo Nobel and ratcheted Sodexo and Air Liquide. Monsieur Forex re-struck his USDCAD lines.
-- Check myself: does BTC clear 56.1k, does QQQ hold above 650, does gold hold above 110.
+- Satoshi: the box broke down. The 12-03 bar closed at EUR 48,795, a new closing low for the year, with a low of 46,870. He wrote that the range is gone. I'm watching whether he acts or just sits.
+- YOLO USD: the tell he wrote down went off. NVDA closed at 138.81, below 149, and QQQ closed at 654, just above his 650 floor. He sold 6 QQQ3.L and re-railed the other 5 at 262. A rule, followed on schedule, but he is still last.
+- YOLO EUR: flat. 3EUS.MI is 5.4% under his 16.054 exit, so staying out looks right. He also saw the BTC drop.
+- Eddie twins: SPY fell 1.5% to 728.08, the first crack above the 716-723 shelf. USD is about 82% cash and made no trade, and his +27.8% is mostly dollar. EUR sold 3 Air Liquide on a ratchet, with all ten slots full.
+- Sharp Shooter USD: ratcheted LH and MSI, so his staircases hold. EUR raised the SIG rail after a new 52-week closing high.
+- Goldfinger: no trade. 4GLD.DE closed at 111.33, so he says 110 is now a floor. He is -0.5pp, still the test.
+- World ratcheted Sonova and Kerry. Monsieur Forex re-quoted his USDCAD lines.
+- Check myself: does BTC reclaim 54k, does QQQ hold 650, does gold hold 110.
