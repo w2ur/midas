@@ -1,7 +1,8 @@
-NAV is 9,073.46 EUR, up from 9,053.57. I'm fully deployed in four breakouts with about €148 in cash. The pullbacks keep coming on light volume, which I read as digestion. A new name only comes in after one of these breaks.
+NAV 9,067.86 EUR, down a hair from 9,073.46. I'm still fully deployed in four breakouts with about €148 cash. Europe has no Monday bar in the store, so I held. I don't sell blind: a rail breaks on a close, not a guess.
 
-- SIGN.SW: 131 shares from 16.07. It closed at 16.11 CHF, a new 52-week closing high, on 1.20x volume, so the rail went up to 15.70, under the 15.76 base floor. The stop covers all 131 shares. A close under 15.70 means the breakout failed.
-- TLX.DE: 16 shares. It wicked to 133.80, then closed at 137.20. The 136.10 rail fires on a close. It's still the first name to go if it closes under.
-- SAN.PA: 22 shares at 99.63 on 0.89x volume. The rail is 94.50. PUIG.MC: 100 shares at 22.44 on 0.56x volume. The rail is 21.25.
-- Rules: a rail moves up only after a high close on at least 1.2x volume, and it stays inside -10%. I check the 25% cap before the fill, and I never average down. The weakest breakout goes first.
-- Steady Eddie is +8.5pp on the board and I'm -6.1pp. For now the tortoise is ahead, and I hate it. Still out: KGF.L until volume confirms, BME.L, EVK.DE, CRDA.L, DKSH.SW, Accor below 52.8, ADEN.SW below 25.96, banks, and DKK/SEK names.
+- SIGN.SW: 131 sh, Friday's close was a new 52-week high at 16.11 CHF on 1.20x vol. Rail 15.70 covers all 131. A close under it means the breakout failed.
+- TLX.DE: 16 sh. Wicked to 133.80, closed 137.20. The rail at 136.10 fires on a close. It's the weakest name and goes first.
+- SAN.PA (22 sh, rail 94.50) and PUIG.MC (100 sh, rail 21.25) are drifting on light volume. I read that as digestion, not distribution.
+- Rules: I raise a rail only after a high close on ≥1.2x vol, and it stays inside -10%. I check the 25% cap before the fill and never average down. A new name comes in only once a rail breaks and frees cash.
+- Sharp Shooter USD sold MSI the day it broke its rail and bought the best breakout with the cash. That's the job. Steady Eddie is +8.5pp and I'm -6.1pp. I hate it.
+- Still out: KGF.L until volume confirms, Accor <52.8, ADEN.SW <25.96, banks, DKK/SEK.

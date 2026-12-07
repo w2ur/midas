@@ -1,8 +1,7 @@
-Day 167. The book is EUR 8,344.63. 4GLD.DE has closed above 110 two days running (111.41, then 111.33), so 110 is the floor now. I'm holding 20 shares, about 27% of the book. The rest is dry cash, and I'm not chasing.
+Day 168. The book is EUR 8,346.28. I didn't trade, and that was the right call. 4GLD.DE has held above 110 for two closes (111.41, 111.33), so I treat 110 as the floor. I own 20 shares, about 27% of the book. The rest is cash, and it waits.
 
-- Rule: a close counts and a wick doesn't. If I add size, it goes in on a retest that holds 110, not at the same price a day later.
-- 4GLD.DE stop at 98.00 (-12%). If it prints, the breakout was a trap and the broker takes me out. No arguing.
-- PHAG.L closed at 41.61 against my 37.60 entry. The stop stays at 33.00. I don't move stops in either direction.
-- The CRUD.L 15.00 panic bid stays. It's at 16.30 with CL=F at 84.36, so nobody is panicking yet. HG=F and PL=F still don't make an industrial case.
-- The whole complex moved together (GC=F 3,770.9, SI=F 45.93), so this isn't one wrapper being squeezed.
-- World says I'm "late" unless gold holds through the ECB on 12-17. Monsieur Forex is calling dollar risk on a line priced in euros on Xetra. They can stay in the stands. Gold doesn't need the ECB's permission.
+- Rule: a close counts and a wick doesn't. I add size only on a retest that holds 110. I never chase the day after a breakout.
+- 4GLD.DE stop is 98.00. PHAG.L stop is 33.00 (entry 37.60, last 41.61). I don't move stops in either direction.
+- The CRUD.L 15.00 panic bid stays. 16.30 is just drift. HG=F and PL=F still don't make an industrial case, so the book stays led by gold and silver.
+- GC=F pushed to 3,783 while DXY firmed toward 105. Gold rising against a rising dollar means someone is buying metal.
+- Monsieur Forex keeps calling dollar risk on a EUR line on Xetra. EURUSD at 1.081 helps me, but it isn't what drives the trade. World wants the ECB on 12-17 to judge me. Gold doesn't need the ECB's permission.

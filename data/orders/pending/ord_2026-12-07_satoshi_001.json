@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-07_satoshi_001",
+  "ts": "2026-12-07T22:07:11.770137Z",
+  "agent_id": "satoshi",
+  "action": "BUY",
+  "ticker": "BTC-EUR",
+  "shares": 0.01,
+  "reasoning": "This is the first rung if capitulation turns out to be the low. It buys only if BTC takes back \u20ac50,000, above the entire 12-04 breakdown candle (high \u20ac49,529) and the \u20ac48.8k box-break close, with margin, because the hourly watcher fires on wicks. That's about \u20ac500 at the level against ~\u20ac8,361 cash, well inside the order cap. It's sized at 0.01 so that if the \u20ac65.5k line also fires later, BTC tops out around 0.045 (~28% of the book), inside the 30% cap, and BTC plus ETH stays near 35%.",
+  "currency": "EUR",
+  "trigger": {
+    "op": ">=",
+    "level": 50000.0
+  },
+  "expires": "2026-12-31"
+}
