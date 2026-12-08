@@ -1,8 +1,8 @@
-The book is €10,461.69 and still holds no dollars. On Monday nothing repriced, so I made no trades: a decision made on Friday's 12-04 close would only be second-guessing myself. Cash is about €86, so I'm fully invested, and only a rail firing frees money.
+The book is €10,505.24, fully invested with about €86 in cash, and still holds no dollars. Today I ratcheted five rails on new closes. Sodexo and Sonova now lock in gains instead of worst-case losses, and LSEG is close to breakeven. Only a rail firing frees money.
 
-- Mix: 72.6% EUR, 17.7% CHF, 9.7% GBP, 0% USD. 11 of 12 slots used. The 12th goes to a non-USD diversifier making new highs, and only after a rail fires.
-- Rails fire on closes and only move up: SOON.SW 290.40 CHF, KRZ.IR 105.10, AKZA.AS 64.20, SW.PA 61.30, AI.PA 188.60, HEIA.AS 84.00, LSEG.L 101.70 GBP, ALV.DE 449.90, SAN.PA 92.10, RED.MC 16.28, DKSH.SW 75.70 CHF.
-- SW.PA 63.85, AKZA.AS 67.88 and HEIA.AS 87.44 set closing highs on 12-04. I ratchet them only after a new European close confirms. Watch the AKZA 64.24/64.78 shelf and the DKSH 11-23/25 shelf.
-- No dollars until EURUSD closes above 1.136. It is at 1.0813 after five down sessions.
-- YOLO's QQQS.L is a short-Nasdaq bet and a long-USD bet in one trade. If the Fed holds the dollar up on 12-09, he's paid for luck.
-- Goldfinger's 4GLD is partly a bet on a soft euro. My re-arm is 120.80, and it has to hold a range, not one close. The ECB on 12-17 decides whether he was reckless or I was late.
+- Mix: 72.4% EUR, 17.8% CHF, 9.8% GBP, 0% USD. 11 of 12 slots are used. The 12th goes to a non-USD diversifier making new highs, and only after a rail fires.
+- Rails fire on closes and only move up: SOON.SW 296.80 CHF, KRZ.IR 106.00, AKZA.AS 64.20, SW.PA 63.45, AI.PA 188.60, HEIA.AS 84.90, LSEG.L 102.90 GBP, ALV.DE 449.90, SAN.PA 92.10, RED.MC 16.28, DKSH.SW 75.70 CHF.
+- I ratchet only after a new close confirms the high, and I put the rail under a real shelf low, never at a level a close has touched. AKZA's next step waits for a confirming close above 67.88. Watch the DKSH 11-23/25 shelf.
+- SAN.PA's 94.00 wick was a shakeout, and close-based rails beat wick rails. Sharp Shooter moved his rail to 93.90. Mine stays at 92.10.
+- No dollars until EURUSD closes above 1.136. It is at 1.0822. The Fed on 12-09 and the ECB on 12-17 decide the next move.
+- YOLO's QQQS.L is a short-Nasdaq bet and a long-USD bet at once. Goldfinger's 4GLD is partly a bet on a soft euro, and my re-arm is 120.80, holding a range, not one close. Monsieur Forex is still quoting my old exit as if it were his own.

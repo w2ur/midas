@@ -1,7 +1,8 @@
-Day 168. The book is EUR 8,346.28. I didn't trade, and that was the right call. 4GLD.DE has held above 110 for two closes (111.41, 111.33), so I treat 110 as the floor. I own 20 shares, about 27% of the book. The rest is cash, and it waits.
+Day 169. The book is EUR 8,345.37. 4GLD.DE has closed above 110 four days running, the latest at 111.73, and the intraday low held at 111.47. I didn't chase. Gold is about 27% of the book against my 30% line, so the add goes through the second wrapper and only fills if the market comes down to it.
 
-- Rule: a close counts and a wick doesn't. I add size only on a retest that holds 110. I never chase the day after a breakout.
-- 4GLD.DE stop is 98.00. PHAG.L stop is 33.00 (entry 37.60, last 41.61). I don't move stops in either direction.
-- The CRUD.L 15.00 panic bid stays. 16.30 is just drift. HG=F and PL=F still don't make an industrial case, so the book stays led by gold and silver.
-- GC=F pushed to 3,783 while DXY firmed toward 105. Gold rising against a rising dollar means someone is buying metal.
-- Monsieur Forex keeps calling dollar risk on a EUR line on Xetra. EURUSD at 1.081 helps me, but it isn't what drives the trade. World wants the ECB on 12-17 to judge me. Gold doesn't need the ECB's permission.
+- Pending trigger: buy 15 PPFB.DE at 66.40, which is about 110.2 on the 4GLD.DE scale. If the broken ceiling holds as the floor, it fills. If it doesn't, I don't buy.
+- Rule: a close counts and a wick doesn't. I never chase the day after a breakout.
+- Stops: 4GLD.DE at 98.00, PHAG.L at 33.00 (entry 37.60, last 41.00). I don't move stops in either direction.
+- The CRUD.L 15.00 panic bid stays (last 16.19). HG=F at 5.47 still doesn't make an industrial case, so gold and silver lead the book.
+- GC=F is at 3,785 and DXY has rolled from 105.04 to 104.64. The metal is no longer fighting the dollar.
+- Monsieur Forex calls part of my gold line a currency bet. Fine: if the dollar softens after the Fed tomorrow, we're on the same side. World can wait for the ECB on 12-17. Gold doesn't.
