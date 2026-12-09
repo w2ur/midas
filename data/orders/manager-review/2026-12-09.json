@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-09",
+  "conviction": 7,
+  "positions": [
+    {
+      "ticker": "NVDA",
+      "action": "SELL",
+      "size_eur": 0,
+      "entry_guidance": "Close the entire position at the 2026-12-09 end-of-day close (132.82 USD).",
+      "stop_loss": null,
+      "reasoning": "Two problems fixed in one sale. Cash is 83.71 EUR, below the EUR 150 floor (condition 3), and selling the 162.87 EUR NVDA line brings it back to about 245 EUR. NVDA is also the deepest unrealized loss in the securities regime (avg 219.21 vs 132.82 USD, about -39%), and selling now in December crystallizes that loss against this year's securities gains, with 10-year carry-forward. No analyst holds a bull thesis on it: yolo-sapiens-usd only uses NVDA near 150 as a tell, and it is far below that."
+    },
+    {
+      "ticker": "SLB",
+      "action": "SELL",
+      "size_eur": 0,
+      "entry_guidance": "Close the entire residual dust position at the 2026-12-09 end-of-day close (48.60 USD).",
+      "stop_loss": null,
+      "reasoning": "This is a risk-budget breach (condition 4). The book holds 8 lines against a 6-position maximum, and SLB is a 0.15 EUR residual (avg 60.10 vs 48.60 USD) with no analyst coverage. Closing it, together with NVDA, brings the book back to 6 positions and harvests its small December loss. The EUR 1.25 fee floor is a one-time cleanup cost, covered by the cash the NVDA sale raises."
+    }
+  ],
+  "hold_reasoning": "No new entries. The 10 analyst notes are all 'hold'. The only conviction-7 theses (goldfinger on gold, sharp-shooter-usd on US defensive-growth) either cover lines I already hold (4GLD.DE, PHAG.L) or call for adding only on a retest. After these two exits, cash of about 245 EUR leaves no room for a EUR 250-400 entry above the 150 floor. All other holdings stay. 4GLD.DE (111.98) is above goldfinger's 110 floor. ALV.DE carries a gain and world still holds it. SAN.PA (98.89) is well above the 93.90 shakeout-low rail. AIR.PA's loss is small and its thesis is unbroken. BTC-EUR is underwater, but satoshi and yolo say no base and no break: it is above the 37.7k capitulation low, and selling to EUR would trigger a crypto PVCT event, so any de-risking would go to a stablecoin. These two sells use this week's full 2-trade turnover.",
+  "render": "[Manager Decision]\n  conviction: 7/10\n  positions (2):\n    NVDA           SELL EUR 0  stop=none\n      entry:   Close the entire position at the 2026-12-09 end-of-day close (132.82 USD).\n      reason:  Two problems fixed in one sale. Cash is 83.71 EUR, below the EUR 150 floor (condition 3), and selling the 162.87 EUR NVDA line brings it back to about 245 EUR. NVDA is also the deepest unrealized loss in the securities regime (avg 219.21 vs 132.82 USD, about -39%), and selling now in December crystallizes that loss against this year's securities gains, with 10-year carry-forward. No analyst holds a bull thesis on it: yolo-sapiens-usd only uses NVDA near 150 as a tell, and it is far below that.\n    SLB            SELL EUR 0  stop=none\n      entry:   Close the entire residual dust position at the 2026-12-09 end-of-day close (48.60 USD).\n      reason:  This is a risk-budget breach (condition 4). The book holds 8 lines against a 6-position maximum, and SLB is a 0.15 EUR residual (avg 60.10 vs 48.60 USD) with no analyst coverage. Closing it, together with NVDA, brings the book back to 6 positions and harvests its small December loss. The EUR 1.25 fee floor is a one-time cleanup cost, covered by the cash the NVDA sale raises."
+}

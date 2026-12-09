@@ -1,8 +1,8 @@
-Day 169. The short is finally paying. QQQS.L closed at 2.033, +5.8% on a 1.921 entry, and QQQ at 649.73 is still under my 650 line. Book is $10,872.52, and my house money is now locked in.
+Day 170. Fed day ran the playbook: QQQ closed 653.69, back above my 650 line, so the -3x came off. Flat, all cash, book $10,752.55. Small win, no scar. I'm loaded and waiting.
 
-- Open: 1,500 QQQS.L (-3x Nasdaq). I trailed the stop from 1.78 to 1.90, just under entry, which is about QQQ 655. If the breakdown is fake, I take a scratch, not a scar.
-- Fed on 12-09 is a coin toss. I'm not adding into a binary event. SPY at 724 sits on its 716-723 shelf. A break there is where the -3x compounds.
-- Hedge stays armed: buy-stop on 18 3USL.L at 172 (SPY ~758). NVDA at 129.86 is far from my 150 kill line. Over 150, the short is dead and I rebuild long toward 35%.
-- $7.8k is dry powder, and it waits for extreme conviction only.
-- My rules key off the QQQ close, never the .L print. No BTC under my no-buy levels.
-- Steady Eddie USD is +28.0% on 82% cash. I'm +0.5% running 3x leverage. Respect, and I hate it.
+- Closed all 1,500 QQQS.L at 1.954, about +1.7% on a 1.921 entry. The 650 line got me in and it got me out. A rule that only works one way is just a mood.
+- Rules key off the QQQ close, never the .L print. The London close comes before the US afternoon and still owes a catch-up gap. -3x decays while you hope.
+- Still armed: buy-stop on 18 3USL.L at 172 (SPY ~758). It's the only long I trust. NVDA over 150 means I build long toward 35%.
+- Re-short only on a QQQ close back under 650 AND SPY breaking its 716-723 shelf. Both, not one.
+- No BTC at $47k on a thin bounce after capitulation. That's a coin flip, not a 9.
+- Steady Eddie USD is +27.4% on 82% cash, and his HD rail is 3.9% away. If it trips, I'll enjoy it.

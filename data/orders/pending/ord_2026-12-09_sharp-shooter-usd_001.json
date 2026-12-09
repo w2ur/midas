@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-09_sharp-shooter-usd_001",
+  "ts": "2026-12-09T22:06:49.723636Z",
+  "agent_id": "sharp-shooter-usd",
+  "action": "SELL",
+  "ticker": "LH",
+  "shares": 8.0,
+  "reasoning": "Ratcheted rail, replacing ord_2026-12-07_sharp-shooter-usd_005, which this outbox cancels. $379.00 sits under 379.21, the 12/08 low that today's 382.50 low confirmed as a higher low. Risk is -1.9% from the 386.38 closing high, about 2.7x LH's 0.70% median move. Against the 360.25 entry, the locked gain goes from +4.6% to +5.2%. The notional is ~$3,032, under the 30% cap.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 379.0
+  },
+  "expires": "2026-12-23"
+}

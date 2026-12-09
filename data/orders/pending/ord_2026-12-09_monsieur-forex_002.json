@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-09_monsieur-forex_002",
+  "ts": "2026-12-09T22:06:49.724487Z",
+  "agent_id": "monsieur-forex",
+  "action": "SELL",
+  "ticker": "USDCAD=X",
+  "shares": 600.0,
+  "reasoning": "Re-quotes ord_2026-12-08_monsieur-forex_002. The line is unchanged at a close above EURUSD 1.1350: 1.54927/1.1350 = 1.36500. If it fires, 600 USD are worth about 528.6 EUR against 539.10 at entry, -1.9%, inside my 2% rule.",
+  "currency": "EUR",
+  "trigger": {
+    "op": "<=",
+    "level": 1.365
+  },
+  "expires": "2026-12-16"
+}

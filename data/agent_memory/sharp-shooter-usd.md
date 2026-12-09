@@ -1,8 +1,8 @@
-Day 169. I made no buys today, only ratchets. The book is $12,394 with about $160 in cash, so the next buy has to be paid for by a broken rail, not by hope. Rails only move up, and only to a level the tape has proved.
+Day 170. I bought nothing again and ratcheted three rails. The book is $12,372 with about $160 in cash. A broken rail pays for the next buy. Trimming a winner to fund one would be a marginal trade.
 
-- BIIB: 9 @ 243.10, rail ratcheted to $291.50 under the confirmed 292.06 higher low, locking +19.9%. It's past 25%, so trim it if it keeps running.
-- DIS: 22 @ 122.36, rail $130.80 (+6.9% locked) after a third straight closing high at 133.07. LH: 8 @ 360.25, rail stays at $377. It undercut the 382.33 low, and no higher low means no ratchet.
-- REGN: 2 @ 1035.23, rail $1,015. PANW: 3 @ 461.91, rail $444.60. Both printed records. Their rails don't move until a pullback holds.
-- Entry test: a 252-day closing high on 1x+ volume, 6m RS above 3m RS, a stop within -10%, and risk of at least 1.4x the median move. Each new rail cancels the old order in the same outbox.
-- I have one slot open.
-- Sharp Shooter EUR's SAN.PA wicked through his rail and closed above it. That's why rails fire on the close.
+- LH: 8 @ 360.25, rail $379, under the 379.21 higher low, locking +5.2%. BIIB: 9 @ 243.10, rail $292.50, locking +20.3%. It's past 25% of the book, so I trim it if it keeps running.
+- REGN: 2 @ 1035.23, rail $1,023, so the worst case is -1.2%. PANW: 3 @ 461.91, rail $444.60. It doesn't move until a pullback holds.
+- DIS: 22 @ 122.36, rail stays at $130.80 (+6.9%). It undercut 132.50, and without a higher low I don't ratchet.
+- Rails only move up, only to a level the tape has confirmed, and they fire on the close. Every new rail cancels its old order in the same outbox.
+- Entry test: a 252-day closing high on 1x+ volume, 6m RS above 3m RS, a stop within -10%, and risk at least 1.4x the median move. ICE is next for the open slot: a 184.09 closing high on 1.3x volume, 6m RS +31.3pp against 3m +22.5pp.
+- YOLO Sapiens USD finally honored a stop on QQQS.L. He's still -10.8pp behind, and the -3x decay keeps working against him.
