@@ -94,6 +94,21 @@ class BacktestResult:
 # ---------------------------------------------------------------------------
 
 
+def fill_trading_gaps(price_data: pd.DataFrame) -> pd.DataFrame:
+    """Forward-fill gaps on the frame's own trading dates.
+
+    Multi-market universes mix exchange holiday calendars (CON.DE has no row on
+    German Labour Day, US tickers do) and bt needs a price for every position
+    on every row. The index is already the union of the trading dates, so fill
+    in place: never reindex to calendar days, which would put weekend rows in
+    front of the rolling windows and bt's daily Sharpe. Columns with no price
+    anywhere in the window are dropped.
+    """
+    if price_data.empty:
+        return price_data
+    return price_data.ffill().dropna(axis=1, how="all")
+
+
 def run_backtest(
     spec_dict: dict,
     price_data: pd.DataFrame,
@@ -121,6 +136,7 @@ def run_backtest(
 
     capital = initial_capital if initial_capital is not None else spec.funding.initial
 
+    price_data = fill_trading_gaps(price_data)
     strategy = build_bt_strategy(spec, price_data)
     backtest = bt.Backtest(strategy, price_data, initial_capital=capital)
     result = bt.run(backtest)
