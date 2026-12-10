@@ -123,6 +123,8 @@ def run_backtest(
         keys are accepted in the ``rules`` sub-dict.
     price_data:
         DataFrame of daily close prices (columns = tickers, index = dates).
+        Gaps on the frame's own trading dates are forward-filled here
+        (``fill_trading_gaps``); callers must not reindex to calendar days.
     initial_capital:
         Starting capital.  Falls back to ``spec.funding.initial`` when omitted.
 

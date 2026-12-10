@@ -10,8 +10,6 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-import pandas as pd  # noqa: E402
-
 from engine.backtest import BacktestResult, run_backtest  # noqa: E402
 from engine.market_data import MarketDataFetcher  # noqa: E402
 from engine.universes import resolve_universe as _engine_resolve_universe  # noqa: E402
