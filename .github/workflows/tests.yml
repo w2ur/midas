@@ -123,6 +123,12 @@ jobs:
         working-directory: site
         run: npm test
 
+      # The suite reads data, never renders a page; a data-shape or template
+      # break only showed up as a failed Vercel deploy.
+      - name: Build site
+        working-directory: site
+        run: npm run build
+
   # The watcher runs on a NARROWED lockfile (requirements-watcher.txt, 36
   # packages against the root's 120) because installing the full one pushed
   # each run past GitHub's 60-second billing edge. Only the pins were guarded —
