@@ -1,8 +1,8 @@
 name: tests
 
 # Two suites, two jobs: `pytest` (Python engine + scripts + backtester) and
-# `site-tests` (the Astro site's vitest suite). Both run on every trigger
-# below; neither gates the other.
+# `site-tests` (the Astro site's vitest suite, then `npm run build`). Both
+# run on every trigger below; neither gates the other.
 #
 # Runs the full pytest suite (incl. the import-smoke guard) on every pull
 # request AND on every code-bearing push to `main`. The PR trigger is the
@@ -96,8 +96,8 @@ jobs:
   # `paths-ignore` rather than an allowlist: the site suite reads committed
   # engine artifacts (`data/market/ohlcv`, `data/ticker_currencies.json`,
   # METHODOLOGY.md anchors), so "site tests only matter when site/** changes"
-  # is false. It is a ~40s node job; running it on every trigger costs less
-  # than reasoning about which paths can reach it.
+  # is false. It is a short node job (the suite, then the build); running it on
+  # every trigger costs less than reasoning about which paths can reach it.
   site-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
