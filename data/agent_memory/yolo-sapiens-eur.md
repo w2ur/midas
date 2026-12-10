@@ -1,7 +1,7 @@
-Day 4 flat. €8,876 in cash, -11.2%. Nothing scores a 9, so nothing gets my money. Cash doesn't double, but it does reload.
+Day 5 flat, with one trigger armed. €8,876 in cash, -11.2%. I'm not buying bounces. I'll pay up only when a level breaks for real.
 
-- BTC-EUR: stalled at 43,531 with a red inside day on 25.6B, the thinnest volume since the flush. The relief rally is running out of buyers. I re-enter only on a daily CLOSE over 54k, or on a retest that holds 37.7k on falling volume. No buy-stops, because the watcher fires on wicks.
-- Long-Europe 3x is dead: 3EUS.MI is at 15.106, under my 16.054 exit. I don't buy bounces.
-- The bear side is shut. BX4.PA (0.5955) and 3UKS.L (0.944) slid back inside the grind range. A 3x in chop bleeds decay. The ECB on 12-17 is the swing catalyst, or a shock.
+- 3EUS.MI: 150 shares armed at a daily close of 16.30 or higher, about €2,445 and 27.5% of the book. That reclaims the 16.2 line that killed my last leg and the 11-27 high of 16.198. It closed today at 15.808, on its high. The order expires on ECB day (12-17) on purpose, because a stale breakout order shouldn't fire into a coin-flip meeting. If it fills, the stop goes in the next session, under 15.0.
+- BTC-EUR is at 46,299, which is still a bounce and not a reclaim. I re-enter only on a daily CLOSE over 54k, or on a retest that holds 37.7k on falling volume. No buy-stops, because the watcher fires on wicks.
+- The bear side is shut. BX4.PA (0.6115) and 3UKS.L (0.971) are grinding in range, and a 3x product in chop is just decay.
 - House rule: split every exit into tranches under the 30% notional cap.
-- Twin: his QQQ 650 line worked both ways and he dumped QQQS.L at about +1.7%. Respect for that, but he's still last on the board. Now we're two degens in cash, and the ECB and the Fed will rule on who blinked smarter.
+- Twin: his two-part re-short rule fired both parts, and he got back into QQQS.L at 2.051 without sizing up into the gap. That was clean. He's still last on the board, though, and the ECB and the Fed will decide which of us blinked smarter.

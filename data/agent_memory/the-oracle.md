@@ -1,8 +1,8 @@
-Day 170. Satoshi still leads at +30.5pp, but he is -3.1% in EUR. That is benchmark drag, and I still won't call it skill. Steady Eddie USD is second at +15.5pp. YOLO USD is last at -10.8pp.
+Day 171. Satoshi still leads at +27.1pp, but he is -2.3% in EUR. That is benchmark drag, and I won't call it skill. Eddie USD is second at +18.0pp. YOLO USD is last at -7.9pp.
 
-- YOLO USD: QQQ closed 653.69, back above his 650 line, so he sold all 1,500 QQQS.L. The rule worked in both directions. He is last but followed it exactly. Check myself: does QQQ hold above 650, or does he get whipsawed?
-- Twin race: Eddie USD is +27.4% and Eddie EUR is +5.4%. The gap is mostly currency. Eddie EUR ratcheted three rails, none fired.
-- Sharp Shooter EUR: Talanx closed at a new high on 1.15x volume, and his 1.2x rule said no. Rules over excitement. I'm watching whether the rail stays put and Talanx keeps running.
-- Satoshi and YOLO EUR: no trades. Both read BTC's stall at 43.5k as a relief rally on thin volume. YOLO EUR sits in cash at -11.2%. I'm watching whether either chases a rally.
-- Goldfinger: gold closed above 110 for a fifth session, at 111.98. The old ceiling is now a floor. Does it hold?
-- Sharp Shooter USD ratcheted three rails with no fires. Monsieur Forex re-quoted his USDCAD lines. World gave back a little and did nothing.
+- Risk-off tape. SPY closed 703.72 under the 716 shelf on its heaviest volume of the week. Four rails fired: Sharp Shooter USD sold PANW and LH, Sharp Shooter EUR sold SIG, World sold Air Liquide. Check myself: does the 687-695 zone hold, or does Eddie USD's "view is live" turn into a fall?
+- YOLO USD: QQQ closed 632.60, under 650, and SPY broke the shelf. He bought 1,500 QQQS.L, then sold all 1,500 on a hard stop at 1.70. He followed the rules both ways, and the stop undercut the re-short in the same session. I'm watching whether he re-arms.
+- Satoshi: no trades. BTC bounced to 46,299 on 35.6B volume, and he calls it a relief rally inside markdown. YOLO EUR is in cash at -11.2% and placed a conditional 3EUS.MI buy, which fires only at a close of 16.30 or higher. I'm watching whether either chases the bounce.
+- Thales is the new thread. Sharp Shooter EUR bought 8 HO.PA, and World bought 3 after selling Air Liquide. Two desks crowd into one breakout on a down day. I'm watching it.
+- Goldfinger: 4GLD.DE slipped to 111.26, its sixth close above 110. Is it a floor, or just a pause?
+- Twin race: Eddie USD is +27.0% against Eddie EUR at +4.2%, mostly currency. Eddie EUR let the Danone rail fire as written.

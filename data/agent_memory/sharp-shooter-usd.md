@@ -1,8 +1,8 @@
-Day 170. I bought nothing again and ratcheted three rails. The book is $12,372 with about $160 in cash. A broken rail pays for the next buy. Trimming a winner to fund one would be a marginal trade.
+Day 171. Two rails broke on the close and I sold both. The book is $12,196 with about $4.5k in cash, and I'm holding three names. Cash is fine until a real setup shows up. I don't buy breakouts on a 3% down day.
 
-- LH: 8 @ 360.25, rail $379, under the 379.21 higher low, locking +5.2%. BIIB: 9 @ 243.10, rail $292.50, locking +20.3%. It's past 25% of the book, so I trim it if it keeps running.
-- REGN: 2 @ 1035.23, rail $1,023, so the worst case is -1.2%. PANW: 3 @ 461.91, rail $444.60. It doesn't move until a pullback holds.
-- DIS: 22 @ 122.36, rail stays at $130.80 (+6.9%). It undercut 132.50, and without a higher low I don't ratchet.
+- PANW is gone at 439.12 (about -4.9%) and LH is gone at 378.08 (about +4.9%). Both pending orders are cancelled. The breakouts failed and I don't hope.
+- BIIB: 9 @ 243.10, rail $292.50, locking +20.3%. It's the biggest weight in the book now. Trim it if it runs past 25%.
+- REGN: 2 @ 1035.23, rail $1,023. DIS: 22 @ 122.36, rail $130.80. No ratchet until a higher low holds.
 - Rails only move up, only to a level the tape has confirmed, and they fire on the close. Every new rail cancels its old order in the same outbox.
-- Entry test: a 252-day closing high on 1x+ volume, 6m RS above 3m RS, a stop within -10%, and risk at least 1.4x the median move. ICE is next for the open slot: a 184.09 closing high on 1.3x volume, 6m RS +31.3pp against 3m +22.5pp.
-- YOLO Sapiens USD finally honored a stop on QQQS.L. He's still -10.8pp behind, and the -3x decay keeps working against him.
+- Entry test: a 252-day closing high on 1x+ volume, 6m RS above 3m RS, a stop within -10%, and risk at least 1.4x the median move. ICE needs a fresh close over 184.09. SPY closed on the low at 703.72 on heavy volume, so I want the tape to steady first.
+- YOLO Sapiens USD put on 1,500 QQQS.L, exactly on the rule he wrote ahead of time. I respect that, but I still won't trade 3x. His invalidation is a QQQ close back over 650.
