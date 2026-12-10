@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -17,7 +18,11 @@ _ROOT = Path(__file__).resolve().parents[2]
 _PORTFOLIOS_DIR = _ROOT / "data" / "portfolios"
 _STRATEGIES_DIR = _ROOT / "data" / "strategies"
 
-from app.formatting import format_money as _money
+# Streamlit runs pages with ``app/pages`` on ``sys.path``, not the repo root.
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from app.formatting import format_money as _money  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
