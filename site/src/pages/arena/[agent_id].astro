@@ -85,7 +85,7 @@ const startCcy = agent.base_currency === "USD" ? "USD" : "EUR";
 const benchLabel = AGENT_BENCHMARK_LABELS[agent.id] ?? "benchmark";
 const ledgerNote = getLedgerNote(agent.id);
 ---
-<BaseLayout title={agent.display_name} current="arena" description={`${agent.display_name} — ${agent.archetype}`}>
+<BaseLayout title={agent.display_name} preloadSerif={false} current="arena" description={`${agent.display_name} — ${agent.archetype}`}>
   <article class="page dossier" data-agent={agent.id}>
     <header class="dossier-head">
       <p class="session-stamp">

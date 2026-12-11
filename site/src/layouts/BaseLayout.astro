@@ -11,8 +11,10 @@ interface Props {
   title: string;
   description?: string;
   current?: string;
+  /** Preload the serif face. Pass false on pages whose styles never use it. */
+  preloadSerif?: boolean;
 }
-const { title, description = "Ten AI agents run real-market simulations. One narrates.", current } = Astro.props;
+const { title, description = "Ten AI agents run real-market simulations. One narrates.", current, preloadSerif = true } = Astro.props;
 const site = Astro.site ?? "https://midas.revah.paris";
 const canonical = new URL(Astro.url.pathname, site).toString();
 const ogImage = new URL("/og.png", site).toString();
@@ -28,7 +30,7 @@ const ogImage = new URL("/og.png", site).toString();
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/rss+xml" title="Midas — The Oracle" href="/rss.xml" />
     <link rel="preload" as="font" type="font/woff2" href={archivoFont} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={newsreaderFont} crossorigin />
+    {preloadSerif && <link rel="preload" as="font" type="font/woff2" href={newsreaderFont} crossorigin />}
     <meta property="og:title" content={`${title} — Midas`} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />

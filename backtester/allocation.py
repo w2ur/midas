@@ -19,7 +19,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 import bt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from engine.backtest import BacktestResult  # noqa: E402
+from engine.backtest import BacktestResult, fill_trading_gaps  # noqa: E402
 from engine.market_data import MarketDataFetcher  # noqa: E402
 
 from backtester.schemas import AllocationConfig
@@ -60,9 +60,7 @@ def run_allocation_backtest(
     fetcher = MarketDataFetcher()  # no parquet cache — see runner.py
     price_data = fetcher.fetch_prices(tickers, start, end)
 
-    if not price_data.empty:
-        idx = pd.date_range(price_data.index.min(), price_data.index.max(), freq="D")
-        price_data = price_data.reindex(idx).ffill().dropna(axis=1, how="all")
+    price_data = fill_trading_gaps(price_data)
 
     available = set(price_data.columns) if not price_data.empty else set()
     missing = [t for t in tickers if t not in available]
