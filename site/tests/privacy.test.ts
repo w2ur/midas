@@ -75,6 +75,12 @@ describe("renderNotice", () => {
     expect(renderNotice(mk("pending"), { common: empty, hosts: empty }, "en").map((s) => s.id)).toEqual(["a"]);
     expect(renderNotice(mk(), { common: empty, hosts: empty }, "en").map((s) => s.id)).toEqual(["a", "b"]);
   });
+  // Regression: privacy-pending-rule (fix(privacy): hide every 'pending…' section, case-insensitive) — four renderers disagreed on what 'pending' means
+  it("hides every status starting with the word pending, case-insensitively", () => {
+    const shown = (status?: string) => renderNotice(mk(status), { common: empty, hosts: empty }, "en").some((s) => s.id === "b");
+    for (const s of ["pending", "pending — reason", "Pending — reason"]) expect(shown(s), s).toBe(false);
+    for (const s of ["pendingx", "published", undefined]) expect(shown(s), String(s)).toBe(true);
+  });
   it("picks FR or EN text", () => {
     expect(renderNotice(mk(), { common: empty, hosts: empty }, "fr")[0]).toMatchObject({ title: "Af", paragraphs: ["pf"] });
   });

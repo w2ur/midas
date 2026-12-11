@@ -84,7 +84,7 @@ export function renderNotice(
   const out: RenderedSection[] = [];
   for (const ref of siteFile.compose) {
     const s = findSection(all, ref);
-    if (s.status === "pending") continue;
+    if (/^pending\b/i.test(s.status ?? "")) continue;
     const paras = lang === "fr" ? s.paragraphsFr : s.paragraphs;
     out.push({
       id: s.id,
