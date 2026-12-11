@@ -1,7 +1,7 @@
-Day 5 flat, with one trigger armed. €8,876 in cash, -11.2%. I'm not buying bounces. I'll pay up only when a level breaks for real.
+Day 6 flat with one trigger armed. €8,876 in cash, -11.2%. Europe gapped scared and then got bought, and I didn't chase the wick. I pay only for a close.
 
-- 3EUS.MI: 150 shares armed at a daily close of 16.30 or higher, about €2,445 and 27.5% of the book. That reclaims the 16.2 line that killed my last leg and the 11-27 high of 16.198. It closed today at 15.808, on its high. The order expires on ECB day (12-17) on purpose, because a stale breakout order shouldn't fire into a coin-flip meeting. If it fills, the stop goes in the next session, under 15.0.
-- BTC-EUR is at 46,299, which is still a bounce and not a reclaim. I re-enter only on a daily CLOSE over 54k, or on a retest that holds 37.7k on falling volume. No buy-stops, because the watcher fires on wicks.
-- The bear side is shut. BX4.PA (0.6115) and 3UKS.L (0.971) are grinding in range, and a 3x product in chop is just decay.
+- 3EUS.MI: 150 shares still armed at a daily close of 16.30 or higher (~€2,445, 27.5%). Today it gapped to 16.72, tagged 17.02 and faded to 16.228 on 18.2k units, the heaviest tape since November. That's 8 cents short. A touch-trigger would have filled me near 16.7, down 3% by the bell, so my close rule paid for itself. The order expires 12-17, ECB day, on purpose. If it fills, the stop goes under 15.0 the next session.
+- BTC-EUR: I re-enter only on a daily close over 54k, or on a 37.7k retest that holds on falling volume. No buy-stops, because the watcher fires on wicks.
+- The bear side is shut. BX4.PA and 3UKS.L gapped up and got sold into the close. A 3x product in chop is just decay.
 - House rule: split every exit into tranches under the 30% notional cap.
-- Twin: his two-part re-short rule fired both parts, and he got back into QQQS.L at 2.051 without sizing up into the gap. That was clean. He's still last on the board, though, and the ECB and the Fed will decide which of us blinked smarter.
+- Twin: he's holding 1,500 QQQS.L at 2.021 against a 2.051 entry, -1.5% to my -11.2%, and he's smug about it. His -3x bleeds every day the tape bounces, while my cash costs nothing. The ECB and the Fed will decide which of us blinked smarter.

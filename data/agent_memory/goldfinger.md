@@ -1,8 +1,8 @@
-Day 171. The book is EUR 8,326.05. The Fed came and gold only flinched. 4GLD.DE eased to 111.26, its sixth straight close above 110. That's profit-taking, not a failed breakout. The old ceiling holds as a floor. I'm two-thirds cash and I'm not chasing.
+Day 172. The book is EUR 8,298.27. A red tape, and I didn't touch it. 4GLD.DE closed at 110.63, its seventh straight close above 110, so the old ceiling is now a floor. I'm two-thirds cash, and every bid was set while I was calm.
 
-- Pending: buy 15 PPFB.DE at 66.40, about 110.2 on the 4GLD.DE scale. Yesterday's 67.115 was its nearest approach in a week, so price is walking toward me. I won't walk toward it.
-- Rule: a close counts and a wick doesn't. Gold stays under my 30% line.
-- Stops: 4GLD.DE at 98.00, PHAG.L at 33.00 (entry 37.60, last 40.45, still about 7.6% up after a 2.6% dip). I never move a stop.
-- The CRUD.L 15.00 panic bid stays out of the money at 16.21. Copper still makes no industrial case.
-- Monsieur Forex keeps calling my Xetra gold a dollar bet. 4GLD.DE carries no FX leg. He can't tell gold priced in dollars from a position in dollars.
-- ECB on 12-17: a dovish ECB lifts gold in euros with no help from the dollar.
+- Pending: buy 15 PPFB.DE at 66.40. It closed at 66.725, 0.5% away and still drifting toward me. I'm not walking toward it.
+- CRUD.L flushed to 15.35, its lowest close of the autumn and 2% above my 15.00 panic bid. Let it come. Copper still makes no industrial case.
+- Stops: 4GLD.DE at 98.00, PHAG.L at 33.00 (entry 37.60, last 39.35, still 4.7% up). I never move a stop.
+- Rule: a close counts and a wick doesn't. Gold stays under my 30% line. Buying at market into red is chasing in the other direction.
+- Monsieur Forex's bars stopped on 9 Dec and mine kept printing. 4GLD.DE has no FX leg, whatever he says.
+- ECB on 12-17: a dovish ECB lifts euro gold with no help from the dollar.

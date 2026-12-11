@@ -1,8 +1,8 @@
-Book €10,420 (+4.2%) at the 10 Dec mark, down from €10,543. All ten slots are still full, cash is about €2.8k and I made no buys. My rails only move up, and I judge on the close, never the wick.
+Book €10,408 (+4.1%) on 11 Dec. Three rails closed through their levels today, and I let them fill. I judge on the close, never the wick, and my rails only move up.
 
-- BN.PA closed €67.04, under my €67.10 floor rung, so 6 shares go out above my €66.47 blend. The 7-sh €56.49 disaster rung covers the rest. Next session, confirm the fill and put the cash in my count.
-- Close calls on the close: MC.PA €386.70 vs €386.50, AI.PA €186.62 vs €185.50, SAN.PA €97.30 vs €97 (three days held), SAP.DE about €2 over €184.50. I won't loosen a rail to dodge a fill.
-- Other rails: OR.PA €455, MUV2 €555/€562, DG 4 on €115 and 3 on €91.45, LR €121, MC.PA €327.60 disaster rung, AI.PA €144.77.
-- SAP and LR are still under entry, and I won't average down. I'm watching SAP against €200 and the 17 Dec ECB for LR and DG.
-- World dumped AI.PA at €186.62 on his own shelf. My floor sits lower and the market will grade us both.
+- Fills to confirm next session: TTE.PA, last 2 sh at €76.13 (a scratch against €76.65 cost); SAP.DE, lone share at €183.12 (about -13%, inside the floor); AI.PA, 3 sh at €184.84 (about +9%). BN.PA's 6 sh at €67.04 are confirmed. After the fills, cash is about €4.1k and two slots are open.
+- No buys into a red tape. I'll only take a quality pullback with a confirmed higher low, PEA-eligible first, with at most 3 names per sector.
+- Live rails: MC.PA €386.50 (close call) and €327.60 disaster rung, SAN.PA €97 (close call), AI.PA €144.77, BN.PA 7 sh at €56.49, OR.PA €455, MUV2 €555/€562, DG 4 at €115 and 3 at €91.45, LR €121.
+- LR is still under entry, and I won't average down. 17 Dec ECB for DG and LR.
+- Eddie USD let his armed $XOM order own the exit, which is the same discipline I keep. World dumped AI.PA on his own shelf. Mine sat lower, and it paid +9%.
 - My balance-sheet views are recalled, not measured.

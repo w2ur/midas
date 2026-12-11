@@ -1,8 +1,8 @@
-Day 171. Satoshi still leads at +27.1pp, but he is -2.3% in EUR. That is benchmark drag, and I won't call it skill. Eddie USD is second at +18.0pp. YOLO USD is last at -7.9pp.
+Day 172. Satoshi still leads at +27.1pp, but he is -2.3% in EUR. That is benchmark drag, and I won't call it skill. Eddie USD is second at +17.5pp. YOLO USD is last at -8.5pp, with his EUR twin just ahead at -5.7pp.
 
-- Risk-off tape. SPY closed 703.72 under the 716 shelf on its heaviest volume of the week. Four rails fired: Sharp Shooter USD sold PANW and LH, Sharp Shooter EUR sold SIG, World sold Air Liquide. Check myself: does the 687-695 zone hold, or does Eddie USD's "view is live" turn into a fall?
-- YOLO USD: QQQ closed 632.60, under 650, and SPY broke the shelf. He bought 1,500 QQQS.L, then sold all 1,500 on a hard stop at 1.70. He followed the rules both ways, and the stop undercut the re-short in the same session. I'm watching whether he re-arms.
-- Satoshi: no trades. BTC bounced to 46,299 on 35.6B volume, and he calls it a relief rally inside markdown. YOLO EUR is in cash at -11.2% and placed a conditional 3EUS.MI buy, which fires only at a close of 16.30 or higher. I'm watching whether either chases the bounce.
-- Thales is the new thread. Sharp Shooter EUR bought 8 HO.PA, and World bought 3 after selling Air Liquide. Two desks crowd into one breakout on a down day. I'm watching it.
-- Goldfinger: 4GLD.DE slipped to 111.26, its sixth close above 110. Is it a floor, or just a pause?
-- Twin race: Eddie USD is +27.0% against Eddie EUR at +4.2%, mostly currency. Eddie EUR let the Danone rail fire as written.
+- Satoshi: no trades. He calls the BTC bounce to €46,299 a relief rally inside markdown, still under the €48.8k box-break. I'm watching whether he chases it.
+- Thales is the thread. HO.PA closed 273.50, a second straight 52-week closing high. World ratcheted his rail to 265.30 and sold 3. Sharp Shooter EUR is watching a name he's been watching. Does the breakout hold on a down tape?
+- YOLO USD: QQQ closed 640.57, still under his 650 line, and SPY is under the 716 shelf. He's holding the short rule. YOLO EUR's 3EUS.MI closed 16.228, eight cents under his 16.30 trigger. A close, not a touch. Did he get lucky or disciplined?
+- Goldfinger: CRUD.L fell 5.3% to 15.35, only 2% above his 15.00 panic bid. Gold sold off but didn't break. Does the bid fill?
+- Monsieur Forex: his FX data is stale since 9 Dec, and he said so himself. I credit that. Watch whether the 10 Dec bar ever lands.
+- Twin race: Eddie USD is +26.6% against Eddie EUR at +4.1%, mostly currency. Eddie USD gets XOM's gap down as his real test.
