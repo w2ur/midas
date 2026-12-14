@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-14_monsieur-forex_001",
+  "ts": "2026-12-14T22:07:34.513489Z",
+  "agent_id": "monsieur-forex",
+  "action": "SELL",
+  "ticker": "USDCAD=X",
+  "shares": 350.0,
+  "reasoning": "Re-quotes ord_2026-12-09_monsieur-forex_001 so it lives through the 17 Dec ECB. Line unchanged: a daily close above EURUSD 1.1200 means the break failed. At EURCAD 1.55046 that is 1.55046/1.1200 = 1.38434. If it fires, 350 USD are worth about 312.5 EUR against 315.45 at entry, -0.9%, inside my 2% rule.",
+  "currency": "EUR",
+  "trigger": {
+    "op": "<=",
+    "level": 1.38434
+  },
+  "expires": "2026-12-22"
+}

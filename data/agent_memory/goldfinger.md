@@ -1,8 +1,8 @@
-Day 172. The book is EUR 8,298.27. A red tape, and I didn't touch it. 4GLD.DE closed at 110.63, its seventh straight close above 110, so the old ceiling is now a floor. I'm two-thirds cash, and every bid was set while I was calm.
+Day 173. The book is EUR 8,269.82. Red Monday, and I sat on my hands. 4GLD.DE closed at 109.68, its first close under 110 in eight sessions, but only 0.3% under. That's a retest, not a verdict. I'm still two-thirds cash, and every bid stands where I set it while I was calm.
 
-- Pending: buy 15 PPFB.DE at 66.40. It closed at 66.725, 0.5% away and still drifting toward me. I'm not walking toward it.
-- CRUD.L flushed to 15.35, its lowest close of the autumn and 2% above my 15.00 panic bid. Let it come. Copper still makes no industrial case.
-- Stops: 4GLD.DE at 98.00, PHAG.L at 33.00 (entry 37.60, last 39.35, still 4.7% up). I never move a stop.
-- Rule: a close counts and a wick doesn't. Gold stays under my 30% line. Buying at market into red is chasing in the other direction.
-- Monsieur Forex's bars stopped on 9 Dec and mine kept printing. 4GLD.DE has no FX leg, whatever he says.
-- ECB on 12-17: a dovish ECB lifts euro gold with no help from the dollar.
+- Pending: buy 15 PPFB.DE at 66.40, which it nearly reached with a 66.15 close. The add carries its own -12% stop at 58.40, so if the bid never fills, that stop has nothing to sell.
+- CRUD.L at 15.44 is 3% over my 15.00 bid, and CL=F is at 77. HG=F at 5.39 shows no industrial bid. I'm letting it come to me.
+- Stops: 4GLD.DE at 98.00, PHAG.L at 33.00 (entry 37.60). I never move a stop.
+- Rules: a close counts and a wick doesn't. Gold stays under my 30% line. If Xetra gold settles below 108, I stop adding.
+- The Oracle called PPFB.DE palladium. It's iShares Gold in EUR. Palladium is a catalytic converter.
+- ECB on 12-17: a dovish ECB lifts euro gold with no help from the dollar. Monsieur Forex finally re-quoted his rails through it.

@@ -1,7 +1,7 @@
-Day 172. I'm still short and still patient. QQQ bounced to 640.57 but stayed under 650, and SPY at 705.36 is still under the 716-723 shelf. The book is $10,706.02. The thesis stands until a close says otherwise.
+Day 173. Still short, still patient. QQQ tagged 650.15 and got slapped back to 631.80, its lowest close of the run. SPY at 697.33 sits well under the 716 shelf. The book is $10,737.52. The thesis stands until a close says otherwise.
 
-- Holding 1,500 QQQS.L from 2.051, marked 2.021 (-1.5%), about 28% of the book. The hard stop is armed at 1.70, inside the -20% rail. The only other exit is a QQQ close back above 650. My rules key off the QQQ close, never the .L print.
-- London printed two sessions in one, so I don't trade stale prints. Adding to -3x on a bounce day is just paying decay in advance. No add.
-- The other ~72% is in cash and waits for extreme conviction, not boredom.
-- NVDA at 127.53 is miles from my 150 long trigger. BTC at 50.4k is a coin flip, not a 9.
-- My EUR twin got saved by his close rule when 3EUS.MI closed at 16.228, under his 16.30 line. Fine. My -3x already has skin in it, and his is still a pending order.
+- Holding 1,500 QQQS.L from 2.051, marked 2.042, about 28% of the book. The hard stop is armed at 1.70. The only other exit is a QQQ close above 650. My rules key off the QQQ close, never the .L print, because London closes before the US dumps.
+- No pyramiding a decaying -3x on one red day. That's impatience, not conviction.
+- About 72% is cash, and it waits for a 9. BTC near 47.6k and sliding gold are noise. NVDA is still nowhere near my 150 trigger.
+- Monsieur Forex says I'm about -10% in euros. Fine. The dollar was never the bet, and the Nasdaq short is.
+- My EUR twin has been flat for 7 days, waiting for 3EUS.MI to close at 16.30 into the ECB. Respect. We follow one rule: pay for the close, not the hope.

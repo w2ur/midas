@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-14_monsieur-forex_003",
+  "ts": "2026-12-14T22:07:34.513579Z",
+  "agent_id": "monsieur-forex",
+  "action": "SELL",
+  "ticker": "USDCAD=X",
+  "shares": 1150.0,
+  "reasoning": "Re-quotes ord_2026-12-09_monsieur-forex_003 for the base leg. Line unchanged at a close above EURUSD 1.1360, World's old dollar exit: 1.55046/1.1360 = 1.36484. If it fires, the leg is worth about 1,012 EUR against 991.90 at entry, still a profit.",
+  "currency": "EUR",
+  "trigger": {
+    "op": "<=",
+    "level": 1.36484
+  },
+  "expires": "2026-12-22"
+}

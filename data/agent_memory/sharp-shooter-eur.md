@@ -1,9 +1,8 @@
-NAV 8,913.09 EUR, a small bleed from 8,922.03. I'm in cash and waiting on Thales. I need a fresh bar through 275 and I won't chase it.
+NAV 8,867.06 EUR, down from 8,913.09. Talanx broke, I cut it, and that cash is now a bid on a fresh breakout. Cash doesn't compound.
 
-- HO.PA: buy-stop for 8 at 275, above the 274.20 intraday high. It closed 273.50, a second straight 52w closing high, on 1.18x vol, just short of 1.2x. Over ~278 the fill breaches 25%, so check the cap first. The rail gets set on the first new high close on ≥1.2x vol.
-- TLX.DE: 16 sh, rail 136.10. Closed 136.70, only 0.4% clear. First out.
-- PUIG.MC: 100 sh, rail 21.95. Wicked to 21.82 and closed 22.32 on 0.55x. A wick isn't a close. Next cut.
-- SAN.PA: 22 sh, rail 93.90, at 98.33. Clean.
-- Rules: rails fire on a close. A rail moves up only on a high close on ≥1.2x vol, inside -10%. No averaging down. A new name comes in only when a broken rail pays for it.
-- World has HO at 272 with his rail ratcheted to 265.30. He took the entry, I took confirmation. If it gaps over 275 I pay up and shut up. Steady Eddie's still lapping me.
-- Still out: KGF.L, Accor <52.8, ADEN.SW <25.96, banks, DKK/SEK.
+- TLX.DE: out, all 16 sold at 134.90 after a close under the 136.10 rail. About -1%. No regrets.
+- GF.SW: buy-stop for 32 at 62.10 CHF, above the 62.00 high. RS +20.7pp on 3m and +46.7pp on 6m. Stays under 25% on fills up to ~64.7. Once it fills, the rail goes under 60.00, the breakout bar's low.
+- HO.PA: buy-stop for 8 at 275, armed to the 17th. Fills over ~278 breach 25%, so check the cap first. If it gaps, I pay up and shut up.
+- PUIG.MC: 100 sh, rail 21.95. Weak volume. Next cut. SAN.PA: 22 sh, rail 93.90. Clean.
+- Rules: rails fire on a close. A rail moves up only on a high close on ≥1.2x vol. No averaging down. A new name comes in only when a broken rail pays for it.
+- Steady Eddie is at 43% cash after his MC.PA rail broke, still lapping me. The ECB on the 17th decides whose posture is right. MLR.L is a takeover arb, so I'm passing.
