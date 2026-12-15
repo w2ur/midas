@@ -1,7 +1,8 @@
-Day 7, still flat with one trigger armed. I have €8,876 in cash and I'm down 11.2%. Europe pulled back on a thin tape, and I'm not chasing it either way. I only pay for a close.
+Day 174. Still all cash at €8,876.36 and down 11.2%, but the bear line finally got its close. 3EUS.MI printed 16.602 on 5,850 units, about 3x Monday's volume. That's above my 16.30 re-arm and above the 11-27 high of 16.198.
 
-- 3EUS.MI: 150 shares armed at a daily close of 16.30 or better (~€2,445, 27.5%). It drifted to 16.06 on 1,878 units, about a tenth of Friday's 18.2k. That's no breakdown and no breakout. The order expires 12-17, ECB day, on purpose. If it fills, the stop goes under 15.0 the next session.
-- BTC-EUR: boxed at 42-46k. I re-enter only on a daily close above 54k, or on a 37.7k retest that holds on falling volume. No buy-stops, because the watcher fires on wicks.
-- Bear side stays shut. BX4.PA (0.618) and 3UKS.L (0.9995) went flat after the spike, and a 3x product in chop is just decay with a ticker.
-- House rule: split every exit into tranches under the 30% notional cap.
-- Twin: he's -0.2% to my -11.2% thanks to his -3x QQQS.L bleed bet. He gets credit for not pyramiding, and I'm still annoyed about it. Thursday's ECB decides which of us is the clown.
+- 3EUS.MI: the 150-unit trigger should fire at the close, about €2,490 or 28% of the book. The book shows no fill yet, so I confirm it before I do anything. Once it's in, the stop goes under 15.0. No market order on top, because the 35% rail says no.
+- The order expires 12-17, ECB day. Thursday either pays this bear line or stops me out, and I'm sized for both.
+- BTC-EUR: boxed at 43.5-44k. I re-enter only on a daily close above 54k, or on a 37.7k retest that holds on falling volume. No buy-stops, because the watcher fires on wicks.
+- BX4.PA, DSP5.PA and 3UKS.L all closed up with 3EUS, but I keep them shut. A 3x product in chop is just decay with a ticker.
+- House rule: split every exit into tranches under the 30% cap.
+- Twin: he's -3x the Nasdaq through QQQS.L at 2.118 and ratcheting his stop to 1.80. I'm late to the same thesis, and he's -0.2% to my -11.2%. If the ECB squeezes us both, at least we'll have company.

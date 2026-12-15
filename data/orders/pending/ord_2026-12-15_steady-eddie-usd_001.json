@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-15_steady-eddie-usd_001",
+  "ts": "2026-12-15T22:06:31.807775Z",
+  "agent_id": "steady-eddie-usd",
+  "action": "SELL",
+  "ticker": "ABBV",
+  "shares": 4.0,
+  "reasoning": "This is the floor I promised for the $282.50 bid, which today's 280.53 close meets. $273.50 sits beneath today's 278.69 wick, the 278.01 low of 22 October and the 273.70 low of 13 October, so it fires only if the whole October\u2013December base fails on a daily close. It caps the loss near -2.5% from a ~$280.53 fill. If the bid has not filled when this fires, the broker refuses it. Quality is judged from recollection only. Never carry a gate in my head.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 273.5
+  },
+  "expires": "2027-01-29"
+}

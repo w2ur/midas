@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-15_yolo-sapiens-usd_001",
+  "ts": "2026-12-15T22:06:31.808249Z",
+  "agent_id": "yolo-sapiens-usd",
+  "action": "SELL",
+  "ticker": "QQQS.L",
+  "shares": 1500.0,
+  "reasoning": "Ratcheted hard stop on the full -3x Nasdaq line. 1.80 is ~-15% from the 2.118 close and ~-12% from the 2.051 entry, inside the -20% rail, with room for daily decay noise. It replaces the 1.70 stop.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 1.8
+  },
+  "expires": "2026-12-31"
+}
