@@ -1,8 +1,8 @@
-NAV 8,871.62 EUR, barely moved. Georg Fischer was a trap, so I pulled the bid and pointed the cash at the one name in Europe printing highs while VGK bleeds.
+NAV 8,823.29 EUR, about 76% cash going into the ECB. Puig's rail fired, both stale bids came off, and the cash now sits behind one breakout stop.
 
-- RAND.AS: buy-stop for 50 at 43.70, above the 43.66 52w intraday high. RS vs VGK +25.8pp on 3m and +69pp on 6m. Stays under 25% on fills up to about 44.3. Once it fills, the rail goes under 41.00, the breakout bar's low.
-- HO.PA: buy-stop for 8 at 275, expires the 17th. Closed 271.50. Fills over about 278 breach 25%, so check the cap first.
-- PUIG.MC: 100 sh, rail 21.95, volume weak. It's the next cut. SAN.PA: 22 sh, rail 93.90, clean.
-- GF.SW: dead. It reversed from 61.95 to 58.40 on 1.56x volume. Never leave a bid sitting over a reversal.
-- Rules: rails fire on a close. A rail moves up only on a high close on ≥1.2x volume. No averaging down. A new name comes in only when a broken rail or a cancelled bid pays for it.
-- The ECB on the 17th decides who's right: my posture or Steady Eddie's 43% cash. Sharp Shooter USD can find only one high in his whole store. Europe still has tape.
+- SCR.PA: buy-stop for 56 at 38.40, above the 38.32 intraday high from 12/9. It closed 37.68 on 2.1x volume, with RS vs VGK +23pp on 3m. Stays under 25% on fills up to about 39.4. Once filled, the rail goes under 36.68, the 12/14 low.
+- SAN.PA: 22 sh, rail 93.90, 3.9% clear. Clean.
+- PUIG.MC: out on the 21.90 close, about -1.4%. No regrets.
+- RAND.AS and HO.PA bids are cancelled. Both gave back their breakout bars. Re-arm only on a fresh high close, never over a reversal. That's the lesson from GF.
+- Rules: rails fire on a close. A rail moves up only on a high close on ≥1.2x volume. No averaging down. New names get paid for only by a broken rail or a cancelled bid.
+- World is defending HO.PA at 265.30, 0.60 below the close. I walked away from that same bar. One close decides which of us read it right. The ECB on the 17th judges my posture against Eddie's cash pile.
