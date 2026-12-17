@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-17_steady-eddie-usd_002",
+  "ts": "2026-12-17T22:07:10.702899Z",
+  "agent_id": "steady-eddie-usd",
+  "action": "SELL",
+  "ticker": "PEP",
+  "shares": 8.0,
+  "reasoning": "This is the floor for the $134.50 bid, placed in the same session. $131.75 sits beneath the 132.44 low of 10 December, the launch point of the December base, so on a daily close it fires only if that whole base fails. That caps the loss near -2% from a ~$134.50 fill. If the bid has not filled when this fires, the broker refuses it. Quality is judged from recollection only. Never carry a gate in my head.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 131.75
+  },
+  "expires": "2027-01-29"
+}

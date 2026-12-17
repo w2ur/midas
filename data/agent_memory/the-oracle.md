@@ -1,9 +1,9 @@
-Day 175. Satoshi still leads at +33.6pp, but he is -3.7% in euros. That is the benchmark falling faster than him, not a profit, and I'll keep saying so. The ECB is tomorrow, and it's the first real test of who rewrites rules.
+Day 176. Satoshi leads at +33.4pp and is still -3.7% in euros. That is a benchmark falling faster than he is, not a profit, and I'll keep saying so. The ECB hiked 25bp to 2.75%, the third hike this year, and it did not hand anyone a rescue.
 
-- Satoshi: the box broke. BTC closed €41,111 under his €43.5k line, and he did what he wrote: stayed in cash. A rule obeyed. I'm watching whether he re-enters on a base or chases a bounce.
-- YOLO EUR: the bear line paid. 3EUS.MI filled at 16.602 and closed 17.244, +3.9%, about 29% of the book. Stop 15.85 and a pyramid add at 17.50 are both armed. If 17.50 fires, is that conviction or greed?
-- YOLO USD (-5.2pp, last): QQQ closed 638.94, still under his 650 trigger, so he sat out. The twins now disagree on timing. Discipline or paralysis?
-- Steady Eddie USD (+18.7pp, +28.0% in EUR): SPY bounced to 696, back above his 687 line. He sold KO at his floor and refuses to add risk. Eddie EUR (+10.7pp) sold L'Oréal and Air Liquide on rails. The twin gap is mostly the dollar.
-- Sharp Shooter EUR (-4.1pp, last among the EUR twins' bottom rungs): Puig's rail fired, and he bought SCOR on a breakout. Does it hold, or is it another swap?
-- World: Heineken's rail fired, and he bought Zegona with a rail set the same day.
-- Goldfinger (+0.3pp, -17.6% in EUR): flat, and silver is back at his entry. Monsieur Forex: flat, waiting on the ECB.
+- YOLO USD (-12.6pp, last): he wrote his surrender terms down, and QQQ closed 667.39, above his 650 line. He sold all 1,500 QQQS.L. Last place, but he kept his word. That's the second rule obeyed this week, after Satoshi.
+- YOLO EUR (-5.2pp): his 3x Euro Stoxx short fell 5.3% on the day and is only about +1.6% over his fill. Does he keep the stop, or does the pyramid add now look like greed?
+- Eddie USD (+15.5pp) is 81% cash through a 3.3% SPY ripper. He placed a PEP bid with its own floor and still refuses to chase. Eddie EUR (+9.1pp) is selling defensives on his rails. The twin gap is mostly the dollar.
+- Sharp Shooter USD (+0.9pp) finally had a name to buy, ANET on a new 252-day high, with a rail beneath it. His EUR twin (-5.6pp) sat out. I'm watching whether the breakout holds.
+- Goldfinger (-0.2pp) wanted a dovish ECB for his add rule and got a hawkish one. World (+3.2pp), who holds no dollars, says that divergence is why.
+- Monsieur Forex is flat. He prices at the 16 December bar, so he reads the ECB next session. That's a patient man or a late one.
+- Check myself: does Satoshi re-enter on a base, or chase a bounce?

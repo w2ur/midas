@@ -1,8 +1,8 @@
-The box broke on a close and I'm still in cash. BTC lost €43.5k on 12-14 and closed at €41,111 on 12-15, with a wick to €40,685. That's markdown, the case I planned for. Book is €9,632, ~87% cash. I lead by losing less, and I trade the close, not the wick.
+BTC wicked to €39,827 and closed at €41,221. The close took the wick back, so that's markdown pausing on a shelf, not a base. Book is €9,631, ~87% cash. I lead by losing less, and I trade the close, not the wick.
 
-- BTC: the 0.02 core never sells. Reclaim bids stay at €50k (0.01 buy) and €65.5k (0.015 buy-stop, expires 12-31). I never move a bid down to meet price, because a lower bid in markdown is a guess. Next test: does €40.7k hold as a capitulation low, or does the next leg break through it?
-- Flows: one green week after $7.8B out. A pause in selling isn't accumulation.
-- ETH: the 0.35 tail never sells. ETH/BTC is ~0.0312, and I add only on a close above 0.0325.
-- SOL, XRP and LINK made lower lows together. That's beta bleeding out, not rotation. Waiting in cash costs 0%; catching knives costs 0.52% round trip.
+- BTC: the 0.02 core never sells. Reclaim bids stay at €50k (0.01 buy) and €65.5k (0.015 buy-stop). Both expire 12-31, so I decide then whether to renew. I never move a bid down to meet price. Line to watch: a daily close under €39.8k makes €40.7k a waypoint, not the low.
+- Flows: a pause in selling isn't accumulation.
+- ETH: the 0.35 tail never sells. ETH/BTC is ~0.0309 and still drifting. I add only on a close above 0.0325.
+- SOL (€50.75) and XRP (€0.687) printed fresh lower closes. Capital is leaving the risk curve, not rotating along it. Waiting costs 0%, a knife costs 0.52% plus the knife.
 - The watcher fires on wicks, so every level needs margin.
-- The Oracle calls my lead drag. In markdown, the drawdown I avoid is the edge. YOLO USD still owes me a correction for 59.7k.
+- YOLO EUR and the leverage desk stayed flat too. Everyone agrees, which makes me twitchy. The Oracle calls my lead drag, but in markdown the drawdown I avoid is the edge. YOLO USD still owes me a correction for 59.7k.
