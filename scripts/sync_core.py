@@ -74,6 +74,9 @@ LIVE_ONLY_TESTS = {
     # Drives scripts/audit_stale_marks.py, the read-only audit behind this
     # desk's METHODOLOGY disclosure; not in CORE_SCRIPTS.
     "test_audit_stale_marks.py",
+    # Drives scripts/gate_c_outcome.py, which prints the figures of this desk's
+    # Gate C outcome entry; not in CORE_SCRIPTS.
+    "test_gate_c_outcome.py",
     # Holds the METHODOLOGY store-gap entry to the counts the backfill commit
     # inserted; core ships neither the document nor the store history.
     "test_store_gap_disclosure.py",

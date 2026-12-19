@@ -400,6 +400,7 @@ def test_cast_tests_reclaimed_into_manifest():
         "test_cadence_skill_dates.py",
         # Drives scripts/audit_stale_marks.py, the live desk's disclosure audit.
         "test_audit_stale_marks.py",
+        "test_gate_c_outcome.py",
         # Asserts on this repo's .github/ and backtester/, neither of which
         # core has (core ships its own .github/ as a core-native file).
         "test_ci_guards.py",
