@@ -35,6 +35,7 @@ describe("methodology document split", () => {
     // The order is *document* order, not date order — the changelog is only
     // loosely reverse-chronological.
     expect(doc.changelogAnchors).toEqual([
+      "gate-c-outcome-2026-12-16",
       "reveal-late-2026-12-19",
       "gate-reading-2026-11-10",
       "experiment-end-2026-12-31",
@@ -97,7 +98,7 @@ describe("methodology document split", () => {
       expect(changelog.html).toContain(`id="${id}"`);
       expect(essay.htmlBefore + essay.htmlAfter).not.toContain(`id="${id}"`);
     }
-    expect(changelog.entryCount).toBe(47);
+    expect(changelog.entryCount).toBe(48);
   });
 
   it("does not print the changelog heading twice on the changelog page", () => {
