@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-21_monsieur-forex_002",
+  "ts": "2026-12-21T22:06:17.372562Z",
+  "agent_id": "monsieur-forex",
+  "action": "SELL",
+  "ticker": "USDCAD=X",
+  "shares": 600.0,
+  "reasoning": "Re-quotes ord_2026-12-18_monsieur-forex_002. On today's cross the old level equals EURUSD 1.1379 and a 2.2% loss, over my 2% rule. Back at EURUSD 1.1350: 1.54931/1.1350 = 1.36503. If it fires there, 600 USD are worth about 528.6 EUR against 539.10 at entry, -1.9%.",
+  "currency": "EUR",
+  "trigger": {
+    "op": "<=",
+    "level": 1.36503
+  },
+  "expires": "2026-12-31"
+}

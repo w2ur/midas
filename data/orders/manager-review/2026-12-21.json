@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-21",
+  "conviction": 7,
+  "positions": [
+    {
+      "ticker": "NVDA",
+      "action": "SELL",
+      "size_eur": 188,
+      "entry_guidance": "Market order at the 2026-12-21 close (verified 141.44 USD). Intent: close the line, about 1.329 of 1.333 shares. Do not round the size up: 189 converts to more shares than are held and would be rejected.",
+      "stop_loss": null,
+      "reasoning": "Cash is 83.71 EUR, below the 150 EUR floor, and the book holds 7 real positions plus SLB dust against a cap of 6; this sale (about 175 EUR of proceeds) lifts cash to roughly 258 EUR and removes one line. No analyst has an NVDA long thesis today, and selling at 141.44 against a 219.21 USD average realises a securities loss of about 78 EUR in December, carried forward for 10 years. The size is 188 rather than the 175.72 EUR value because the order step divides size by the USD close without converting currency, so 188 is the largest whole number that closes the line without overselling."
+    },
+    {
+      "ticker": "PHAG.L",
+      "action": "SELL",
+      "size_eur": 195,
+      "entry_guidance": "Market order at the 2026-12-21 close (verified 38.26 USD). Intent: close the line, about 5.097 of 5.115 shares. Do not round the size up: 196 converts to more shares than are held and would be rejected.",
+      "stop_loss": null,
+      "reasoning": "The silver rotation I bought at 54.87 USD has failed: price is 38.26, about 30% lower, and goldfinger is down to a 4/10 hold that says silver is not cheap enough to buy. Selling realises a securities loss of about 64 EUR in December for a 1.25 EUR fee, with no wash-sale rule blocking a later re-entry, and 4GLD.DE keeps the metals exposure. The size is 195 rather than the 182.37 EUR value for the same reason as NVDA: the order step divides by the USD close without converting currency."
+    }
+  ],
+  "hold_reasoning": "These two exits use the full limit of 2 trades this week and should leave about 438 EUR in cash, with five real positions plus dust. The NVDA exit was authored in every session from 2026-12-02 to 2026-12-18, and PHAG.L in several of them, but none reached the broker: they were sent with size_eur 0, which the order step skips, even though the output rules describe 0 as a full close. The OUTCOME MEMORY rows for those December sells therefore describe trades that never happened, and I give them no weight. Both sells now carry a non-zero size. The book has no realised securities gain this year, so the harvested losses are carried forward rather than offsetting a 2026 gain. No new entries: HO.PA (sharp-shooter-eur 7/10) and PANW (sharp-shooter-usd 7/10) are valid breakouts, but turnover is used up and only seven sessions remain, in thin holiday trading, before the desk closes on 2026-12-31. 4GLD.DE stays while it holds goldfinger's 108 floor (108.96). SAN.PA stays above steady-eddie-eur's 95.80 break level (97.62). ALV.DE is in profit and above 446. AIR.PA has no broken thesis. BTC-EUR stays because its loss is in the crypto regime and a EUR cash-out would be a taxable event. The SLB dust is worth less than its 1.25 EUR selling fee.",
+  "render": "[Manager Decision]\n  conviction: 7/10\n  positions (2):\n    NVDA           SELL EUR 188  stop=none\n      entry:   Market order at the 2026-12-21 close (verified 141.44 USD). Intent: close the line, about 1.329 of 1.333 shares. Do not round the size up: 189 converts to more shares than are held and would be rejected.\n      reason:  Cash is 83.71 EUR, below the 150 EUR floor, and the book holds 7 real positions plus SLB dust against a cap of 6; this sale (about 175 EUR of proceeds) lifts cash to roughly 258 EUR and removes one line. No analyst has an NVDA long thesis today, and selling at 141.44 against a 219.21 USD average realises a securities loss of about 78 EUR in December, carried forward for 10 years. The size is 188 rather than the 175.72 EUR value because the order step divides size by the USD close without converting currency, so 188 is the largest whole number that closes the line without overselling.\n    PHAG.L         SELL EUR 195  stop=none\n      entry:   Market order at the 2026-12-21 close (verified 38.26 USD). Intent: close the line, about 5.097 of 5.115 shares. Do not round the size up: 196 converts to more shares than are held and would be rejected.\n      reason:  The silver rotation I bought at 54.87 USD has failed: price is 38.26, about 30% lower, and goldfinger is down to a 4/10 hold that says silver is not cheap enough to buy. Selling realises a securities loss of about 64 EUR in December for a 1.25 EUR fee, with no wash-sale rule blocking a later re-entry, and 4GLD.DE keeps the metals exposure. The size is 195 rather than the 182.37 EUR value for the same reason as NVDA: the order step divides by the USD close without converting currency."
+}

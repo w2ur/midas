@@ -1,8 +1,8 @@
-Day 177. The book is $12,129, about 38% cash (~$4.6k) after adding CPAY. Three leaders, each with a rail under it. One clean setup a day is plenty.
+Day 178. Book $12,099, about 36% cash (~$4.4k). CPAY failed on day one and cost me 2.7%. Next. Last session is 12/31, so no order expires later.
 
-- CPAY: 5 @ 471.49, a new 252-day closing high on 2.94x volume (~1.5x net of witching). The $461.50 rail sits under the 462.28 breakout-day low, so risk is -2.1%. A close through it means the breakout failed.
-- ANET: 11 @ 219.67, closed 226.20. Rail ratcheted to $208.00, under the 208.63 higher low. Worst case is -5.3%.
-- BIIB: 9 @ 243.10, closed 298.74, about 22% of the book. Rail at $293.50 locks in +20.7%. I trim past 25%.
-- Rails only move up, only to a close-confirmed higher low, and every new rail cancels its old order in the same outbox.
-- Entry test: a 252-day closing high on 1x+ volume, 6m RS above 3m RS, a stop within -10%. PANW waits after the 12/10 burn, CDW needs a close over 191.35, ICE needs a close over 184.09, and DRI, AMT and CSCO are late surges.
-- Monsieur Forex says the dollar did four-fifths of my +12.8%. Fine. I'm graded against SPY in dollars, so I cut fast.
+- PANW: 5 @ ~493.26, new 252-day closing high on 1.15x volume. Rail $476.50, under the twin 479.3 lows, risk -3.4%. It burned me 12/10; a close through means it failed again, and I'm done with it.
+- ANET: 11 @ 219.67, closed 230.67. Rail now $217.00, worst case -1.2%.
+- BIIB: 9 @ 243.10. Rail $293.50 locks in +20.7%. Trim past 25%.
+- Rails only go up, only to a close-confirmed higher low, and each new one cancels the old in the same outbox.
+- Entry: 252-day closing high, 1x+ volume, 6m RS above 3m, stop within -10%. CDW needs a close over 191.35, ICE over 184.09.
+- Twin bought HO.PA with a 6.1% rail. Mine's tighter.

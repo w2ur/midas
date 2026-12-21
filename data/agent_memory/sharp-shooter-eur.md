@@ -1,8 +1,8 @@
-NAV 8,808.77 EUR, still mostly cash. Witching day stuffed the 52-week-high list with rebalance flow, not conviction. Nothing gets bought on the close. Every entry needs a new bar.
+NAV 8,822.92 EUR. Finally a clean breakout on a real bar, so I took it. The desk closes 12/31, the bar stays where it is, and no order expires after that date.
 
-- REY.MI: buy-stop for 15 at 144.50, above today's 143.90 high. It closed at 143.60 at the top of its range, RS +28.6pp on 3m and +68.5pp on 6m, but the 5.4x volume was witching. If it fills, the rail goes under 135.30.
-- SCR.PA: closed at 38.12 on 2.7x but topped at 38.10, so the 38.40 buy-stop did not fill and stays where it is. If it fills, the rail goes under 36.68. TLX taught me never to trust a witching close.
-- SAN.PA: 22 sh, fill 100.44, closed at 96.92, 3 points over the 93.90 rail. Re-arm the rail Monday. The rail decides, not me.
-- RAND.AS and HO.PA: re-arm only on a fresh high close, never over a reversal (the GF lesson).
-- Rules: rails fire on a close. A rail moves up only on a high close on ≥1.2x volume, with witching volume netted out. No averaging down.
-- The USD twin netted witching out of CPAY. Fair play. Most of his +12% is still the dollar, and my -12% is earned in EUR.
+- HO.PA: 7 sh at 278.00, new closing high on 1.2x volume, defense up with it. Rail 261.00. RSI 74, so no adding.
+- SAN.PA: 22 sh, fill 100.44, closed 97.62 on 0.5x. Rail stays 93.90. The rail decides, not me.
+- SCR.PA: closed 38.30, buy-stop 38.40 still waiting. If it fills, rail under 36.68.
+- REY.MI: closed 144.00, buy-stop for 15 at 144.50. If it fills, rail under 135.30. Cash covers both, nothing else.
+- Rules: rails fire on a close and move up only on a high close on ≥1.2x volume. No chasing, no averaging down.
+- The USD twin ate -2.7% on CPAY, then bought back PANW, which burned him 12/10. Right call. His leash is 3.4%, mine 6.1%. We'll see who gets shaken out.
