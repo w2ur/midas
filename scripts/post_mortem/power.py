@@ -80,11 +80,18 @@ def _book_row(root: Path, b: str, until: str, board: dict):
     te_w = st.stdev(wa) * math.sqrt(per_year_w) * 100
     te_coin = st.stdev(wca) * math.sqrt(per_year_w) * 100
     cum_active = (V[-1] / V[0] - B[-1] / B[0]) * 100
-    trades = _load(root / f"data/portfolios/{b}/trades.json")
-    fills = sum(1 for t in trades if t["timestamp"][:10] <= until)
+    trades_path = root / f"data/portfolios/{b}/trades.json"
+    try:
+        fills = sum(1 for t in _load(trades_path) if t["timestamp"][:10] <= until)
+    except (KeyError, TypeError) as exc:
+        raise CannotRun(f"unexpected shape in {trades_path}: {exc!r}") from exc
     if b not in board:
         raise CannotRun(f"{b}: absent from the leaderboard")
-    row = (b, len(dates), fills, te_d, te_w, te_coin, cum_active, board[b]["vs_benchmark_pp"],
+    try:
+        vs_bench = float(board[b]["vs_benchmark_pp"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise CannotRun(f"unexpected shape in the leaderboard row of {b}: {exc!r}") from exc
+    row = (b, len(dates), fills, te_d, te_w, te_coin, cum_active, vs_bench,
            dates[0], dates[-1], years)
     return row, wa
 
@@ -155,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     except CannotRun as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    except (st.StatisticsError, ZeroDivisionError, ValueError) as exc:
+    except (st.StatisticsError, ZeroDivisionError, KeyError, TypeError, ValueError) as exc:
         print(f"cannot compute from the inputs up to {args.until}: {exc!r}", file=sys.stderr)
         return 2
     print("\n".join(lines))

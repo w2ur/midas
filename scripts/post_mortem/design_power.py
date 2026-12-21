@@ -15,9 +15,14 @@ nominal 5%.
 
 ROOT is the midas repository root (run it on a `git archive` extract, not a
 working checkout). Every ohlcv row dated after --until is ignored. The weekly
-return of an ISO week is its last trading day's adj_close; the final week is
-dropped as a running week unless it is complete, meaning its latest observed
-date (across all names, after the cut-off) is a Friday or later.
+return of an ISO week is its last trading day's adj_close.
+
+Running week: the original analysis always dropped the last ISO week. This
+script keeps it when the latest observed date on or before the cut-off (across
+all names) is a Friday or later. With a cut-off past a store that ends on a
+Friday, it therefore keeps one more complete week than the original did, and its
+figures differ from the original's. At the default cut-off (2026-12-16, a
+Wednesday) the result equals the original's.
 
 Read-only; makes no network call. Exit 0 when the figures were printed, 2 when
 it could not run (an input file missing or unreadable, an empty series after
@@ -50,7 +55,7 @@ def tickers(root: Path, name: str) -> list[str]:
     try:
         raw = json.loads(path.read_text())
         return [t if isinstance(t, str) else (t.get("ticker") or t.get("symbol")) for t in raw]
-    except (OSError, ValueError, AttributeError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         raise CannotRun(f"cannot read {path}: {exc}") from exc
 
 
@@ -71,14 +76,14 @@ def weekly_matrix(root: Path, names: list[str], until: str):
                 y, w, _ = date.fromisoformat(r["date"]).isocalendar()
                 wk[(y, w)] = r["adj_close"]  # last trading day of the ISO week wins
                 latest = max(latest, r["date"])
-        except (OSError, ValueError, KeyError) as exc:
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
             raise CannotRun(f"cannot read {p}: {exc}") from exc
         per[t] = wk
     if not latest:
         raise CannotRun(f"no ohlcv row between {START} and {until}")
     weeks = sorted(set().union(*[set(v) for v in per.values()]))
     if date.fromisoformat(latest).isoweekday() < 5:
-        weeks = weeks[:-1]  # drop the running (incomplete) week
+        weeks = weeks[:-1]  # running week; the original dropped it unconditionally (see docstring)
     if len(weeks) < WEEKS + 2:
         raise CannotRun(f"{len(weeks)} weeks up to {until}, fewer than the {WEEKS + 2} needed")
     for t, wk in per.items():
@@ -153,6 +158,9 @@ def main(argv: list[str] | None = None) -> int:
         run(args.root, args.until, args.sims, args.seed, lines.append)
     except CannotRun as exc:
         print(str(exc), file=sys.stderr)
+        return 2
+    except (KeyError, TypeError, ValueError) as exc:
+        print(f"unexpected value in the inputs up to {args.until}: {exc!r}", file=sys.stderr)
         return 2
     print("\n".join(lines))
     return 0

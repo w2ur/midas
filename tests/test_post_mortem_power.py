@@ -87,6 +87,46 @@ def test_power_ignores_rows_after_until(tmp_path, capsys):
     assert capsys.readouterr().out != before
 
 
+def _fills(out: str, book: str) -> int:
+    return int(next(line for line in out.splitlines() if line.startswith(book + " ")).split()[2])
+
+
+def _add_trade(root: Path, book: str, day: str) -> None:
+    path = root / f"data/portfolios/{book}/trades.json"
+    _write(path, [*json.loads(path.read_text()), {"timestamp": f"{day}T20:00:00+00:00"}])
+
+
+def test_power_counts_no_fill_after_until(tmp_path, capsys):
+    days = _power_root(tmp_path)
+    args = [str(tmp_path), "--until", days[CUT]]
+    assert power.main(args) == 0
+    before = _fills(capsys.readouterr().out, "world")
+    _add_trade(tmp_path, "world", days[CUT + 1])
+    assert power.main(args) == 0
+    assert _fills(capsys.readouterr().out, "world") == before
+    # Control: a trade dated before the cut-off moves the column.
+    _add_trade(tmp_path, "world", days[CUT - 1])
+    assert power.main(args) == 0
+    assert _fills(capsys.readouterr().out, "world") == before + 1
+
+
+def test_power_exits_2_on_a_trade_without_its_date(tmp_path, capsys):
+    _power_root(tmp_path)
+    _write(tmp_path / "data/portfolios/world/trades.json", [{"ticker": "AAA"}])
+    assert power.main([str(tmp_path)]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "world/trades.json" in captured.err and "timestamp" in captured.err
+
+
+def test_power_exits_2_on_a_leaderboard_row_without_its_figure(tmp_path, capsys):
+    _power_root(tmp_path)
+    _write(tmp_path / "data/leaderboard/current.json", {"rows": [{"agent": b} for b in power.BOOKS]})
+    assert power.main([str(tmp_path)]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == "" and "vs_benchmark_pp" in captured.err
+
+
 # --- design_power.py ------------------------------------------------------
 
 FIRST = date(2025, 1, 6)  # a Monday
@@ -133,6 +173,15 @@ def test_design_power_exits_2_when_the_cutoff_leaves_nothing(tmp_path, capsys):
     _ohlcv_root(tmp_path)
     assert design_power.main([str(tmp_path), "--until", "2024-12-31", "--sims", "20"]) == 2
     assert capsys.readouterr().out == ""
+
+
+def test_design_power_exits_2_on_a_malformed_ohlcv_row(tmp_path, capsys):
+    days = _ohlcv_root(tmp_path)
+    path = tmp_path / "data/market/ohlcv/T0.jsonl"
+    path.write_text(path.read_text() + "[1]\n")
+    assert design_power.main([str(tmp_path), "--until", _until_friday(days), "--sims", "20"]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == "" and "T0.jsonl" in captured.err
 
 
 def test_design_power_ignores_rows_after_until(tmp_path, capsys):
