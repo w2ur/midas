@@ -378,6 +378,7 @@ def test_cast_tests_reclaimed_into_manifest():
         # Imports app/, the Streamlit dashboard, which core does not ship.
         "test_app_formatting.py",
         "test_audit_universe_reliability.py",
+        "test_post_mortem_power.py",
         "test_attest_ledger.py",
         "test_attest_verify.py",
         "test_backfill_snapshots.py",

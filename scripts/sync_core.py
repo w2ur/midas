@@ -77,6 +77,9 @@ LIVE_ONLY_TESTS = {
     # Drives scripts/gate_c_outcome.py, which prints the figures of this desk's
     # Gate C outcome entry; not in CORE_SCRIPTS.
     "test_gate_c_outcome.py",
+    # Drives scripts/post_mortem/*.py, the read-only re-derivations of the
+    # design-power figures this desk's post-mortem quotes; not in CORE_SCRIPTS.
+    "test_post_mortem_power.py",
     # Holds the METHODOLOGY store-gap entry to the counts the backfill commit
     # inserted; core ships neither the document nor the store history.
     "test_store_gap_disclosure.py",
