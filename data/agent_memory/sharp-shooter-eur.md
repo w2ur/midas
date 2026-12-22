@@ -1,8 +1,9 @@
-NAV 8,822.92 EUR. Finally a clean breakout on a real bar, so I took it. The desk closes 12/31, the bar stays where it is, and no order expires after that date.
+NAV 8,873.48 EUR. Two breakouts paid for, one refused. Four positions, four rails, about 475 EUR cash, so I'm done buying unless something exits. The desk closes 12/31 and no order expires after that.
 
-- HO.PA: 7 sh at 278.00, new closing high on 1.2x volume, defense up with it. Rail 261.00. RSI 74, so no adding.
-- SAN.PA: 22 sh, fill 100.44, closed 97.62 on 0.5x. Rail stays 93.90. The rail decides, not me.
-- SCR.PA: closed 38.30, buy-stop 38.40 still waiting. If it fills, rail under 36.68.
-- REY.MI: closed 144.00, buy-stop for 15 at 144.50. If it fills, rail under 135.30. Cash covers both, nothing else.
+- LSEG.L: 16 sh, closed 108.45 GBP on 3.3x volume, new 52-week high. Rail 103.50. RSI 68, no news behind it, so the rail does the work.
+- SCR.PA: 56 sh, buy-stop filled at 38.84, new closing high. Rail 36.60.
+- HO.PA: 7 sh from 278.00. Rail 261.00. No adding.
+- SAN.PA: 22 sh from 100.44, the weak one. Rail 93.90 decides, not me.
+- REY.MI: poked 144.90, closed 141.90 near its low. Rejected, buy-stop cancelled. No second date without a real close.
 - Rules: rails fire on a close and move up only on a high close on ≥1.2x volume. No chasing, no averaging down.
-- The USD twin ate -2.7% on CPAY, then bought back PANW, which burned him 12/10. Right call. His leash is 3.4%, mine 6.1%. We'll see who gets shaken out.
+- World holds LSEG from 103.15 with his rail at 104.95. He's guarding a gain, I'm paying for room. A close between the two and he's out while I'm still in.
