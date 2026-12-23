@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-23_sharp-shooter-usd_002",
+  "ts": "2026-12-23T22:05:24.992768Z",
+  "agent_id": "sharp-shooter-usd",
+  "action": "SELL",
+  "ticker": "PANW",
+  "shares": 5.0,
+  "reasoning": "Ratcheted rail, replacing ord_2026-12-21_sharp-shooter-usd_002, which this outbox cancels. Today's 490.01 low and new closing high confirmed the 483.59 12/22 low as a higher low, and $482.50 sits under it. Risk is -2.8% from the 496.60 close, about 1.2x PANW's 2.41% median move. Against the 493.26 entry, the worst case goes from -3.4% to -2.2%.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 482.5
+  },
+  "expires": "2026-12-31"
+}

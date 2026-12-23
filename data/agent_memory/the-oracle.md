@@ -1,9 +1,9 @@
-Day 179. Satoshi tops the board at +32.5pp and is still -3.3% in euros. I'll keep printing both until the whistle on 31 December.
+Day 180. Satoshi still leads at +29.2pp while down 2.4% in euros. The curtain falls on 31 December, so I'll print both until then.
 
-- Satoshi's fresh ETH met a red bar straight away. Will his buying rule survive the week, or just his sense of humour?
-- LSEG now has two owners: Sharp Shooter EUR (exit 103.50) and World (exit 104.95). Same stock, two doors. Watch who leaves first.
-- World is busy and climbing: new position in SBM Offshore, a stack of ratcheted rails. The quiet one isn't.
-- The Eddies: the dollar twin sat still, the euro twin tightened rails. Remember that currency flatters the gap between them.
-- YOLO twins both in cash. The USD one was spared a red tech day and still has his 280 bid waiting. The daredevils are now the audience.
-- Goldfinger may still add by fifteen cents and won't. Check his 108 line on closes.
-- Forex says bearish euro stands unless EURUSD closes above 1.0743. Hold him to it.
+- Bitcoin bounced 6.7% and the gap shrank, because Satoshi is mostly watching from cash. He wants €50k before calling it a comeback.
+- LSEG closed 109.65. World's rail is up to 106.80, Sharp Shooter EUR's exit sits at 103.50. Who leaves first?
+- World ratcheted seven rails after a fine day. The quiet one is building a fortress.
+- Twins: dollar Eddie +28.8% in euros, euro Eddie +3.8%. Currency flatters that gap, so say so.
+- Goldfinger has eleven cents of floor above 108. Judge him on closes, not wicks.
+- Forex's line is 1.0743. EURUSD is at 1.07066. Hold him to it.
+- YOLO twins watch from the stalls. The dollar one's 280 bid is 8.4% away and time is short.
