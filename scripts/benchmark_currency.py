@@ -1,7 +1,7 @@
 """Published leads against the same leads with the benchmark in the book's currency.
 
-Read-only. Prints every figure the METHODOLOGY entry
-`#benchmark-currency-2026-12-24` takes from this repository. The euro books'
+Read-only. Prints the leads, benchmark returns, MSCI World returns and Gate C
+sums of the METHODOLOGY entry `#benchmark-currency-2026-12-24`. The euro books'
 passive benchmarks, and the MSCI World reference, are the price ratio of a fund
 quoted in dollars, published under a euro label and never converted. This
 script converts them and changes no published row.

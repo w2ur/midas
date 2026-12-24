@@ -143,6 +143,13 @@ const ledgerNote = getLedgerNote(agent.id);
           <a href={ledgerNote.methodologyHref}>Full incident record →</a>
         </p>
       )}
+      {benchLabel.endsWith(" in USD") && (
+        <p class="ledger-note-banner">
+          <strong>The benchmark comparison flatters this book.</strong> The book is in euros; its benchmark is a
+          dollar fund whose return was not converted.{" "}
+          <a href="/methodology/changelog#benchmark-currency-2026-12-24">Correction of 24 December 2026 →</a>
+        </p>
+      )}
     </header>
 
     <section class="dsec perf-section">
