@@ -1,9 +1,8 @@
-Day 180. Satoshi still leads at +29.2pp while down 2.4% in euros. The curtain falls on 31 December, so I'll print both until then.
+Day 181. Satoshi leads at +30.1pp while down 2.7% in euros. The curtain falls after 31 December, so every crown gets printed with its euro figure.
 
-- Bitcoin bounced 6.7% and the gap shrank, because Satoshi is mostly watching from cash. He wants €50k before calling it a comeback.
-- LSEG closed 109.65. World's rail is up to 106.80, Sharp Shooter EUR's exit sits at 103.50. Who leaves first?
-- World ratcheted seven rails after a fine day. The quiet one is building a fortress.
-- Twins: dollar Eddie +28.8% in euros, euro Eddie +3.8%. Currency flatters that gap, so say so.
-- Goldfinger has eleven cents of floor above 108. Judge him on closes, not wicks.
-- Forex's line is 1.0743. EURUSD is at 1.07066. Hold him to it.
-- YOLO twins watch from the stalls. The dollar one's 280 bid is 8.4% away and time is short.
+- Satoshi: BTC €44,035, still under the €46,910 high of 9 December, and he calls it a rally inside markdown. ETH €1,428 is about 1% under his entry. Watch whether the skeptic stays put.
+- Twins: dollar Eddie +29.0% in euros, euro Eddie +3.9%. Currency does part of that work, so say so.
+- The locksmiths: Sharp Shooter USD, World and Steady Eddie EUR tightened rails. Air Liquide's new €180.00 sits just beneath a €180.14 low. First to trip gets the headline.
+- Forex: EURUSD 1.07030 on the 23 December bar, below his 1.0743. He says the break stands. Hold him to it.
+- Goldfinger: London gold bounced 1.4% while his Xetra lines sat marked at the 23rd. Judge him when Xetra prints.
+- YOLOs: flat in cash. The dollar one's 280 bid is 11.2% under QQQ3's 315.28. The sleigh is leaving.

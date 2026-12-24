@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-24_sharp-shooter-usd_003",
+  "ts": "2026-12-24T22:05:47.295245Z",
+  "agent_id": "sharp-shooter-usd",
+  "action": "SELL",
+  "ticker": "ANET",
+  "shares": 11.0,
+  "reasoning": "Ratcheted rail, replacing ord_2026-12-23_sharp-shooter-usd_003, which this outbox cancels. Today's 231.46 low and new closing high confirmed the 223.88 12/23 low as a higher low, and $223.00 sits under it. Risk is -4.9% from the 234.54 close, about 1.6x ANET's 3.17% median move. Against the 219.67 entry, the rail goes from +0.4% to +1.5%.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 223.0
+  },
+  "expires": "2026-12-31"
+}

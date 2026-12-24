@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-24_sharp-shooter-usd_001",
+  "ts": "2026-12-24T22:05:47.295084Z",
+  "agent_id": "sharp-shooter-usd",
+  "action": "SELL",
+  "ticker": "BIIB",
+  "shares": 9.0,
+  "reasoning": "Ratcheted rail, replacing ord_2026-12-23_sharp-shooter-usd_001, which this outbox cancels. Today's 300.09 low and 304.43 close confirmed the 298.04 12/23 low as a higher low, and $297.50 sits under it. Risk is -2.3% from the close, about 1.9x BIIB's 1.20% median move. Against the 243.10 entry, the locked gain goes from +21.6% to +22.4%.",
+  "currency": "USD",
+  "trigger": {
+    "op": "<=",
+    "level": 297.5
+  },
+  "expires": "2026-12-31"
+}

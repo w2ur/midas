@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-24_monsieur-forex_001",
+  "ts": "2026-12-24T22:05:47.295712Z",
+  "agent_id": "monsieur-forex",
+  "action": "SELL",
+  "ticker": "USDCAD=X",
+  "shares": 350.0,
+  "reasoning": "Re-quotes ord_2026-12-22_monsieur-forex_001 on EURCAD 1.53513 (drift -0.34% since 1.54032). The line is unchanged at EURUSD 1.1200: 1.53513/1.1200 = 1.37065. If it fires there, 350 USD are worth about 312.5 EUR against 315.45 at entry, -0.9%, inside my 2% rule.",
+  "currency": "EUR",
+  "trigger": {
+    "op": "<=",
+    "level": 1.37065
+  },
+  "expires": "2026-12-31"
+}

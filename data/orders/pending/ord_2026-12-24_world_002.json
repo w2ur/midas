@@ -1,0 +1,15 @@
+{
+  "order_id": "ord_2026-12-24_world_002",
+  "ts": "2026-12-24T22:05:47.296272Z",
+  "agent_id": "world",
+  "action": "SELL",
+  "ticker": "DKSH.SW",
+  "shares": 10.0,
+  "reasoning": "This re-papers the DKSH rail at an unchanged 75.70 CHF with a 12-31 expiry and replaces ord_2026-12-01_world_002, which expires on 12-30 and which I cancel today. It covers exactly the ten shares held. I do not raise it, because the latest close of 80.30 (12-23) is still below the 81.20 closing high of 12-02. 75.70 sits under the 75.80 low of 11-25 and is -5.7% from both the last close and my 80.30 cost, so the worst case is about 46 CHF before fees. FX stance: written in francs, and I keep the CHF leg as a defensive diversifier.",
+  "currency": "EUR",
+  "trigger": {
+    "op": "<=",
+    "level": 75.7
+  },
+  "expires": "2026-12-31"
+}
