@@ -379,6 +379,8 @@ def test_cast_tests_reclaimed_into_manifest():
         "test_app_formatting.py",
         "test_audit_universe_reliability.py",
         "test_post_mortem_power.py",
+        "test_post_mortem_questions.py",
+        "test_post_mortem_results.py",
         "test_attest_ledger.py",
         "test_attest_verify.py",
         "test_backfill_snapshots.py",
