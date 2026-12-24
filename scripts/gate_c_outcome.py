@@ -96,8 +96,10 @@ def exposure_leg(m_snaps: list[dict], b_snaps: list[dict], levels: dict[str, flo
 
     Sums, over consecutive valuation points, the exposure difference at the
     earlier point times the market's return over the interval. `levels` is the
-    EUR-valued MSCI World passive book, `data/baselines/global/msci_world.json`,
-    the series the 2026-09-18 entry used.
+    MSCI World passive series, `data/baselines/global/msci_world.json`, the one
+    the 2026-09-18 entry used. It is labelled EUR but is a dollar fund's own
+    return, never converted (METHODOLOGY `#benchmark-currency-2026-12-24`);
+    `scripts/benchmark_currency.py` gives this sum with the market in euros.
     """
     b_by = {s["date"]: s for s in b_snaps}
     pts = [s for s in m_snaps if start <= s["date"] <= end and s["date"] in b_by]
@@ -111,7 +113,7 @@ def exposure_leg(m_snaps: list[dict], b_snaps: list[dict], levels: dict[str, flo
         r = levels[c["date"]] / levels[a["date"]] - 1
         leg += (exp(a) - exp(b_by[a["date"]])) * r
     return {
-        "market": "msci_world (EUR, data/baselines/global/msci_world.json)",
+        "market": "msci_world (in dollars, data/baselines/global/msci_world.json)",
         "market_return_pct": round((levels[pts[-1]["date"]] / levels[pts[0]["date"]] - 1) * 100, 2),
         "intervals": len(pts) - 1,
         "exposure_leg_pp": round(leg * 100, 2),

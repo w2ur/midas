@@ -47,7 +47,7 @@ const summary = [
   `Session ${sessionState.toLowerCase()}`,
   stamp ? `last update ${stamp} UTC` : null,
   `day ${day}`,
-  msciLabel ? `MSCI World ${msciLabel}` : null,
+  msciLabel ? `MSCI World in USD ${msciLabel}` : null,
   `${agentCount} agents`,
 ].filter(Boolean).join(", ");
 ---
@@ -72,7 +72,7 @@ const summary = [
     {msciLabel && (
       <>
         <span class="sv-sep" aria-hidden="true">·</span>
-        <span class="sv-item">MSCI <span class="sv-num">{msciLabel}</span></span>
+        <span class="sv-item">MSCI (USD) <span class="sv-num">{msciLabel}</span></span>
       </>
     )}
 

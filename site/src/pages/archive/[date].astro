@@ -89,6 +89,12 @@ const title = blog?.title ?? `Session · ${date}`;
       <h2>Leaderboard</h2>
     </header>
     <LeaderboardTable rows={bundle.leaderboard} showVsBench={hasExcess} showVsCoinflip={hasExcess} />
+    {hasExcess && (
+      <p>
+        As published. The benchmarks of four euro books are dollar funds that were not converted into euros:
+        <a href="/methodology/changelog#benchmark-currency-2026-12-24">correction of 24 December 2026</a>.
+      </p>
+    )}
   </section>
 
   {blog && blogExcerpt && (

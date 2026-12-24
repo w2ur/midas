@@ -15,10 +15,13 @@ export type LeaderboardRow = {
   currency?: string;
   /**
    * Book-currency return minus the agent's own benchmark return, in
-   * percentage points — FX-free by construction, and since 2026-08-14 the
+   * percentage points, and since 2026-08-14 the
    * quantity `rank` is ordered by. Absent in artifacts written before that
    * date; null when the agent has no baseline series (rows rank after the
    * measured ones, by raw EUR return — same null-last rule as board-sort).
+   * The benchmark is not converted: for the euro books measured against a
+   * dollar fund this subtracts dollars from euros (METHODOLOGY
+   * #benchmark-currency-2026-12-24).
    */
   vs_benchmark_pp?: number | null;
   /** Same measure against the agent's coin-flip control. */
