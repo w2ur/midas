@@ -8,8 +8,8 @@ This file is rendered by `scripts/post_mortem/report.py` from `post-mortem.templ
 answers in `results/`. Do not edit it by hand: a test compares it with a fresh rendering.
 
 In short: no agent showed skill, and only an enormous lead could have been seen. The benchmark of four
-books had been wrong since the first day. Half of the platform's faults lasted {{incidents.median_days|0}} days or more. A check
-caught {{incidents.by_detector.guard}} of them, and {{incidents.by_detector.alarm_unread}} others had set off an alarm that nobody read.
+books had been wrong since the first day. Of the platform's {{incidents.incidents}} faults, {{incidents.six_weeks_or_more}} lasted six weeks or more. A check
+caught {{incidents.by_detector.guard}} of them, and {{incidents.by_detector.alarm_unread}} others had set off an alarm, or been written down, and got no answer.
 
 ## 1. Did a book beat its benchmark, and chance?
 
@@ -25,15 +25,19 @@ Leads are in percentage points over {{skill.weeks|1}} weeks, on weekly blocks. "
 one-sided test at 95% would catch four times in five.
 
 - {{skill.ahead_of_benchmark}} books finished ahead of their benchmark, {{skill.ahead_of_coinflip}} ahead of the published coin flip, {{skill.ahead_of_both}} ahead of both. No interval against the benchmark excludes zero.
+- Against the published coin flip, two weekly intervals taken alone exclude zero: {{skill.books_whose_coinflip_interval_excludes_zero|list}}. Taken as two among ten, see below.
+- A finer test sets aside what each book's usual exposure to its market explains. The smallest visible leads fall to between {{skill.market_adjusted.smallest_visible_pp|0}} and {{skill.market_adjusted.largest_visible_pp|0}} points. The best book is then {{skill.market_adjusted.best_book.book}} ({{skill.books[book=steady-eddie-usd].market_adjusted.lead_pp|+0}} points, t = {{skill.books[book=steady-eddie-usd].market_adjusted.t|1}}); among ten books chance alone does as well with probability {{skill.market_adjusted.best_book.familywise_p|2}}. An independent check asked for this test.
 - The desk as a whole: {{skill.desk.vs_benchmark.lead_pp|+1}} points, between {{skill.desk.vs_benchmark.low_pp|+0}} and {{skill.desk.vs_benchmark.high_pp|+0}}.
 - Taking ten books and looking at the most extreme has a price. Against the benchmark, chance alone produces a book this extreme with probability {{skill.best_book.familywise_p|2}}; against the coin flip, {{skill.best_book_vs_coinflip.familywise_p|2}}. The book is {{skill.best_book_vs_coinflip.book}} both times, and it is a loser.
 - Split at 2026-09-23 (new model) and at 2026-10-12 (web research): t of the change {{skill.desk.splits.2026-09-23.t_of_change|1}} and {{skill.desk.splits.2026-10-12.t_of_change|1}}. No change is detectable, which is not evidence that there was none.
 - One coin flip per book was a poor control. Over {{coinflip_spread.tosses|0}} tosses, the published flip of sharp-shooter-eur did better than {{coinflip_spread.books[book=sharp-shooter-eur].published_toss_rank_pct|1}}% of the others and that of satoshi better than only {{coinflip_spread.books[book=satoshi].published_toss_rank_pct|1}}%.
-- satoshi beat every toss. Cash explains it: {{skill.books[book=satoshi].cash_effect_pp|+0}} points of its {{skill.books[book=satoshi].lead_pp|+0}} point lead come from not being invested.
+- satoshi beat every toss and leads its benchmark by {{skill.books[book=satoshi].lead_pp|+0}} points. Being partly in cash, day by day, is worth {{skill.books[book=satoshi].cash_effect_pp|+0}}: the lead comes from when it held cash, not from what it bought. Holding cash was its decision. One falling market cannot say whether it was a good one or a lucky one.
 
 **The benchmark was never converted.** VGK and URTH are priced in dollars; four books are kept in euros. The dollar
-gained {{skill.dollar_vs_euro_pct|1}}%. World goes from {{skill.books[book=world].lead_published_pp|+1}} to {{skill.books[book=world].lead_pp|+1}}. The changelog entry of
-2026-10-05 says the opposite ("each is a single ticker's price ratio, which no currency changes") and needs a correction.
+gained {{skill.dollar_vs_euro_pct|1}}%. World goes from {{skill.books[book=world].lead_published_pp|+1}} to {{skill.books[book=world].lead_pp|+1}}. The code accepted
+the difference on 2026-04-25 as "de minimis", in a comment that also calls the ratio currency-invariant; nobody measured it again. The changelog entry of
+2026-10-05 repeats it ("each is a single ticker's price ratio, which no currency changes") and needs a correction. For World this is one ruler among several:
+its mandate names a euro-hedged index, which would probably sit nearer the published figure. That was not computed.
 
 The same file is the market reference of Gate C. From {{euro_reference.start}}, the world index returned
 {{euro_reference.window_as_published.market_return_pct|+1}}% as published and {{euro_reference.window_in_euros.market_return_pct|+1}}% in euros. The outcome entry explains
@@ -65,13 +69,13 @@ None in this window. A book needed an information ratio of {{mandates.ir_visible
 
 - By cause: missed or late runs {{incidents.by_class.schedule}}, data {{incidents.by_class.data}}, arithmetic {{incidents.by_class.calculation}}, code {{incidents.by_class.code}}, instructions {{incidents.by_class.instruction}}, design {{incidents.by_class.design}}, process {{incidents.by_class.process}}.
 - By discovery: an automatic guard {{incidents.by_detector.guard}}, an alarm or a written warning that nobody had read {{incidents.by_detector.alarm_unread}}, a deliberate review {{incidents.by_detector.review}}, chance {{incidents.by_detector.chance}}, this post-mortem {{incidents.by_detector.post_mortem}}, not recorded {{incidents.by_detector.unrecorded}}.
-- Median life {{incidents.median_days|0}} days. {{incidents.from_day_one}} faults date from the first days.
+- Life: {{incidents.within_two_weeks}} faults lasted two weeks or less, {{incidents.six_weeks_or_more}} six weeks or more, none in between. The median ({{incidents.median_days|0}} days) falls in that gap and moves a lot if rows are merged or left out; do not lean on it. {{incidents.present_early}} faults were there by {{incidents.present_by}}.
 - {{incidents.incidents_that_moved_rows}} faults changed published rows, {{incidents.published_rows_moved|0}} times in all (a row can change more than once).
 - Still there at the cut-off: {{incidents.still_open_at_the_end|list}}.
 - Weekdays without a session: {{incidents.sessions_lost|list}}. One was skipped on purpose (2026-08-06). Never disclosed: {{incidents.sessions_lost_not_disclosed|list}}.
 - The sessions filed {{incidents.session_concerns.filed}} reports of their own concerns; {{incidents.session_concerns.open_without_answer}} were open and unanswered on {{incidents.session_concerns.read_on}}.
 
-The causes and the discoverers are one reader's judgement. The day a fault began is often inferred from the first record it affected.
+The causes, the discoverers and what counts as one fault are one reader's judgement. An alarm counts as unanswered when nothing in the record replies to it; somebody may have seen it. The day a fault began is often inferred from the first record it affected.
 
 ## 5. How well did the agents reason?
 

@@ -185,6 +185,17 @@ def test_skill_finds_no_winner_in_noise_and_finds_a_planted_one(desk, capsys):
     assert planted["best_book"]["book"] == "satoshi"
     assert planted["best_book"]["familywise_p"] < 0.01
     assert "satoshi" in planted["books_whose_interval_excludes_zero"]
+    before, after = (next(r for r in o["books"] if r["book"] == "satoshi")["market_adjusted"] for o in (out, planted))
+    assert abs(before["t"]) < 3 < after["t"]
+
+
+def test_skill_sets_aside_what_the_market_explains():
+    bench = [0.01, -0.02, 0.03, 0.0, -0.01, 0.02]
+    own = [0.5 * b + a for b, a in zip(bench, (0.0049, 0.0051, 0.005, 0.005, 0.0051, 0.0049))]
+    row, _ = skill._market_adjusted(own, bench)
+    assert row["slope"] == pytest.approx(0.5, abs=0.01) and row["lead_pp"] == pytest.approx(3.0, abs=0.02)
+    flat, _ = skill._market_adjusted(own, [0.0] * 6)
+    assert flat["slope"] == 0.0 and flat["lead_pp"] == pytest.approx(sum(own) * 100, abs=0.01)
 
 
 def test_skill_exits_2_without_a_coin_flip(desk, capsys):

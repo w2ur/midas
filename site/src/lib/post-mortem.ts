@@ -19,7 +19,7 @@ export interface Interval { blocks: number; lead_pp: number; low_pp: number; hig
 export interface SkillBook {
   book: string; return_pct: number; benchmark_quoted_in: string | null;
   lead_published_pp: number; lead_pp: number; lead_coinflip_pp: number;
-  mean_exposure_pct: number; cash_effect_pp: number; vs_benchmark: Interval; vs_coinflip: Interval;
+  mean_exposure_pct: number; cash_effect_pp: number; market_adjusted: { slope: number; lead_pp: number; t: number; visible_pp: number }; vs_benchmark: Interval; vs_coinflip: Interval;
 }
 export interface SpreadBook {
   book: string; return_pct: number; p5_pct: number; median_pct: number; p95_pct: number;
@@ -35,7 +35,8 @@ export const skill = read<{
   first: string; last: string; weeks: number; dollar_vs_euro_pct: number; books: SkillBook[];
   ahead_of_benchmark: number; ahead_of_benchmark_published: number; ahead_of_coinflip: number; ahead_of_both: number;
   books_whose_interval_excludes_zero: string[]; smallest_visible_pp: number; largest_visible_pp: number;
-  desk: { vs_benchmark: Interval }; best_book_vs_coinflip: { familywise_p: number; book: string };
+  desk: { vs_benchmark: Interval };
+  market_adjusted: { smallest_visible_pp: number; largest_visible_pp: number; best_book: { book: string; familywise_p: number } }; best_book_vs_coinflip: { familywise_p: number; book: string };
 }>("skill");
 export const spread = read<{ tosses: number; books: SpreadBook[]; books_above_p95: string[]; books_below_p5: string[]; books_above_median: number }>("coinflip_spread");
 export const euro = read<{
@@ -48,7 +49,7 @@ export const mandates = read<{
   forex: { euro_first_fills: number }; books: { book: string; tracking_error_pp: number; ir_needed_for_5pp: number; invested_pct: number }[];
 }>("mandates");
 export const incidents = read<{
-  incidents: number; changes: number; median_days: number; from_day_one: number; detector_known: number; published_rows_moved: number;
+  incidents: number; changes: number; median_days: number; present_by: string; present_early: number; within_two_weeks: number; six_weeks_or_more: number; detector_known: number; published_rows_moved: number;
   incidents_that_moved_rows: number; by_class: Record<string, number>; by_detector: Record<string, number>;
   sessions_lost: string[]; sessions_lost_not_disclosed: string[]; still_open_at_the_end: string[];
   session_concerns: { filed: number; open_without_answer: number }; table: Incident[];
@@ -62,7 +63,7 @@ export const reasoning = read<{
 export const judgement = read<{
   decisions: number; trader_orders: number; manager_notes: number; read_twice: number;
   agreement_on_random_sample: Record<string, Share>; ground: Record<string, Share>; buy_ground: Record<string, Share>;
-  buys_with_exit: Share; with_exit: Share; losses: Record<string, Share>;
+  buys_with_exit: Share; with_exit: Share; losses: Record<string, Share>; loss_answers_upheld: Share;
   stops_sold_at_once: string[];
   conflicts: {
     flagged: number; upheld: number; missed_in_random_sample: number; upheld_share: Share;
@@ -144,7 +145,7 @@ export const CLASS_LABEL: Record<string, string> = {
   calculation: "Wrong arithmetic",
   data: "Bad or missing prices",
   code: "Lost or overwritten records",
-  schedule: "Runs that did not happen",
+  schedule: "Late or missing runs",
   instruction: "Agents told something false",
   process: "Habits",
   design: "Design",

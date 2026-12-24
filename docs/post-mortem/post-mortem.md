@@ -8,8 +8,8 @@ This file is rendered by `scripts/post_mortem/report.py` from `post-mortem.templ
 answers in `results/`. Do not edit it by hand: a test compares it with a fresh rendering.
 
 In short: no agent showed skill, and only an enormous lead could have been seen. The benchmark of four
-books had been wrong since the first day. Half of the platform's faults lasted 56 days or more. A check
-caught 8 of them, and 8 others had set off an alarm that nobody read.
+books had been wrong since the first day. Of the platform's 46 faults, 25 lasted six weeks or more. A check
+caught 8 of them, and 8 others had set off an alarm, or been written down, and got no answer.
 
 ## 1. Did a book beat its benchmark, and chance?
 
@@ -32,15 +32,19 @@ Leads are in percentage points over 34.7 weeks, on weekly blocks. "Smallest lead
 one-sided test at 95% would catch four times in five.
 
 - 6 books finished ahead of their benchmark, 5 ahead of the published coin flip, 3 ahead of both. No interval against the benchmark excludes zero.
+- Against the published coin flip, two weekly intervals taken alone exclude zero: sharp-shooter-eur, satoshi. Taken as two among ten, see below.
+- A finer test sets aside what each book's usual exposure to its market explains. The smallest visible leads fall to between 15 and 49 points. The best book is then steady-eddie-usd (+15 points, t = 2.5); among ten books chance alone does as well with probability 0.13. An independent check asked for this test.
 - The desk as a whole: −0.1 points, between −18 and +18.
 - Taking ten books and looking at the most extreme has a price. Against the benchmark, chance alone produces a book this extreme with probability 0.69; against the coin flip, 0.14. The book is sharp-shooter-eur both times, and it is a loser.
 - Split at 2026-09-23 (new model) and at 2026-10-12 (web research): t of the change 1.0 and 1.0. No change is detectable, which is not evidence that there was none.
 - One coin flip per book was a poor control. Over 1,000 tosses, the published flip of sharp-shooter-eur did better than 94.5% of the others and that of satoshi better than only 3.0%.
-- satoshi beat every toss. Cash explains it: +40 points of its +34 point lead come from not being invested.
+- satoshi beat every toss and leads its benchmark by +34 points. Being partly in cash, day by day, is worth +40: the lead comes from when it held cash, not from what it bought. Holding cash was its decision. One falling market cannot say whether it was a good one or a lucky one.
 
 **The benchmark was never converted.** VGK and URTH are priced in dollars; four books are kept in euros. The dollar
-gained 9.5%. World goes from +6.6 to −2.5. The changelog entry of
-2026-10-05 says the opposite ("each is a single ticker's price ratio, which no currency changes") and needs a correction.
+gained 9.5%. World goes from +6.6 to −2.5. The code accepted
+the difference on 2026-04-25 as "de minimis", in a comment that also calls the ratio currency-invariant; nobody measured it again. The changelog entry of
+2026-10-05 repeats it ("each is a single ticker's price ratio, which no currency changes") and needs a correction. For World this is one ruler among several:
+its mandate names a euro-hedged index, which would probably sit nearer the published figure. That was not computed.
 
 The same file is the market reference of Gate C. From 2026-06-16, the world index returned
 −7.4% as published and −0.2% in euros. The outcome entry explains
@@ -79,13 +83,13 @@ None in this window. A book needed an information ratio of 3.0 to be seen.
 
 - By cause: missed or late runs 13, data 10, arithmetic 8, code 5, instructions 4, design 4, process 2.
 - By discovery: an automatic guard 8, an alarm or a written warning that nobody had read 8, a deliberate review 10, chance 4, this post-mortem 1, not recorded 15.
-- Median life 56 days. 18 faults date from the first days.
+- Life: 21 faults lasted two weeks or less, 25 six weeks or more, none in between. The median (56 days) falls in that gap and moves a lot if rows are merged or left out; do not lean on it. 19 faults were there by 2026-04-25.
 - 8 faults changed published rows, 3,210 times in all (a row can change more than once).
 - Still there at the cut-off: manager-exits-dropped, late-funds, crypto-fee-in-personas, benchmark-in-personas, benchmark-not-converted, concerns-unread.
 - Weekdays without a session: 2026-07-22, 2026-07-31, 2026-08-06, 2026-09-09, 2026-10-02, 2026-10-05, 2026-10-06, 2026-11-24, 2026-11-27. One was skipped on purpose (2026-08-06). Never disclosed: 2026-07-22, 2026-07-31, 2026-11-24, 2026-11-27.
 - The sessions filed 46 reports of their own concerns; 38 were open and unanswered on 2026-12-24.
 
-The causes and the discoverers are one reader's judgement. The day a fault began is often inferred from the first record it affected.
+The causes, the discoverers and what counts as one fault are one reader's judgement. An alarm counts as unanswered when nothing in the record replies to it; somebody may have seen it. The day a fault began is often inferred from the first record it affected.
 
 ## 5. How well did the agents reason?
 

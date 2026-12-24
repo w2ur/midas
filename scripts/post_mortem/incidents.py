@@ -105,6 +105,9 @@ def _source(root: Path, ref: str, changelog: dict[str, str], issues: dict[int, d
     raise rec.CannotRun(f"unknown source {ref!r}")
 
 
+EARLY = "2026-04-25"  # the last start date of the opening batch: nine days in
+
+
 def missing_weekdays(root: Path, until: str) -> list[str]:
     have = set(mandates.sessions(root, until))
     d, last, out = date.fromisoformat(min(have)), date.fromisoformat(until), []
@@ -175,7 +178,10 @@ def compute(root: Path, until: str) -> dict:
         "by_detector": {d: by_detector[d] for d in DETECTORS if by_detector[d]},
         "detector_known": known,
         "median_days": st.median(days(r) for r in incidents),
-        "from_day_one": sum(r["start"] <= "2026-04-25" for r in incidents),
+        "present_by": EARLY,
+        "present_early": sum(r["start"] <= EARLY for r in incidents),
+        "within_two_weeks": sum(days(r) <= 14 for r in incidents),
+        "six_weeks_or_more": sum(days(r) >= 42 for r in incidents),
         "longest": sorted(({"id": r["id"], "days": days(r)} for r in incidents), key=lambda x: -x["days"])[:5],
         "published_rows_moved": sum(int(r["rows_moved"] or 0) for r in incidents),
         "incidents_that_moved_rows": sum(bool(int(r["rows_moved"] or 0)) for r in incidents),

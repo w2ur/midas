@@ -13,6 +13,9 @@ to the cut-off:
   blocks): a 95% interval, a t statistic, and ``visible_pp``, the smallest true
   lead this window would have shown 80% of the time at 95% one-sided
   confidence;
+- ``market_adjusted``: the same, once the part of each block that the book's
+  usual exposure to its benchmark explains (a least-squares slope) is set
+  aside. It is a finer ruler for a book that barely follows its benchmark;
 - how much of the lead comes from holding cash while the benchmark moved, using
   the day-by-day exposure method of ``scripts/gate_c_outcome.py``;
 - the same comparison before and after 2026-09-23 and 2026-10-12.
@@ -80,6 +83,22 @@ def _interval(active: list[float]) -> dict:
     }
 
 
+def _market_adjusted(own: list[float], bench: list[float]) -> tuple[dict, list[float]]:
+    n, mb = len(own), st.mean(bench)
+    spread = sum((b - mb) ** 2 for b in bench)
+    slope = sum((b - mb) * a for a, b in zip(own, bench)) / spread if spread > 1e-12 else 0.0
+    left = [a - slope * b for a, b in zip(own, bench)]
+    alpha = st.mean(left)
+    s2 = sum((x - alpha) ** 2 for x in left) / (n - 2)
+    se = math.sqrt(s2 * (1 / n + (mb ** 2 / spread if spread > 1e-12 else 0.0)))
+    return {
+        "slope": round(slope, 2),
+        "lead_pp": round(alpha * n * 100, 2),
+        "t": round(alpha / se, 2),
+        "visible_pp": round(rec.Z_80 * se * n * 100, 1),
+    }, left
+
+
 def _split(active: list[float], ends: list[str], cut: str) -> dict:
     before = [a for a, d in zip(active, ends) if d < cut]
     after = [a for a, d in zip(active, ends) if d >= cut]
@@ -96,7 +115,7 @@ def _split(active: list[float], ends: list[str], cut: str) -> dict:
     }
 
 
-def _book(root: Path, book: str, until: str) -> tuple[dict, list[float], list[float], list[str]]:
+def _book(root: Path, book: str, until: str) -> tuple[dict, list[float], list[float], list[float], list[str]]:
     snaps = rec.snapshots(root, book, until)
     values = {s["date"]: float(s["portfolio_value"]) for s in snaps}
     exposure = {s["date"]: float(s["positions_value"]) / float(s["portfolio_value"]) for s in snaps}
@@ -118,6 +137,7 @@ def _book(root: Path, book: str, until: str) -> tuple[dict, list[float], list[fl
     ends = [dates[i] for i in range(rec.BLOCK, len(dates), rec.BLOCK)]
     vs_bench = [x - y for x, y in zip(wv, wb)]
     vs_coin = [x - y for x, y in zip(wv, wc)]
+    adjusted, left = _market_adjusted(wv, wb)
     cash_effect = sum(
         (exposure[a] - 1) * (converted[b] / converted[a] - 1) for a, b in zip(dates, dates[1:])
     ) * 100
@@ -138,9 +158,10 @@ def _book(root: Path, book: str, until: str) -> tuple[dict, list[float], list[fl
         "cash_effect_pp": round(cash_effect, 2),
         "vs_benchmark": _interval(vs_bench),
         "vs_coinflip": _interval(vs_coin),
+        "market_adjusted": adjusted,
         "splits": {cut: _split(vs_bench, ends, cut) for cut in rec.SPLITS},
     }
-    return row, vs_bench, vs_coin, ends
+    return row, vs_bench, vs_coin, left, ends
 
 
 def _familywise(matrix: np.ndarray, flips: int, seed: int) -> dict:
@@ -166,12 +187,13 @@ def _familywise(matrix: np.ndarray, flips: int, seed: int) -> dict:
 
 
 def compute(root: Path, until: str, flips: int = FLIPS) -> dict:
-    rows, active, versus_coin, ends = [], [], [], []
+    rows, active, versus_coin, adjusted, ends = [], [], [], [], []
     for b in rec.BOOKS:
-        row, a, c, e = _book(root, b, until)
+        row, a, c, left, e = _book(root, b, until)
         rows.append(row)
         active.append(a)
         versus_coin.append(c)
+        adjusted.append(left)
         ends.append(e)
     n = min(len(a) for a in active)
     if any(e[:n] != ends[0][:n] for e in ends):
@@ -208,6 +230,11 @@ def compute(root: Path, until: str, flips: int = FLIPS) -> dict:
         "desk": {
             "vs_benchmark": _interval(desk),
             "splits": {cut: _split(desk, ends[0][:n], cut) for cut in rec.SPLITS},
+        },
+        "market_adjusted": {
+            "smallest_visible_pp": min(r["market_adjusted"]["visible_pp"] for r in rows if r["book"] != "monsieur-forex"),
+            "largest_visible_pp": max(r["market_adjusted"]["visible_pp"] for r in rows),
+            "best_book": _familywise(np.array([x[:n] for x in adjusted]), flips, SEED),
         },
         "best_book": _familywise(matrix, flips, SEED),
         "best_book_vs_coinflip": _familywise(np.array([c[:n] for c in versus_coin]), flips, SEED),

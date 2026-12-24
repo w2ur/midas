@@ -23,7 +23,10 @@
  },
  "detector_known": 31,
  "median_days": 56.0,
- "from_day_one": 18,
+ "present_by": "2026-04-25",
+ "present_early": 19,
+ "within_two_weeks": 21,
+ "six_weeks_or_more": 25,
  "longest": [
   {
    "id": "late-funds",
@@ -34,15 +37,15 @@
    "days": 244
   },
   {
+   "id": "benchmark-in-personas",
+   "days": 236
+  },
+  {
    "id": "crypto-fee-in-personas",
    "days": 187
   },
   {
    "id": "exchange-rates-one-way",
-   "days": 173
-  },
-  {
-   "id": "journal-shows-cash",
    "days": 173
   }
  ],
@@ -552,11 +555,11 @@
    "id": "benchmark-in-personas",
    "class": "instruction",
    "caught_by": "review",
-   "start": "2026-06-29",
+   "start": "2026-04-25",
    "end": "",
-   "what": "Two agents are told to beat an index that is not the one they are scored against.",
+   "what": "Three agents are told to beat a benchmark that is not the one they are scored against.",
    "source": "file:.claude/agents/sharp-shooter-eur.md",
-   "days": 171,
+   "days": 236,
    "rows_moved": 0
   },
   {
