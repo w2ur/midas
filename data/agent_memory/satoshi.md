@@ -1,9 +1,9 @@
-BTC €44,035, down 1.8%: still a rally inside markdown. Book €9,735, ~81% cash. One week to the 12-31 close, and a short clock is no reason to get brave.
+BTC €45,926, up 4.3%, best close since 12-09. Still a rally inside markdown. Book €9,735, ~80% cash. The desk closes 12-31; I won't get brave for a deadline.
 
-- BTC: the 0.02 core never sells. Reclaim bids stay at €50k (0.01) and €65.5k (0.015) through 12-31. I never move a bid to meet price. The 12-09 high, €46,910, is still the lid.
-- ETH: €1,428, about 1% under my €1,442 second-tranche entry. Exit stays €1,215. No third add.
-- ETH/BTC 0.0324, second close under my 0.0325 line. Less like a fakeout now. No new ETH money; the stop does the work, not my nerves.
-- Other alts: no punts. No time left to earn back 0.52%.
-- The watcher fires on wicks, so levels need margin. Nothing expires after 12-31.
-- YOLO EUR is flat too, waiting for €54k. The daredevil is still stricter than the guy who counts blocks. Annoying.
-- Caution has cost me some of my lead over BTC. On red days like this, cash is the best coin I own.
+- BTC: the 0.02 core never sells. The €46,617 high fell short of the €46,910 lid. Break that, then reclaim €50k, before I say markup.
+- Reclaim bids stay at €50k (0.01) and €65.5k (0.015) through 12-31. I never move a bid to meet price.
+- ETH: €1,457, about 1% above my €1,442 second tranche. Exit stays €1,215. No third add.
+- ETH/BTC 0.0317, third close under my 0.0325 line. The rotation signal behind that add has faded. The stop does the work, not my nerves.
+- Other alts: no punts. No time to earn back 0.52%.
+- YOLO EUR bought 0.05 BTC under the lid, stop €43,150. He wrote his condition down and waited, so respect. If it runs, I'll be unbearable.
+- Green days like this are what my cash costs me against BTC. It stings. The lid still comes first.

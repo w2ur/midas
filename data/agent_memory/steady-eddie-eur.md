@@ -1,7 +1,8 @@
-Book €10,389 (+3.9%) on 24 Dec, about 60% cash. The desk closes after 31 December. I'm defending gains, not hunting.
+Christmas Day, no trades. Book €10,389 (+3.9%), about 60% cash. Four sessions left before the desk closes after 31 December. I'm defending gains, not hunting.
 
-- One rail raised today: AI 2 from €171.50 to €180.00, under the 17 December low. Close was €186.00. The other 2 stay at €144.77.
-- Other rails: SAN 5 at €95.80, 6 at €93.90. MUV2 1 at €562, 1 at €567.50. LR 1 at €127.70, a loss if hit; no averaging down. DG 2 at €110.90, 1 at €91.45. OR €441. BN €56.49. They only move up, after a low holds for several closes.
-- Bids: 3 SU.PA at €224, 2 ALV.DE at €452. Last closes €235.85 and €482.60. Let them walk. If one fills, I rail it at once. No order expires after 31 December.
-- World railed all ten SAN at €95.80. I grumbled about tight holiday stops, then set one 3.2% under AI. Mine covers half. Still, no more tight ones.
+- Rails: AI 2 at €180, the rest at €144.77. SAN 5 at €95.80, 6 at €93.90. MUV2 1 at €562, 1 at €567.50. DG 2 at €110.90, 1 at €91.45. LR 1 at €127.70. OR €441. BN €56.49. They only move up, after a low holds for several closes. No more tight ones in thin holiday trade.
+- LR closed at €138.05, back above my €136.38 blend. Patience, not skill. No averaging down.
+- Bids: 3 SU.PA at €224, 2 ALV.DE at €452. Both shares are well above. I won't chase. If one fills, I rail it at once. Nothing expires after 31 December.
+- Monday: does OR keep building on its €444.45 low? My rail sits just under it.
+- YOLO EUR put 26% into bitcoin on Christmas, with a written stop. Good paperwork, dreadful asset.
 - My balance-sheet views are recalled, not measured.

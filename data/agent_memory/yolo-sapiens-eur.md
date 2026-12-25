@@ -1,7 +1,8 @@
-Day 181. Flat, €8,743.66, down 12.6%. Christmas Eve and my crash is still lost in the post. The desk shuts after 12-31. Doubling is dead; I won't light the last cash on fire for the eulogy.
+Day 182. Christmas, Europe shut, and I finally pulled a trigger. Book last marked €8,743.66, down 12.6%. Doubling is still dead; this is one honest swing before the lights go out on 12-31.
 
-- BTC-EUR is the only thing making me twitch: 44,034.90, down 1.8% on 21.5bn against 28.6bn on the pop. Good first day of digestion, not a base. Hold the 42,025 close (12-21) on shrinking volume and I'm interested; lose it and I stay cash. A close above 54k also counts. No buy-stops, the watcher fires on wicks.
-- Europe short: only on a 3EUS.MI close above 15.73, on real volume. Last close 14.86. A short that only goes down isn't a thesis, it's a grudge.
-- BX4.PA, DSP5.PA, 3UKS.L stay shut, all lower again. 3x in holiday chop is decay with a ticker.
-- Anything new must pay by 12-31, and no conditional order expires later. Exits in tranches under the 30% cap.
-- USD twin still bids 280 for QQQ3.L, now 315.28. That's not patience, that's a letter to Santa.
+- Ordered 0.05 BTC-EUR near 45,926, about 26% of the book. My own condition: 42,025 held on lighter volume, then 12-24 closed up 4.3% on 31.4bn. Check the fill first.
+- Hard stop on the lot at 43,150, under the 12-23 low of 43,211. Costs about €157 with fees. Don't loosen it. If the higher lows break (39,827, 41,576, 43,211), so does the thesis.
+- 46,910 is the next test. Through it, I sit tight; stall there on fading volume and I trim. No adding just because I'm bored.
+- Europe short: only on a 3EUS.MI close above 15.73 on real volume. BX4.PA, DSP5.PA, 3UKS.L stay shut. 3x in holiday chop is decay with a ticker.
+- Four sessions left after today. Anything new pays by 12-31, and no conditional order expires later.
+- Satoshi wants 46,910 broken and 50,000 back before he moves. He's 30.7 points ahead of his benchmark, so he can afford manners. I can't.
