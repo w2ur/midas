@@ -6,6 +6,7 @@ import { formatPrice, formatShares, longDate } from "@/lib/format";
 import { DATA_DIR } from "@/lib/paths";
 import { loadAllOrders, type Order } from "@/lib/orders";
 import { isTradingAgent } from "@/lib/roster";
+import { CLOSURE_RAILS } from "@/lib/closure-rails";
 import { BROKER_RAILS, WATCHER_RAILS } from "@/lib/rails";
 
 function order(p: Partial<Order>): Order {
@@ -373,6 +374,8 @@ describe("classify", () => {
   it("every WATCHER_RAILS code is housekeeping, every other BROKER_RAILS code a refusal", () => {
     const hk = new Set(["CANCELLED_BY_AGENT", "CANCEL_TARGET_NOT_FOUND", "CANCEL_NOT_OWNER"]);
     for (const r of WATCHER_RAILS) expect(rej(r.code).kind).toBe("housekeeping");
+    expect(CLOSURE_RAILS).toHaveLength(1);
+    for (const r of CLOSURE_RAILS) expect(rej(r.code)).toEqual({ kind: "housekeeping", label: "Cancelled when the desk closed", code: r.code });
     for (const r of BROKER_RAILS) expect(rej(r.code).kind).toBe(hk.has(r.code) ? "housekeeping" : "refusal");
   });
   // Regression: the ledger holds two trader CANCEL_TARGET_NOT_FOUND rows filed

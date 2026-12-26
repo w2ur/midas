@@ -1,6 +1,7 @@
 import type { Order } from "./orders";
 import { formatPrice, longDate } from "./format";
 import { inferCurrency } from "./ohlcv";
+import { CLOSURE_RAILS } from "./closure-rails";
 import { BROKER_RAILS, WATCHER_RAILS } from "./rails";
 
 /**
@@ -47,6 +48,7 @@ export function classify(o: Order, today: Date = new Date()): Classification {
   const code = o.reject_reason || null;
   if (code === "CANCELLED_BY_AGENT") return { kind: "housekeeping", label: "Withdrawn by the agent", code: null };
   if (code && WATCHER_RAILS.some((r) => r.code === code)) return { kind: "housekeeping", label: "Expired before it fired", code };
+  if (code && CLOSURE_RAILS.some((r) => r.code === code)) return { kind: "housekeeping", label: "Cancelled when the desk closed", code };
   if (code && CANCEL_OUTCOME_CODES.has(code)) return { kind: "housekeeping", label: "Cancel outcome", code };
   if (code && BROKER_RAILS.some((r) => r.code === code)) return { kind: "refusal", label: "Refused by the paper broker", code };
   return { kind: "refusal", label: "Rejected", code };

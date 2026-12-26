@@ -13,6 +13,8 @@ import { currentDayNumber } from "@/lib/session";
 import { loadCurrentLeaderboard } from "@/lib/leaderboard";
 import { loadGlobalReference, returnPct } from "@/lib/baselines";
 import { TRADING_AGENTS } from "@/lib/roster";
+import { END_DATE, experimentEnded } from "@/lib/experiment";
+import { longDate } from "@/lib/format";
 
 const day = currentDayNumber();
 const agentCount = TRADING_AGENTS.length;
@@ -39,14 +41,16 @@ function hhmmUtc(iso: string): string {
 // readout → "CLOSED". The vertical rail used to print a permanent "LIVE" label
 // *above* a stamp reading "CLOSED", which contradicted itself; the strip states
 // the session's actual condition once.
-const isLive = board?.trigger === "trigger-fire";
-const sessionState = isLive ? "Live" : "Closed";
-const stamp = board ? hhmmUtc(board.updated_at) : null;
+// Once the experiment is over the strip says so, with the date instead of an hour.
+const ended = experimentEnded();
+const isLive = !ended && board?.trigger === "trigger-fire";
+const sessionState = ended ? "Ended" : isLive ? "Live" : "Closed";
+const stamp = ended ? longDate(END_DATE) : board ? hhmmUtc(board.updated_at) : null;
 
 const summary = [
-  `Session ${sessionState.toLowerCase()}`,
-  stamp ? `last update ${stamp} UTC` : null,
-  `day ${day}`,
+  ended ? `Experiment ended ${stamp}` : `Session ${sessionState.toLowerCase()}`,
+  !ended && stamp ? `last update ${stamp} UTC` : null,
+  ended ? `${day} days` : `day ${day}`,
   msciLabel ? `MSCI World in USD ${msciLabel}` : null,
   `${agentCount} agents`,
 ].filter(Boolean).join(", ");
@@ -62,12 +66,12 @@ const summary = [
     {stamp && (
       <>
         <span class="sv-sep" aria-hidden="true">·</span>
-        <span class="sv-item"><span class="sv-num">{stamp}</span> UTC</span>
+        <span class="sv-item"><span class="sv-num">{stamp}</span>{!ended && " UTC"}</span>
       </>
     )}
 
     <span class="sv-sep" aria-hidden="true">·</span>
-    <span class="sv-item">Day <span class="sv-num">{day}</span></span>
+    <span class="sv-item">{ended ? <><span class="sv-num">{day}</span> sessions</> : <>Day <span class="sv-num">{day}</span></>}</span>
 
     {msciLabel && (
       <>

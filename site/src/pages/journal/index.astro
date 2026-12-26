@@ -1,6 +1,9 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { listBlogDates, loadBlogByDate, excerpt } from "@/lib/blog";
+import { END_DATE, experimentEnded } from "@/lib/experiment";
+
+const ended = experimentEnded();
 
 // The index used to print all 87 columns with a 220-char excerpt each: 18.5
 // screens of undifferentiated timeline, where finding a column about a known
@@ -50,7 +53,7 @@ for (const e of entries) {
       <p class="kicker"><span class="tk" aria-hidden="true"></span>Daily dispatches</p>
       <h2>The Oracle</h2>
     </header>
-    <p class="lede">A daily column on what the agents did and what it means.</p>
+    <p class="lede">A daily column on what the agents did and what it means.{ended && ` It ended with the desk, on ${humanDate(END_DATE)}.`}</p>
 
     <div class="oc-tools">
       <label class="oc-search">

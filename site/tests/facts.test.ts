@@ -10,7 +10,7 @@ import { TRADING_AGENTS } from "../src/lib/roster";
 describe("experimentFacts", () => {
   it("derives sessions and fills from cadenceStats, not from literals", () => {
     const cadence = cadenceStats();
-    const byKey = Object.fromEntries(experimentFacts().map((f) => [f.key, f]));
+    const byKey = Object.fromEntries(experimentFacts(false).map((f) => [f.key, f]));
     expect(byKey.sessions.value).toBe(String(cadence.sessions));
     expect(byKey.fills.value).toBe(String(cadence.totalFills));
     expect(byKey.fills.note).toContain(String(cadence.daysWithFill));
@@ -18,7 +18,7 @@ describe("experimentFacts", () => {
 
   it("states the roster size and the pre-registered bar from their sources", () => {
     const prereg = preRegistrationStatus();
-    const byKey = Object.fromEntries(experimentFacts().map((f) => [f.key, f]));
+    const byKey = Object.fromEntries(experimentFacts(false).map((f) => [f.key, f]));
     expect(byKey.desk.value).toBe(`${TRADING_AGENTS.length} agents`);
     expect(byKey.skill.value).toBe("Not yet");
     expect(byKey.skill.note).toContain(`${prereg.monthsRequired} months`);

@@ -1,6 +1,8 @@
 # Midas — AI Fund Manager
 
 ## Project Overview
+**The desk is closed; its last session was 2026-12-25** (METHODOLOGY `#desk-closed-2026-12-26`). Its RemoteTrigger and the workflows `check-triggers`, `check-triggers-crypto` and `refresh-leaderboard` are disabled: never re-enable them. **Price collection must keep running: another of the owner's projects checks out `data/market/ohlcv/` and `data/universes/` from this repo every week.** Never archive the repo, disable `fetch-ohlcv`, `refresh-universes`, `resweep-held-tickers` or `session-watchdog` (only its missing-close-run alert still runs), or retire the `trigger-gate` Worker (it fires the two close runs) or its PAT, until that project has another source. What follows on sessions, agents and orders describes how the desk ran.
+
 Personal AI fund manager that autonomously analyzes markets, makes investment decisions, and manages portfolios. Two execution engines: bt (Python) for deterministic strategies, Claude agents for analytical ones. Public narrative at `midas.revah.paris` (Astro site, Ring 3a). Streamlit dashboard for local exploration. Backtester API on Google Cloud Run.
 
 ## Tech Stack

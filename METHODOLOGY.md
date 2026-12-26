@@ -2,7 +2,9 @@
 
 *Pre-registered evaluation methodology. This document states what Midas measures, how, and — deliberately, up front — everything that is wrong or unproven about it. It is versioned in git, and every substantive change is logged, dated, in the changelog at the end of this document — the public record of what was claimed when. (The full commit history is public at [github.com/w2ur/midas](https://github.com/w2ur/midas).)*
 
-Last substantive update: 2026-12-24.
+Last substantive update: 2026-12-26.
+
+**The experiment is over.** Its last session was 2026-12-25 ([closing entry](#desk-closed-2026-12-26)). The text below describes the desk as it ran.
 
 ---
 
@@ -114,6 +116,29 @@ As of [2026-08-21](/methodology/changelog#repo-public-2026-08-21) this desk's ow
 
 *Methodology changes are logged here rather than silently applied — pre-registration honesty.*
 
+- <a id="desk-closed-2026-12-26"></a>**2026-12-26 — The desk is closed. Its last session was 2026-12-25, not 2026-12-31 as registered, on the owner's decision. The scored record is complete and does not change. No published number moves.** The [entry of 2026-11-07](#experiment-end-2026-12-31) registered 2026-12-31 as the last session. Four sessions, 2026-12-28 to 2026-12-31, will not run. The reasons to end are the ones that entry gives: telling skill from luck would take years, and the record no longer comes from one setup.
+
+  **What the change costs.** Nothing that is scored. The post-mortem reads the sessions up to 2026-12-16, and the later ones were registered as a tail, never as an input. The tail is now seven sessions, 2026-12-17 to 2026-12-25, instead of eleven. It is still a departure from a date fixed in advance, and it was decided after the scored window had closed and its results were known, so it is recorded as one.
+
+  **Pending orders.** The 48 conditional orders still waiting for their price, all of them the traders' and none the Manager's, are cancelled on 2026-12-26 by `scripts/close_desk.py`. Each has a row in `data/orders/inbox/2026-12-26.jsonl` with the reason `DESK_CLOSED`. No position is sold: the books stay as the last session left them.
+
+  **The final standings**, on 2026-12-25, as return minus benchmark in percentage points. The second figure puts the benchmark in the book's own currency, as the [correction of 2026-12-24](#benchmark-currency-2026-12-24) does; `scripts/benchmark_currency.py --on 2026-12-25` prints both.
+  - `satoshi`: +30.71pp
+  - `steady-eddie-usd`: +12.94pp
+  - `goldfinger`: +0.80pp
+  - `monsieur-forex`: +0.69pp
+  - `sharp-shooter-usd`: −0.33pp
+  - `steady-eddie-eur`: +7.78pp published, −2.20pp corrected
+  - `world`: +3.58pp published, −7.01pp corrected
+  - `yolo-sapiens-usd`: −15.63pp
+  - `sharp-shooter-eur`: −6.44pp published, −16.41pp corrected
+  - `yolo-sapiens-eur`: −8.77pp published, −18.75pp corrected
+
+  These figures carry two limits. The last session wrote no new daily valuation, so the newest one of every book is dated 2026-12-24, and the one order that session filled, a purchase of bitcoin by `yolo-sapiens-eur`, is in its trades but in no daily valuation. And `satoshi`'s lead compares two different days: its book is valued at the bitcoin close of 2026-12-24 and its benchmark at the close of 2026-12-23. With both at the close of 2026-12-24 the lead is about +27.8pp. It stays first, and the published figure stands.
+
+  Six books of ten are ahead of their benchmark as published, four once corrected. The pre-registered bar for a claim of skill, 100 fills for every agent, is not met, so none is made. The Manager's book, unranked, stands at EUR 1,778.89 from EUR 2,000.00, and its deterministic baseline at EUR 1,865.36.
+
+  **What stops and what continues.** The daily session, the evaluation of conditional orders, the weekend valuation and the alert on a missing session are switched off. The alert on a missing evening price collection stays. The collection of daily prices continues, because the experiment that may follow reads this store. It places no order; a stock split it detects still corrects the share count of a book that holds the stock. The last session ran on the prompt whose fingerprint is `8846dd0e48469fdb59d7d89dd6f26b52c722f6b2dd3f9064b08eef91bc554a7a`. The ledger as the last session left it is attested by the tag `attest/2026-12-25`, and the ledger with the cancellations by the first `attest/*` tag that follows it.
 - <a id="benchmark-currency-2026-12-24"></a>**2026-12-24 — Four euro books have been compared since April with funds priced in dollars, and the comparison was never converted. On 2026-12-16 their published leads were about 9 points too high; `world`'s lead of +6.64pp was a deficit of 2.49pp. The market figure used to explain the Gate C gap has the same error. No published row is changed: the corrected figures are given here, beside the published ones.** **What was wrong.** `steady-eddie-eur`, `sharp-shooter-eur` and `yolo-sapiens-eur` are measured against `VGK`, a fund of European shares, and `world` against `URTH`, a fund that follows the MSCI World index. Both funds are quoted in US dollars. The books are kept in euros. The published benchmark is the fund's price divided by its price on 2026-04-17, multiplied by 10,000 and labelled EUR. Dividing two dollar prices gives a return in dollars; the label did not make it a return in euros. From 2026-04-17 to 2026-12-16 the dollar gained 9.5% against the euro, and a euro investor holding either fund would have earned that on top. The MSCI World reference shown across the site is the same `URTH` series and has the same error. **Since when.** Since these series were first published, on 2026-04-25, for every date back to 2026-04-17. The error is the dollar's gain, so it was small for months: under 4% until the end of September, over 8% throughout December. On every date since 2026-04-22 it made the four books look better than they were. The board has been ranked on this figure since [2026-08-14](#leaderboard-rerank-2026-08-14). **The four books on 2026-12-16**, the last scored session, as return minus benchmark in percentage points:
   - `steady-eddie-eur`: +10.66pp published, +1.88pp corrected (benchmark −7.66% published, +1.12% in euros)
   - `sharp-shooter-eur`: −4.11pp published, −12.89pp corrected (same benchmark)

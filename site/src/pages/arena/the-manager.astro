@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { GATE_C_OUTCOME_ENTRY, experimentEnded } from "@/lib/experiment";
 import AgentCrest from "@/components/AgentCrest.astro";
 import PortfolioTable from "@/components/PortfolioTable.astro";
 import BaselineChart from "@/components/BaselineChart.astro";
@@ -96,6 +97,7 @@ function statusCls(status: string): string {
         ({MANAGER.inception} vs 2026-04-17), and a different mandate — so its record is shown here,
         not scored against the arena. Its order channels stay isolated from the public inbox.
         Public since {MANAGER.public_since}. <a href="/methodology">How Midas works →</a>
+        {experimentEnded() && <a href={GATE_C_OUTCOME_ENTRY}>Why the real-money gate would have stayed shut →</a>}
       </p>
 
       <dl class="statrow">
@@ -112,7 +114,7 @@ function statusCls(status: string): string {
           <dd class="val"><span class="unit">EUR</span> {eur(MANAGER.initial_capital)}</dd>
         </div>
         <div class="statcell">
-          <dt>Days live</dt>
+          <dt>{experimentEnded() ? "Days run" : "Days live"}</dt>
           <dd class="val">{daysLive}</dd>
         </div>
         <div class="statcell">

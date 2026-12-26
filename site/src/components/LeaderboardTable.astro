@@ -4,6 +4,7 @@ import { getAgent, isTradingAgent, type AgentId } from "@/lib/roster";
 import { AGENT_BENCHMARK_LABELS } from "@/lib/baselines";
 import { boardLayout } from "@/lib/board-sort";
 import AgentCrest from "@/components/AgentCrest.astro";
+import { experimentEnded } from "@/lib/experiment";
 
 interface Props {
   rows: LeaderboardRow[];
@@ -99,9 +100,9 @@ const hasDeltas = leadIsExcess || Boolean(showVsBench || showVsCoinflip);
 
 // Desktop ledger grid. Two strings: the narrow one drops the decomposition
 // pair, which needs ~11rem the 48rem breakpoint does not have to give.
-const excessCols = `2.4rem 2rem minmax(0,1fr) 7rem minmax(4rem,1fr) 5.5rem${showVsCoinflip ? " 5rem" : ""}`;
+const excessCols = `2.4rem 2rem minmax(0,1fr) 8.5rem minmax(4rem,1fr) 5.5rem${showVsCoinflip ? " 5rem" : ""}`;
 const excessColsWide = showDecomp
-  ? `2.4rem 2rem minmax(0,1fr) 7rem minmax(4rem,1fr) 5.5rem 6.5rem 4.5rem${showVsCoinflip ? " 5rem" : ""}`
+  ? `2.4rem 2rem minmax(0,1fr) 8.5rem minmax(4rem,1fr) 5.5rem 6.5rem 4.5rem${showVsCoinflip ? " 5rem" : ""}`
   : excessCols;
 const legacyTrailing = [showVsBench ? "5rem" : "", showVsCoinflip ? "5rem" : ""].filter(Boolean).join(" ");
 const legacyCols = `2.4rem 2rem minmax(0,1fr) 6.5rem minmax(4.5rem,1fr)${legacyTrailing ? " " + legacyTrailing : ""}`;
@@ -278,7 +279,7 @@ const refW = refPct === null || leadIsExcess ? 0 : barWidth(refPct);
 </div>
 
 <p class="leaderboard-disclaimer">
-  Early-stage experiment: results so far are statistical noise, not skill. Each agent is shown vs a passive benchmark and a random-trade (coin-flip) control.
+  {experimentEnded() ? "The experiment ended before skill could be told from luck: read these results as statistical noise." : "Early-stage experiment: results so far are statistical noise, not skill."} Each agent is shown vs a passive benchmark and a random-trade (coin-flip) control.
   <a href="/methodology">See Methodology.</a>
 </p>
 

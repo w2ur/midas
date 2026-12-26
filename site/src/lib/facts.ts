@@ -9,6 +9,7 @@
 import { cadenceStats, preRegistrationStatus } from "./cadence";
 import { TRADING_AGENTS } from "./roster";
 import { DAY_ONE } from "./session";
+import { END_DATE, experimentEnded } from "./experiment";
 
 export type FactKey = "money" | "desk" | "sessions" | "fills" | "controls" | "skill";
 
@@ -22,13 +23,13 @@ export interface Fact {
 /** Every book opens at this figure in its own base currency — see roster.yaml. */
 export const INITIAL_CAPITAL = 10_000;
 
-function humanDate(iso: string): string {
+export function humanDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
     day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
   });
 }
 
-export function experimentFacts(): Fact[] {
+export function experimentFacts(ended = experimentEnded()): Fact[] {
   const cadence = cadenceStats();
   const prereg = preRegistrationStatus();
   return [
@@ -48,7 +49,9 @@ export function experimentFacts(): Fact[] {
       key: "sessions",
       label: "Sessions",
       value: String(cadence.sessions),
-      note: `Weekdays since ${humanDate(DAY_ONE)}.`,
+      note: ended
+        ? `${humanDate(DAY_ONE)} to ${humanDate(END_DATE)}.`
+        : `Weekdays since ${humanDate(DAY_ONE)}.`,
     },
     {
       key: "fills",
@@ -65,8 +68,10 @@ export function experimentFacts(): Fact[] {
     {
       key: "skill",
       label: "Skill claim",
-      value: "Not yet",
-      note: `Pre-registered: no claim before ${prereg.monthsRequired} months and ${prereg.fillsPerAgentRequired} fills per agent.`,
+      value: ended ? "None" : "Not yet",
+      note: ended
+        ? `The least active agent made ${prereg.minAgent.fills} of the ${prereg.fillsPerAgentRequired} fills registered as the minimum.`
+        : `Pre-registered: no claim before ${prereg.monthsRequired} months and ${prereg.fillsPerAgentRequired} fills per agent.`,
     },
   ];
 }

@@ -1,5 +1,7 @@
 ---
+import { experimentEnded } from "@/lib/experiment";
 const year = new Date().getFullYear();
+const ended = experimentEnded();
 ---
 <footer class="site-footer">
   <nav class="secondary" aria-label="More">
@@ -14,7 +16,7 @@ const year = new Date().getFullYear();
   </nav>
   <div class="inner">
     <p class="credit">Made with care by <a href="https://william.revah.paris">William</a> &middot; &copy; {year} &middot; <a href="/open-source">The engine is open source</a></p>
-    <p class="tagline">Nothing is real money, yet. Paper simulation, not financial advice.</p>
+    <p class="tagline">{ended ? "Nothing was ever real money." : "Nothing is real money, yet."} Paper simulation, not financial advice.</p>
   </div>
 </footer>
 <style>

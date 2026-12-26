@@ -46,6 +46,10 @@ permissions:
 
 jobs:
   watchdog:
+    # Off since the desk closed: its last session was 2026-12-25, so a missing
+    # one is not a finding. `close-runs` below still matters: the price
+    # store the two close runs feed still has a weekly reader.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

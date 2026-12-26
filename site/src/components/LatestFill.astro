@@ -12,6 +12,7 @@ import { decisionStamp, pendingCondition, rawRecordUrl, statusLine } from "@/lib
 import { formatPrice, formatShares } from "@/lib/format";
 import { getAgent, type AgentId } from "@/lib/roster";
 import { isCrestId } from "@/lib/crests";
+import { experimentEnded } from "@/lib/experiment";
 
 interface Props { order: Order & { agent_id: AgentId } }
 const { order: o } = Astro.props;
@@ -36,7 +37,7 @@ function pyFloat(n: number): string {
 ---
 <aside class="latest-fill" data-agent={o.agent_id} aria-labelledby="lf-label">
   <header class="lf-head">
-    <h2 id="lf-label" class="lf-label">Latest decision</h2>
+    <h2 id="lf-label" class="lf-label">{experimentEnded() ? "Last decision" : "Latest decision"}</h2>
     <time class="lf-when" datetime={when.datetime}>{when.text}</time>
   </header>
 

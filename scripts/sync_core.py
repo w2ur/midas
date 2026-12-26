@@ -80,6 +80,9 @@ LIVE_ONLY_TESTS = {
     # Drives scripts/benchmark_currency.py, which prints the figures of this
     # desk's benchmark-currency correction; not in CORE_SCRIPTS.
     "test_benchmark_currency.py",
+    # Drives scripts/close_desk.py, the one-off cancellation at this desk's
+    # closure; not in CORE_SCRIPTS.
+    "test_close_desk.py",
     # Drives scripts/post_mortem/*.py, the read-only re-derivations of the
     # design-power figures this desk's post-mortem quotes; not in CORE_SCRIPTS.
     "test_post_mortem_power.py",

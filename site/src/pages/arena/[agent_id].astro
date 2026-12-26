@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { experimentEnded } from "@/lib/experiment";
 import AgentCrest from "@/components/AgentCrest.astro";
 import PortfolioTable from "@/components/PortfolioTable.astro";
 import TradeCard from "@/components/TradeCard.astro";
@@ -118,7 +119,7 @@ const ledgerNote = getLedgerNote(agent.id);
           </dd>
         </div>
         <div class="statcell">
-          <dt>Days live</dt>
+          <dt>{experimentEnded() ? "Days run" : "Days live"}</dt>
           <dd class="val">{daysLive}</dd>
         </div>
         <div class="statcell">

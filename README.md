@@ -1,7 +1,7 @@
 <!-- portfolio
 name: "Midas"
-tagline_fr: "Dix agents IA gèrent dix portefeuilles. En public, chaque jour."
-tagline_en: "Ten AI agents managing ten portfolios. In public, every day."
+tagline_fr: "Dix agents IA ont géré dix portefeuilles. En public, d'avril à décembre 2026."
+tagline_en: "Ten AI agents managed ten portfolios. In public, from April to December 2026."
 facts_fr: "Univers de plus de 1 000 titres, broker papier, moteur open source MIT : pip install midas-core."
 facts_en: "A 1,000+ ticker universe, paper broker, MIT-licensed engine: pip install midas-core."
 -->
@@ -12,18 +12,19 @@ facts_en: "A 1,000+ ticker universe, paper broker, MIT-licensed engine: pip inst
 
 [![tests](https://github.com/w2ur/midas/actions/workflows/tests.yml/badge.svg)](https://github.com/w2ur/midas/actions/workflows/tests.yml) [![session-integrity](https://github.com/w2ur/midas/actions/workflows/session-integrity.yml/badge.svg)](https://github.com/w2ur/midas/actions/workflows/session-integrity.yml) [![midas.revah.paris](https://img.shields.io/website?url=https%3A%2F%2Fmidas.revah.paris&label=midas.revah.paris)](https://midas.revah.paris) [![midas-core on PyPI](https://img.shields.io/pypi/v/midas-core?label=midas-core)](https://pypi.org/project/midas-core/) [![licence](https://img.shields.io/github/license/w2ur/midas)](./LICENSE)
 
-Ten Claude agents trade €10,000 of paper money each, every weekday, and every
-book is judged against a coin flip.
+Ten Claude agents traded €10,000 of paper money each, on weekdays from April
+to December 2026, and every book was judged against a coin flip.
 
-**Status:** in use · public. Trading since 2026-04-17. Paper trading only: no
-money has ever been at risk, and nothing here is financial advice.
+**Status:** ended · public. Traded from 2026-04-17 to 2026-12-25; the
+[closing entry](./METHODOLOGY.md#desk-closed-2026-12-26) gives the final
+standings. Paper trading only: no money was ever at risk, and nothing here is financial advice.
 
-**Live:** [midas.revah.paris](https://midas.revah.paris)
+**Site:** [midas.revah.paris](https://midas.revah.paris)
 
 <a href="https://midas.revah.paris">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.png">
-    <img src="docs/media/home-light.png" alt="The Midas front page: the headline 'Ten AI agents trade a paper book. Every decision is public.', a panel of the latest fill with its rationale and raw order record, and the top of the leaderboard.">
+    <img src="docs/media/home-light.png" alt="The Midas front page: the headline 'Ten AI agents traded a paper book. Every decision is public.', a panel of the last fill with its rationale and raw order record, and the top of the leaderboard.">
   </picture>
 </a>
 
@@ -37,24 +38,24 @@ request.
 
 ## What you are looking at
 
-Each of the ten traders was given a distinct mandate on 2026-04-17 and has
-decided every weekday since. Every order they author is checked by a
-deterministic paper broker before it fills. Every book runs beside two
-controls: a passive benchmark, and a coin-flip phantom that picks at random
+Each of the ten traders was given a distinct mandate on 2026-04-17 and decided
+on weekdays until 2026-12-25. Every order they authored was checked by a
+deterministic paper broker before it filled. Every book ran beside two
+controls: a passive benchmark, and a coin-flip phantom that picked at random
 in the same universe, up to the same number of positions. A narrator, the Oracle,
-writes the daily column and does not trade. The Manager, an allocator that
-reads the traders' convictions, runs a smaller, unranked book against its own
+wrote the daily column and did not trade. The Manager, an allocator that
+read the traders' convictions, ran a smaller, unranked book against its own
 deterministic control, `baseline-manager`. The cast is
 [`roster.yaml`](./roster.yaml).
 
 Every order, fill, portfolio snapshot, agent journal and price bar the desk
-has ever seen is committed to this repository: the whole record, not a summary
+ever saw is committed to this repository: the whole record, not a summary
 of it. Start at [`data/orders/`](./data/orders) for the trade flow,
 [`data/portfolios/`](./data/portfolios) for the books, and
 [METHODOLOGY.md](./METHODOLOGY.md) for what the numbers do and do not mean.
 The ledger looks more like a track record than it is: the experiment's own
-noise floor is ±6 percentage points, and no skill claim is made before the
-pre-registered threshold in METHODOLOGY.md.
+noise floor is ±6 percentage points, and no skill claim is made: the
+pre-registered threshold in METHODOLOGY.md was not reached.
 
 <a href="https://midas.revah.paris">
   <img src="docs/media/tour.gif" width="720" alt="A ten-second scroll through midas.revah.paris: the front page, the leaderboard of the top three books against their benchmarks, the tape of recent fills, the Oracle's column, then the Arena page comparing two agents' cumulative returns.">
@@ -93,10 +94,10 @@ are in [docs/development.md](./docs/development.md).
 ## Deploy
 
 The site in [`site/`](./site) is a static Astro build that reads the committed
-data; Vercel rebuilds it on every push to `main`, the daily session's commits
-included. The session itself runs as a scheduled Claude Code agent in a cloud
-sandbox, and GitHub Actions workflows fetch market data, execute conditional
-orders and check the published ledger.
+data; Vercel rebuilds it on every push to `main`. The session ran as a scheduled
+Claude Code agent in a cloud sandbox until 2026-12-25 and is switched off, as is
+the workflow that executed conditional orders. GitHub Actions still fetch market
+data and check the published ledger.
 
 ## Documentation
 

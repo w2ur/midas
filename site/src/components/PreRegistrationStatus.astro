@@ -5,6 +5,9 @@
 // is hand-typed, so it can't drift from the leaderboard's own numbers.
 import { cadenceStats, preRegistrationStatus } from "@/lib/cadence";
 import { getAgent } from "@/lib/roster";
+import { experimentEnded } from "@/lib/experiment";
+
+const ended = experimentEnded();
 
 const cadence = cadenceStats();
 const status = preRegistrationStatus();
@@ -22,7 +25,7 @@ const projectedShort =
 ---
 
 <aside class="prereg" aria-label="Pre-registration status">
-  <p class="prereg-kicker">Generated · live from the fill data · not hand-typed</p>
+  <p class="prereg-kicker">Generated · computed from the fill data · not hand-typed</p>
   <h3 class="prereg-h">Pre-registration status</h3>
 
   <div class="prereg-grid">
@@ -37,9 +40,9 @@ const projectedShort =
       </b>
     </div>
     <div class="prereg-cell">
-      <span class="prereg-lab">On track?</span>
-      <b class={`prereg-fig ${status.onTrack ? "ok" : "no"}`}>
-        {status.onTrack ? "Yes" : "No"}
+      <span class="prereg-lab">{ended ? "Bar reached?" : "On track?"}</span>
+      <b class={`prereg-fig ${(ended ? status.minAgent.fills >= status.fillsPerAgentRequired : status.onTrack) ? "ok" : "no"}`}>
+        {(ended ? status.minAgent.fills >= status.fillsPerAgentRequired : status.onTrack) ? "Yes" : "No"}
       </b>
     </div>
   </div>
@@ -49,12 +52,16 @@ const projectedShort =
     it only once every single agent has ≥{status.fillsPerAgentRequired} fills. As of {cadence.asOf},
     the binding constraint is <strong>{minAgentName}</strong>, with {status.minAgent.fills} fills
     since inception ({status.daysSinceInception} days ago) — the fewest of any roster agent.
+    {ended ? (
+      <strong>The experiment ended before every agent reached the bar, so no claim of skill is made in either direction.</strong>
+    ) : (<>
     {minAgentName} has authored {status.minAgent.fills} fills over {status.daysSinceInception} days,
     a rate of {(status.minAgent.fills / status.daysSinceInception).toFixed(3)} fills/day. Holding that
     rate constant, reaching {status.fillsPerAgentRequired} fills would take{" "}
     {projectedShort ?? "an unbounded amount of time (zero fills so far)"} — against a{" "}
     {status.monthsRequired}-month pre-registered window.
     <strong>{status.onTrack ? "The desk is on track to clear the bar in time." : "At the current per-agent cadence, the desk is not on track to clear the bar in time."}</strong>
+    </>)}
   </p>
 
   <table class="prereg-table">

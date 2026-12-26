@@ -403,6 +403,7 @@ def test_cast_tests_reclaimed_into_manifest():
         "test_audit_stale_marks.py",
         "test_gate_c_outcome.py",
         "test_benchmark_currency.py",
+        "test_close_desk.py",
         # Asserts on this repo's .github/ and backtester/, neither of which
         # core has (core ships its own .github/ as a core-native file).
         "test_ci_guards.py",

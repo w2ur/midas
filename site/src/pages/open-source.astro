@@ -2,8 +2,12 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { ossStats } from "@/lib/oss-stats";
 import { BROKER_RAILS, WATCHER_RAILS } from "@/lib/rails";
+import { CLOSURE_RAILS } from "@/lib/closure-rails";
+import { END_DATE, experimentEnded } from "@/lib/experiment";
+import { humanDate } from "@/lib/facts";
 
 const stats = ossStats();
+const ended = experimentEnded();
 const REPO = "https://github.com/w2ur/midas-core";
 const LIVE_REPO = "https://github.com/w2ur/midas";
 
@@ -120,6 +124,9 @@ function fmtInt(n: number): string {
       {WATCHER_RAILS.map((rail) => (
         <> <b>{rail.code}</b> — {rail.blurb}</>
       ))}
+      {ended && <> The closure of the desk added a last one: {CLOSURE_RAILS.map((rail) => (
+        <> <b>{rail.code}</b> — {rail.blurb}</>
+      ))}</>}
     </p>
   </section>
 
@@ -189,9 +196,8 @@ function fmtInt(n: number): string {
     </p>
     <p class="os-body">
       Midas is the third thing: an accountability harness. The rails live in the broker rather
-      than the prompt, fills since June 2026 carry the commit they executed against, and the desk publishes
-      its own results against a passive benchmark <em>and</em> a coin-flip control — every
-      weekday since 17 April 2026. The point is not that the agents are good. The point is that
+      than the prompt, fills since June 2026 carry the commit they executed against, and the desk {ended ? "published" : "publishes"}
+      its own results against a passive benchmark <em>and</em> a coin-flip control{ended ? `, from 17 Apr to ${humanDate(END_DATE)}.` : " — every weekday since 17 April 2026."} The point is not that the agents are good. The point is that
       you can check.
     </p>
   </section>

@@ -304,6 +304,19 @@ def test_the_stale_rail_can_judge_every_held_and_pending_ticker():
     assert unjudged == [], f"held/pending tickers the stale rail cannot judge: {unjudged}"
 
 
+CLOSED_ON = date(2026, 12, 26)
+
+
+def _orders_cancelled_at_closure() -> list[dict]:
+    orders = REPO_ROOT / "data" / "orders"
+    inbox = (orders / "inbox" / f"{CLOSED_ON}.jsonl").read_text(encoding="utf-8")
+    ids = {r["order_id"] for r in map(json.loads, inbox.splitlines()) if r["reason"] == "DESK_CLOSED"}
+    outbox = "\n".join(p.read_text(encoding="utf-8") for p in sorted((orders / "outbox").glob("*.jsonl")))
+    found = [o for o in map(json.loads, filter(str.strip, outbox.splitlines())) if o["order_id"] in ids]
+    assert {o["order_id"] for o in found} == ids
+    return found
+
+
 def test_every_live_pending_order_is_inside_the_trigger_band():
     """Same control for TRIGGER_LEVEL_IMPLAUSIBLE, against the armed orders.
 
@@ -311,10 +324,12 @@ def test_every_live_pending_order_is_inside_the_trigger_band():
     their ticker's close — two orders of magnitude clear of the band, and of
     the 95.7 the pence-stop incident produced.
     """
-    today = date.today()
+    # The desk closed on 2026-12-26 and nothing is armed any more, so the control
+    # reads the orders the closure cancelled, priced on the day it cancelled them.
+    today = CLOSED_ON
     offenders = []
     ratios = []
-    for order in _pending_orders():
+    for order in _orders_cancelled_at_closure():
         trigger = order.get("trigger") or {}
         level = trigger.get("level")
         if not isinstance(level, (int, float)) or level <= 0:
