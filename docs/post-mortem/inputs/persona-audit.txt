@@ -1,0 +1,45 @@
+Excerpt of a prompt audit dated 2026-11-28 that is kept outside this repository.
+Only the findings on this desk's agents that incidents.csv cites are copied, without their proposed texts.
+
+## [high] .claude/agents/satoshi.md:23, 26 — rewrite
+
+- Slice: midas-desk-agents
+- Pattern: Group 2 - Volatile specifics (claim contradicted by the repository)
+- Evidence: - **Fees**: 0.26% taker fee on each fill. Not negligible — a 20-trade rotation pays ~5% in fees before any gain. / - **Fee discipline**: ... Every rotation must clear the 0.52% round-trip cost before it's accretive.
+- Why: engine/fees.py (_CRYPTO_RATE = 0.0040) and roster.yaml jurisdiction.fees.crypto.taker_pct: 0.40 charge 0.40% per crypto fill. The round trip is therefore 0.80%, and 20 trades cost about 8%. The persona's fee hurdle is understated by roughly a third.
+
+## [high] .claude/agents/sharp-shooter-eur.md:9 — rewrite
+
+- Slice: midas-desk-agents
+- Pattern: Group 2 - Volatile specifics (claim contradicted by the repository)
+- Evidence: Beat the STOXX 600 by 10-20% annually. Benchmark: STOXX 600 total return (EUR).
+- Why: roster.yaml benchmarks sharp-shooter-eur on FTSE Europe / VGK, and METHODOLOGY.md:118 publishes it against VGK.
+
+## [high] .claude/agents/sharp-shooter-usd.md:12 — rewrite
+
+- Slice: midas-desk-agents
+- Pattern: Group 2 - Volatile specifics (claim contradicted by the repository)
+- Evidence: - Universe: S&P 500 + S&P 400 mid-caps
+- Why: roster.yaml gives sharp-shooter-usd the universes sp500 and bearish-etfs-ucits. No S&P 400 or mid-cap universe exists in engine/types.py VALID_UNIVERSES or engine/universes/__init__.py _RESOLVERS, so the agent is pointed at names it never receives prices for.
+
+## [high] .claude/agents/steady-eddie-eur.md:9 — rewrite
+
+- Slice: midas-desk-agents
+- Pattern: Group 2 - Volatile specifics (claim contradicted by the repository)
+- Evidence: Beat the STOXX 600 by 2-5% annually over a full market cycle. Benchmark: STOXX 600 total return (EUR).
+- Why: roster.yaml benchmarks steady-eddie-eur on FTSE Europe / VGK, and METHODOLOGY.md:118 publishes it against VGK. The persona line is from 2026-04-17; the roster benchmark is from 2026-06-29.
+
+## [high] .claude/agents/the-manager.md:28 — rewrite
+
+- Slice: midas-desk-agents
+- Pattern: Group 2 - Volatile specifics (claim contradicted by the repository)
+- Evidence: broker fees (0.40% Kraken round-trip, EUR 1.25/order floor at IBIE)
+- Why: engine/fees.py charges 0.40% on each crypto fill. Its docstring example, fee_for("BTC-EUR", 4000.0) -> 16.0, shows the rate is per side, so the round trip is 0.80%. The Manager's Criterion 2 cost hurdle for crypto is understated by half.
+
+## [high] .claude/agents/world.md:27 — rewrite
+
+- Slice: midas-desk-agents
+- Pattern: Group 2 - Volatile specifics (claim contradicted by the repository)
+- Evidence: - **Fees**: ~€1-3/trade on IBIE; 0.26% on Kraken; ... — also yolo-sapiens-eur.md:25 ("0.26% on Kraken") and yolo-sapiens-usd.md:26 ("0.26% on Kraken spot")
+- Why: engine/fees.py and roster.yaml model the Kraken taker rate at 0.40% per fill, not 0.26%.
+

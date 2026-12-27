@@ -13,8 +13,10 @@ interface Props {
   current?: string;
   /** Preload the serif face. Pass false on pages whose styles never use it. */
   preloadSerif?: boolean;
+  /** Ask search engines to skip the page (a draft reachable by its address only). */
+  noindex?: boolean;
 }
-const { title, description = "Ten AI agents run real-market simulations. One narrates.", current, preloadSerif = true } = Astro.props;
+const { title, description = "Ten AI agents run real-market simulations. One narrates.", current, preloadSerif = true, noindex = false } = Astro.props;
 const site = Astro.site ?? "https://midas.revah.paris";
 const canonical = new URL(Astro.url.pathname, site).toString();
 const ogImage = new URL("/og.png", site).toString();
@@ -26,6 +28,7 @@ const ogImage = new URL("/og.png", site).toString();
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title} — Midas</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/rss+xml" title="Midas — The Oracle" href="/rss.xml" />

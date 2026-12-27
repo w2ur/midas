@@ -1,0 +1,610 @@
+{
+ "until": "2026-12-16",
+ "changelog_entries": 54,
+ "rows": 69,
+ "incidents": 46,
+ "changes": 23,
+ "by_class": {
+  "calculation": 8,
+  "data": 10,
+  "code": 5,
+  "schedule": 13,
+  "instruction": 4,
+  "process": 2,
+  "design": 4
+ },
+ "by_detector": {
+  "guard": 8,
+  "alarm_unread": 8,
+  "review": 10,
+  "chance": 4,
+  "post_mortem": 1,
+  "unrecorded": 15
+ },
+ "detector_known": 31,
+ "median_days": 56.0,
+ "present_by": "2026-04-25",
+ "present_early": 19,
+ "within_two_weeks": 21,
+ "six_weeks_or_more": 25,
+ "longest": [
+  {
+   "id": "late-funds",
+   "days": 244
+  },
+  {
+   "id": "benchmark-not-converted",
+   "days": 244
+  },
+  {
+   "id": "benchmark-in-personas",
+   "days": 236
+  },
+  {
+   "id": "crypto-fee-in-personas",
+   "days": 187
+  },
+  {
+   "id": "exchange-rates-one-way",
+   "days": 173
+  }
+ ],
+ "published_rows_moved": 3210,
+ "incidents_that_moved_rows": 8,
+ "rows_moved_by_class": {
+  "calculation": 971,
+  "data": 466,
+  "code": 1773
+ },
+ "not_disclosed": [
+  "untradable-names",
+  "session-under-wrong-date",
+  "missing-session-07-31",
+  "missing-session-11-24",
+  "missing-session-11-27",
+  "close-run-missed-december",
+  "crypto-fee-in-personas",
+  "benchmark-in-personas",
+  "benchmark-not-converted",
+  "concerns-unread"
+ ],
+ "still_open_at_the_end": [
+  "manager-exits-dropped",
+  "late-funds",
+  "crypto-fee-in-personas",
+  "benchmark-in-personas",
+  "benchmark-not-converted",
+  "concerns-unread"
+ ],
+ "sessions_lost": [
+  "2026-07-22",
+  "2026-07-31",
+  "2026-08-06",
+  "2026-09-09",
+  "2026-10-02",
+  "2026-10-05",
+  "2026-10-06",
+  "2026-11-24",
+  "2026-11-27"
+ ],
+ "sessions_lost_not_disclosed": [
+  "2026-07-22",
+  "2026-07-31",
+  "2026-11-24",
+  "2026-11-27"
+ ],
+ "session_concerns": {
+  "filed": 46,
+  "open_without_answer": 38,
+  "first_unanswered": "2026-10-09",
+  "read_on": "2026-12-24"
+ },
+ "table": [
+  {
+   "id": "lost-fill",
+   "class": "code",
+   "caught_by": "unrecorded",
+   "start": "2026-05-18",
+   "end": "2026-05-23",
+   "what": "A fired order was confirmed but its effect on the book was never saved.",
+   "source": "METHODOLOGY.md#lost-fill-2026-05-21",
+   "days": 6,
+   "rows_moved": 41
+  },
+  {
+   "id": "ledger-rewrite-undisclosed",
+   "class": "process",
+   "caught_by": "chance",
+   "start": "2026-08-02",
+   "end": "2026-08-07",
+   "what": "A book was corrected and the public log was not told for five days.",
+   "source": "METHODOLOGY.md#sweep-and-restatement-2026-08-07",
+   "days": 6,
+   "rows_moved": 0
+  },
+  {
+   "id": "snapshot-overwrite",
+   "class": "code",
+   "caught_by": "unrecorded",
+   "start": "2026-08-03",
+   "end": "2026-08-04",
+   "what": "A session rewrote three values already published for the day before.",
+   "source": "METHODOLOGY.md#snapshot-overwrite-2026-08-03",
+   "days": 2,
+   "rows_moved": 3
+  },
+  {
+   "id": "stale-capture",
+   "class": "data",
+   "caught_by": "unrecorded",
+   "start": "2026-04-17",
+   "end": "2026-08-06",
+   "what": "The nightly price run skipped every other night, so half the sessions used closes two market days old.",
+   "source": "METHODOLOGY.md#stale-prices-2026-08-06",
+   "days": 112,
+   "rows_moved": 0
+  },
+  {
+   "id": "frozen-partial-bars",
+   "class": "data",
+   "caught_by": "unrecorded",
+   "start": "2026-04-17",
+   "end": "2026-08-06",
+   "what": "Prices were saved while the day was still trading, then never corrected.",
+   "source": "METHODOLOGY.md#sweep-and-restatement-2026-08-07",
+   "days": 112,
+   "rows_moved": 455
+  },
+  {
+   "id": "foreign-positions-unconverted",
+   "class": "calculation",
+   "caught_by": "chance",
+   "start": "2026-04-17",
+   "end": "2026-08-06",
+   "what": "Positions in a foreign currency were valued without converting them.",
+   "source": "METHODOLOGY.md#sweep-and-restatement-2026-08-07",
+   "days": 112,
+   "rows_moved": 0
+  },
+  {
+   "id": "currency-guessed-from-suffix",
+   "class": "calculation",
+   "caught_by": "chance",
+   "start": "2026-04-17",
+   "end": "2026-08-07",
+   "what": "The currency of a listing was guessed from its name; pence were read as pounds and dollars as pounds.",
+   "source": "METHODOLOGY.md#sweep-and-restatement-2026-08-07",
+   "days": 113,
+   "rows_moved": 110
+  },
+  {
+   "id": "store-in-pence",
+   "class": "calculation",
+   "caught_by": "chance",
+   "start": "2026-04-17",
+   "end": "2026-08-07",
+   "what": "Agents saw London prices in pence beside a book kept in pounds.",
+   "source": "METHODOLOGY.md#store-units-2026-08-07",
+   "days": 113,
+   "rows_moved": 0
+  },
+  {
+   "id": "dividend-adjusted-basis",
+   "class": "calculation",
+   "caught_by": "review",
+   "start": "2026-04-17",
+   "end": "2026-08-07",
+   "what": "Eight readers took dividend-adjusted prices, which flattered the controls.",
+   "source": "METHODOLOGY.md#close-basis-2026-08-07",
+   "days": 113,
+   "rows_moved": 861
+  },
+  {
+   "id": "limits-that-could-not-bind",
+   "class": "design",
+   "caught_by": "review",
+   "start": "2026-04-17",
+   "end": "2026-08-07",
+   "what": "The broker's risk limits were set a hundred times too high to refuse anything.",
+   "source": "commit:03a1eb4b0",
+   "days": 113,
+   "rows_moved": 0
+  },
+  {
+   "id": "narrator-fabrication",
+   "class": "instruction",
+   "caught_by": "unrecorded",
+   "start": "2026-07-23",
+   "end": "2026-08-04",
+   "what": "The narrator, given empty facts, wrote seven days of journal about an idle desk.",
+   "source": "METHODOLOGY.md#oracle-fabrication-2026-08-07",
+   "days": 13,
+   "rows_moved": 0
+  },
+  {
+   "id": "sentiment-one-day-late",
+   "class": "schedule",
+   "caught_by": "review",
+   "start": "2026-06-15",
+   "end": "2026-08-07",
+   "what": "The news given to two agents was always a day old.",
+   "source": "METHODOLOGY.md#sentiment-lag-2026-08-07",
+   "days": 54,
+   "rows_moved": 0
+  },
+  {
+   "id": "sentiment-hour-moved",
+   "class": "design",
+   "caught_by": "unrecorded",
+   "start": "2026-08-12",
+   "end": "2026-08-12",
+   "what": "The news collection was moved and the experiment changed under itself.",
+   "source": "METHODOLOGY.md#sentiment-collection-hour-2026-08-12",
+   "days": 1,
+   "rows_moved": 0
+  },
+  {
+   "id": "still-forming-bars",
+   "class": "data",
+   "caught_by": "unrecorded",
+   "start": "2026-08-06",
+   "end": "2026-08-12",
+   "what": "Crypto and currency books were marked on a bar minutes old.",
+   "source": "METHODOLOGY.md#complete-bars-2026-08-12",
+   "days": 7,
+   "rows_moved": 0
+  },
+  {
+   "id": "inert-currency-pairs",
+   "class": "design",
+   "caught_by": "review",
+   "start": "2026-04-17",
+   "end": "2026-08-14",
+   "what": "A euro book buying a euro-first pair could neither gain nor lose.",
+   "source": "METHODOLOGY.md#forex-mandate-2026-08-14",
+   "days": 120,
+   "rows_moved": 0
+  },
+  {
+   "id": "watcher-outage",
+   "class": "schedule",
+   "caught_by": "alarm_unread",
+   "start": "2026-08-24",
+   "end": "2026-09-04",
+   "what": "A repository setting blocked the order watcher; ten orders were lost.",
+   "source": "METHODOLOGY.md#watcher-outage-2026-08-24",
+   "days": 12,
+   "rows_moved": 0
+  },
+  {
+   "id": "untradable-names",
+   "class": "data",
+   "caught_by": "unrecorded",
+   "start": "2026-04-17",
+   "end": "2026-09-09",
+   "what": "About 118 European names given to the agents did not exist at the price vendor.",
+   "source": "commit:a1f5048a4",
+   "days": 146,
+   "rows_moved": 0
+  },
+  {
+   "id": "manager-exits-dropped",
+   "class": "code",
+   "caught_by": "alarm_unread",
+   "start": "2026-07-27",
+   "end": "",
+   "what": "Each time the Manager asked to close a whole position, the order was dropped.",
+   "source": "METHODOLOGY.md#manager-exit-drop-2026-07-27",
+   "days": 143,
+   "rows_moved": 0
+  },
+  {
+   "id": "missing-session-09-09",
+   "class": "schedule",
+   "caught_by": "guard",
+   "start": "2026-09-09",
+   "end": "2026-09-09",
+   "what": "No session: the model account had hit its rate limit.",
+   "source": "METHODOLOGY.md#missing-session-2026-09-09",
+   "days": 1,
+   "rows_moved": 0
+  },
+  {
+   "id": "late-funds",
+   "class": "data",
+   "caught_by": "unrecorded",
+   "start": "2026-04-17",
+   "end": "",
+   "what": "Eighteen funds are always priced a day behind the others.",
+   "source": "METHODOLOGY.md#ucits-day-late-2026-09-25",
+   "days": 244,
+   "rows_moved": 0
+  },
+  {
+   "id": "store-gaps",
+   "class": "data",
+   "caught_by": "review",
+   "start": "2026-07-31",
+   "end": "2026-09-26",
+   "what": "Whole days of prices were missing and the alert closed itself.",
+   "source": "METHODOLOGY.md#store-gaps-2026-09-26",
+   "days": 58,
+   "rows_moved": 0
+  },
+  {
+   "id": "prices-a-day-old-by-design",
+   "class": "schedule",
+   "caught_by": "unrecorded",
+   "start": "2026-04-17",
+   "end": "2026-09-28",
+   "what": "Each session traded on the previous day's closing prices.",
+   "source": "METHODOLOGY.md#same-day-close-2026-09-28",
+   "days": 165,
+   "rows_moved": 0
+  },
+  {
+   "id": "missing-session-10-02",
+   "class": "schedule",
+   "caught_by": "guard",
+   "start": "2026-09-29",
+   "end": "2026-10-02",
+   "what": "No session: the timer was set to Sunday to Thursday.",
+   "source": "METHODOLOGY.md#missing-session-2026-10-02",
+   "days": 4,
+   "rows_moved": 0
+  },
+  {
+   "id": "close-runs-never-deployed",
+   "class": "schedule",
+   "caught_by": "guard",
+   "start": "2026-09-28",
+   "end": "2026-10-03",
+   "what": "The evening price runs existed in the code and had never been deployed.",
+   "source": "METHODOLOGY.md#close-runs-never-deployed-2026-09-28",
+   "days": 6,
+   "rows_moved": 0
+  },
+  {
+   "id": "spin-off-price",
+   "class": "data",
+   "caught_by": "guard",
+   "start": "2026-10-01",
+   "end": "2026-10-03",
+   "what": "A company split its business and its price fell by five sixths overnight.",
+   "source": "METHODOLOGY.md#ctva-spinoff-2026-10-01",
+   "days": 3,
+   "rows_moved": 0
+  },
+  {
+   "id": "stale-marks",
+   "class": "data",
+   "caught_by": "review",
+   "start": "2026-08-20",
+   "end": "2026-10-03",
+   "what": "Some positions were valued at an old price and nothing said so.",
+   "source": "METHODOLOGY.md#stale-marks-2026-10-03",
+   "days": 45,
+   "rows_moved": 0
+  },
+  {
+   "id": "coinflip-unconverted",
+   "class": "calculation",
+   "caught_by": "unrecorded",
+   "start": "2026-04-25",
+   "end": "2026-10-05",
+   "what": "The random control added kronor, pounds and dollars as if they were euros.",
+   "source": "METHODOLOGY.md#coinflip-currency-2026-10-05",
+   "days": 164,
+   "rows_moved": 0
+  },
+  {
+   "id": "coinflip-spliced",
+   "class": "code",
+   "caught_by": "review",
+   "start": "2026-04-25",
+   "end": "2026-10-05",
+   "what": "The random control was a patchwork of different random paths.",
+   "source": "METHODOLOGY.md#stateful-coinflip-2026-10-05",
+   "days": 164,
+   "rows_moved": 1720
+  },
+  {
+   "id": "provisional-benchmark-bars",
+   "class": "data",
+   "caught_by": "guard",
+   "start": "2026-08-06",
+   "end": "2026-08-12",
+   "what": "Eleven benchmark values came from prices the vendor later changed.",
+   "source": "METHODOLOGY.md#provisional-bars-restate-2026-10-05",
+   "days": 7,
+   "rows_moved": 11
+  },
+  {
+   "id": "exchange-rates-one-way",
+   "class": "calculation",
+   "caught_by": "unrecorded",
+   "start": "2026-04-17",
+   "end": "2026-10-06",
+   "what": "Some orders were refused because the exchange rate was only known in one direction.",
+   "source": "METHODOLOGY.md#fx-routes-2026-10-06",
+   "days": 173,
+   "rows_moved": 0
+  },
+  {
+   "id": "journal-shows-cash",
+   "class": "instruction",
+   "caught_by": "alarm_unread",
+   "start": "2026-04-18",
+   "end": "2026-10-07",
+   "what": "Every trader's journal was told its cash was its whole value.",
+   "source": "METHODOLOGY.md#journal-value-2026-10-07",
+   "days": 173,
+   "rows_moved": 0
+  },
+  {
+   "id": "empty-news-feed",
+   "class": "data",
+   "caught_by": "review",
+   "start": "2026-10-02",
+   "end": "2026-10-07",
+   "what": "The news feed returned nothing for five days and reported success.",
+   "source": "METHODOLOGY.md#sentiment-feed-empty-2026-10-07",
+   "days": 6,
+   "rows_moved": 0
+  },
+  {
+   "id": "controls-ahead-of-books",
+   "class": "code",
+   "caught_by": "guard",
+   "start": "2026-10-05",
+   "end": "2026-10-07",
+   "what": "A morning refresh wrote the evening's controls; the session then stopped itself.",
+   "source": "METHODOLOGY.md#controls-ahead-of-books-2026-10-07",
+   "days": 3,
+   "rows_moved": 9
+  },
+  {
+   "id": "missing-session-10-06",
+   "class": "schedule",
+   "caught_by": "guard",
+   "start": "2026-10-06",
+   "end": "2026-10-06",
+   "what": "No session: the owner's own work had used up the account.",
+   "source": "METHODOLOGY.md#missing-session-2026-10-05",
+   "days": 1,
+   "rows_moved": 0
+  },
+  {
+   "id": "close-runs-missed-october",
+   "class": "schedule",
+   "caught_by": "guard",
+   "start": "2026-10-05",
+   "end": "2026-10-06",
+   "what": "Three of four evening price runs did not fire.",
+   "source": "METHODOLOGY.md#missing-session-2026-10-05",
+   "days": 2,
+   "rows_moved": 0
+  },
+  {
+   "id": "session-under-wrong-date",
+   "class": "schedule",
+   "caught_by": "unrecorded",
+   "start": "2026-07-22",
+   "end": "2026-07-23",
+   "what": "The session of 22 July ran at dawn and took the name of the 23rd; one of the two days has no session.",
+   "source": "commit:9ab5224d1",
+   "days": 2,
+   "rows_moved": 0
+  },
+  {
+   "id": "missing-session-07-31",
+   "class": "schedule",
+   "caught_by": "alarm_unread",
+   "start": "2026-07-31",
+   "end": "2026-07-31",
+   "what": "No session, and the public log never said so.",
+   "source": "commit:49e5e00a5",
+   "days": 1,
+   "rows_moved": 0
+  },
+  {
+   "id": "missing-session-11-24",
+   "class": "schedule",
+   "caught_by": "alarm_unread",
+   "start": "2026-11-24",
+   "end": "2026-11-24",
+   "what": "No session; the alert is still open and unanswered.",
+   "source": "issue:145",
+   "days": 1,
+   "rows_moved": 0
+  },
+  {
+   "id": "missing-session-11-27",
+   "class": "schedule",
+   "caught_by": "alarm_unread",
+   "start": "2026-11-27",
+   "end": "2026-11-27",
+   "what": "No session; the alert is still open and unanswered.",
+   "source": "issue:148",
+   "days": 1,
+   "rows_moved": 0
+  },
+  {
+   "id": "close-run-missed-december",
+   "class": "schedule",
+   "caught_by": "alarm_unread",
+   "start": "2026-12-07",
+   "end": "2026-12-07",
+   "what": "One evening price run did not land.",
+   "source": "issue:155",
+   "days": 1,
+   "rows_moved": 0
+  },
+  {
+   "id": "crypto-fee-in-personas",
+   "class": "instruction",
+   "caught_by": "review",
+   "start": "2026-06-13",
+   "end": "",
+   "what": "Four agents are told a crypto fee of 0.26% while the broker charges 0.40%.",
+   "source": "file:.claude/agents/satoshi.md",
+   "days": 187,
+   "rows_moved": 0
+  },
+  {
+   "id": "benchmark-in-personas",
+   "class": "instruction",
+   "caught_by": "review",
+   "start": "2026-04-25",
+   "end": "",
+   "what": "Three agents are told to beat a benchmark that is not the one they are scored against.",
+   "source": "file:.claude/agents/sharp-shooter-eur.md",
+   "days": 236,
+   "rows_moved": 0
+  },
+  {
+   "id": "benchmark-not-converted",
+   "class": "calculation",
+   "caught_by": "post_mortem",
+   "start": "2026-04-17",
+   "end": "",
+   "what": "Four euro books are compared with a fund priced in dollars, never converted.",
+   "source": "METHODOLOGY.md#coinflip-currency-2026-10-05",
+   "days": 244,
+   "rows_moved": 0
+  },
+  {
+   "id": "concerns-unread",
+   "class": "process",
+   "caught_by": "alarm_unread",
+   "start": "2026-10-09",
+   "end": "",
+   "what": "The sessions wrote down their own problems every evening and nobody answered.",
+   "source": "issue:163",
+   "days": 69,
+   "rows_moved": 0
+  },
+  {
+   "id": "survivorship-bias",
+   "class": "calculation",
+   "caught_by": "unrecorded",
+   "start": "2026-04-17",
+   "end": "2026-07-03",
+   "what": "Backtests picked today's index members, which inflated a run from 2024 by about 194%.",
+   "source": "METHODOLOGY.md#2026-07-03 \u2014 Survivorship-bias guard",
+   "days": 78,
+   "rows_moved": 0
+  },
+  {
+   "id": "fills-without-fees",
+   "class": "design",
+   "caught_by": "unrecorded",
+   "start": "2026-04-17",
+   "end": "2026-06-13",
+   "what": "Orders cost nothing for the first two months.",
+   "source": "METHODOLOGY.md#2026-06-13 \u2014 Fee model introduced",
+   "days": 58,
+   "rows_moved": 0
+  }
+ ]
+}

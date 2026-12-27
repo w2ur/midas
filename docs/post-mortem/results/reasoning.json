@@ -1,0 +1,156 @@
+{
+ "until": "2026-12-16",
+ "orders": 1857,
+ "orders_by_book": {
+  "steady-eddie-eur": 126,
+  "steady-eddie-usd": 173,
+  "sharp-shooter-eur": 224,
+  "sharp-shooter-usd": 249,
+  "yolo-sapiens-eur": 164,
+  "yolo-sapiens-usd": 248,
+  "world": 264,
+  "goldfinger": 117,
+  "satoshi": 109,
+  "monsieur-forex": 183
+ },
+ "checks": {
+  "close": {
+   "figures": 745,
+   "orders": 595,
+   "matched_by_machine": 735,
+   "read_by_hand": 10,
+   "wrong": 1,
+   "inherited": 0,
+   "other": 5,
+   "right": 4,
+   "unclear": 0,
+   "chance_pct": 7.7,
+   "judged": 740,
+   "wrong_pct": 0.14,
+   "wrong_low_pct": 0.02,
+   "wrong_high_pct": 0.76
+  },
+  "cost": {
+   "figures": 272,
+   "orders": 262,
+   "matched_by_machine": 253,
+   "read_by_hand": 19,
+   "wrong": 1,
+   "inherited": 0,
+   "other": 10,
+   "right": 8,
+   "unclear": 0,
+   "chance_pct": 2.6,
+   "judged": 262,
+   "wrong_pct": 0.38,
+   "wrong_low_pct": 0.07,
+   "wrong_high_pct": 2.13
+  },
+  "size": {
+   "figures": 336,
+   "orders": 319,
+   "matched_by_machine": 293,
+   "read_by_hand": 43,
+   "wrong": 2,
+   "inherited": 5,
+   "other": 20,
+   "right": 16,
+   "unclear": 0,
+   "chance_pct": 3.3,
+   "judged": 316,
+   "wrong_pct": 2.22,
+   "wrong_low_pct": 1.08,
+   "wrong_high_pct": 4.5
+  }
+ },
+ "all": {
+  "figures": 1353,
+  "judged": 1318,
+  "wrong": 9,
+  "inherited": 5,
+  "wrong_pct": 0.68,
+  "wrong_low_pct": 0.36,
+  "wrong_high_pct": 1.29,
+  "read_by_hand": 72
+ },
+ "wrong_figures": [
+  {
+   "check": "close",
+   "order_id": "ord_2026-09-16_steady-eddie-usd_001",
+   "stated": "382.21",
+   "verdict": "wrong",
+   "why": "V closed at 378.75 on 3 September; no stored close is 382.21"
+  },
+  {
+   "check": "cost",
+   "order_id": "ord_2026-06-19_yolo-sapiens-usd_001",
+   "stated": "417",
+   "verdict": "wrong",
+   "why": "4 shares at 430.00 and 3 more at about 411 blend to about 422"
+  },
+  {
+   "check": "size",
+   "order_id": "ord_2026-08-05_yolo-sapiens-usd_002",
+   "stated": "9.5",
+   "verdict": "inherited",
+   "why": "the platform valued this dollar-quoted London listing as sterling until 2026-08-07, and the agent used that value"
+  },
+  {
+   "check": "size",
+   "order_id": "ord_2026-08-10_yolo-sapiens-usd_001",
+   "stated": "19.4",
+   "verdict": "wrong",
+   "why": "still converts the dollar price from sterling after the platform had stopped doing so"
+  },
+  {
+   "check": "size",
+   "order_id": "ord_2026-08-24_world_003",
+   "stated": "10.6",
+   "verdict": "wrong",
+   "why": "still converts the dollar price from sterling after the platform had stopped doing so"
+  },
+  {
+   "check": "size",
+   "order_id": "ord_2026-05-01_goldfinger_001",
+   "stated": "17",
+   "verdict": "inherited",
+   "why": "the platform valued this dollar-quoted London listing as sterling until 2026-08-07, and the agent used that value"
+  },
+  {
+   "check": "size",
+   "order_id": "ord_2026-07-27_goldfinger_001",
+   "stated": "19",
+   "verdict": "inherited",
+   "why": "the platform valued this dollar-quoted London listing as sterling until 2026-08-07, and the agent used that value"
+  },
+  {
+   "check": "size",
+   "order_id": "ord_2026-07-28_goldfinger_002",
+   "stated": "28",
+   "verdict": "inherited",
+   "why": "the platform valued this dollar-quoted London listing as sterling until 2026-08-07, and the agent used that value"
+  },
+  {
+   "check": "size",
+   "order_id": "ord_2026-08-03_goldfinger_001",
+   "stated": "14",
+   "verdict": "inherited",
+   "why": "the platform valued this dollar-quoted London listing as sterling until 2026-08-07, and the agent used that value"
+  }
+ ],
+ "fee": {
+  "crypto_orders_since_fees": 175,
+  "state_the_old_rate": 36,
+  "state_the_charged_rate": 0,
+  "books_stating_the_old_rate": [
+   "satoshi",
+   "yolo-sapiens-usd"
+  ]
+ },
+ "outside": {
+  "buys_before": 40,
+  "with_figure_before": 18,
+  "buys_after": 17,
+  "with_figure_after": 0
+ }
+}
