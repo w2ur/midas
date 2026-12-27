@@ -28,7 +28,7 @@ function prose(source: string): string {
 
 describe("the closing page", () => {
   it("types no figure: every number in its prose comes from a result file", () => {
-    const allowed = [/\b2026\b/g, /\(5%\)/g, /\(95%\)/g, /\b90%/g];
+    const allowed = [/\b2026\b/g, /\(5%\)/g, /\(95%\)/g, /\b90%/g, /\b95%/g];
     let text = prose(PAGE);
     expect(text).toContain("How far can luck go?");
     for (const a of allowed) text = text.replace(a, "");
@@ -43,6 +43,7 @@ describe("the closing page", () => {
     expect(PAGE).toContain("noindex={POST_MORTEM_DRAFT}");
     expect(excluded).toBe(POST_MORTEM_DRAFT);
     if (POST_MORTEM_DRAFT) expect(linking).toEqual([]);
+    else expect(linking.length).toBeGreaterThan(0);
   });
 
   it("says the orders were simulated and that nothing is advice", () => {

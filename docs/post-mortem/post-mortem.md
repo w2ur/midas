@@ -33,8 +33,8 @@ one-sided test at 95% would catch four times in five.
 
 - 6 books finished ahead of their benchmark, 5 ahead of the published coin flip, 3 ahead of both. No interval against the benchmark excludes zero.
 - Against the published coin flip, two weekly intervals taken alone exclude zero: sharp-shooter-eur, satoshi. Taken as two among ten, see below.
-- A finer test sets aside what each book's usual exposure to its market explains. The smallest visible leads fall to between 15 and 49 points. The best book is then steady-eddie-usd (+15 points, t = 2.5); among ten books chance alone does as well with probability 0.13. An independent check asked for this test.
-- The desk as a whole: −0.1 points, between −18 and +18.
+- A finer test sets aside what each book's usual exposure to its market explains. The smallest visible leads fall to between 15 and 49 points. The best book is then steady-eddie-usd (+15 points, t = 2.5); among ten books chance alone does as well with probability 0.07 (or stands out as much in either direction, 0.13). An independent check asked for this test.
+- The mean of the ten final leads is +2.7 points. Added up block by block, without compounding, the desk as a whole is at −0.1 points, between −18 and +18.
 - Taking ten books and looking at the most extreme has a price. Against the benchmark, chance alone produces a book this extreme with probability 0.69; against the coin flip, 0.14. The book is sharp-shooter-eur both times, and it is a loser.
 - Split at 2026-09-23 (new model) and at 2026-10-12 (web research): t of the change 1.0 and 1.0. No change is detectable, which is not evidence that there was none.
 - One coin flip per book was a poor control. Over 1,000 tosses, the published flip of sharp-shooter-eur did better than 94.5% of the others and that of satoshi better than only 3.0%.

@@ -2,13 +2,13 @@
 // The closing page: William's text, in English, with the figures behind it.
 // Every figure comes from src/lib/post-mortem.ts, which reads
 // docs/post-mortem/results/*.json; none is typed here (tests/post-mortem.test.ts
-// checks). While POST_MORTEM_DRAFT is true the page is linked from nowhere, out
-// of the sitemap and noindex.
+// checks). Set POST_MORTEM_DRAFT to true and the page must leave the sitemap and
+// every link, and asks not to be indexed.
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CoinFlipCurves from "@/components/CoinFlipCurves.astro";
 import { INITIAL_CAPITAL } from "@/lib/facts";
 import {
-  CLASS_LABEL, DETECTOR_LABEL, POST_MORTEM_DRAFT, bookName, day, find, incidents, judgement, mandates, months,
+  CLASS_LABEL, DETECTOR_LABEL, FEES_FROM, POST_MORTEM_DRAFT, bookName, day, find, incidents, judgement, mandates, months,
   plain, readers, reasoning, signed, skill, sourceLink, spread, spreadChart, timeline, words, Words,
 } from "@/lib/post-mortem";
 
@@ -74,19 +74,20 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
       <p>
         {Words(skill.ahead_of_benchmark)} agents out of {words(skill.books.length)} finished ahead of their market,
         {" "}{words(skill.ahead_of_coinflip)} ahead of their coin flip, {words(skill.ahead_of_both)} ahead of both. On average they ended
-        {" "}{plain(Math.abs(desk.lead_pp), 1)} percentage points {desk.lead_pp < 0 ? "behind" : "ahead of"} their market.
+        {" "}{plain(Math.abs(skill.mean_lead_pp), 1)} percentage points {skill.mean_lead_pp < 0 ? "behind" : "ahead of"} their market.
       </p>
       <p>
         That average is fragile. I cut the period into {plain(desk.blocks)} slices of about a week and looked at how far
         the agents ran ahead of their market, or fell behind it, in each one. The gap jumps around so much from one slice to the next that
-        another run of luck, with the same agents, could have moved the final average a long way. Allowing for those jumps, the true gap lies somewhere between
-        {" "}{signed(desk.low_pp, 0)} and {signed(desk.high_pp, 0)} points. In other words, we do not know.
+        another run of luck, with the same agents, could have moved the final average a long way. Added up slice by slice, the gap is {signed(desk.lead_pp)} points, and allowing for those jumps the true one lies, with 95% confidence,
+        somewhere between {signed(desk.low_pp, 0)} and {signed(desk.high_pp, 0)}. In other words, we do not know.
       </p>
       <p>
         One correction in passing, which changes figures published on this site: from the start, {words(overstated.length)} portfolios in euros were compared
         with funds priced in dollars, without conversion, which flattered them by about {words(Math.round(flattery))} points.
         {" "}{bookName("world")}, for instance, was shown {signed(world.lead_published_pp)} points against its market; the real figure is {signed(world.lead_pp)}.
         The figures on this page are corrected, and <a href="/methodology/changelog#benchmark-currency-2026-12-24">the details are public</a>.
+        One more thing flattered the agents a little: until {day(FEES_FROM)}, their orders cost nothing.
       </p>
     </section>
 
@@ -109,7 +110,7 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
           <li><i class="k-line"></i>The agent</li>
         </ul>
         <CoinFlipCurves />
-        <p class="pm-note">Each chart has its own vertical scale. The two spikes of {bookName("monsieur-forex")} in July are doubtful valuations, left as published.</p>
+        <p class="pm-note">Each chart has its own vertical scale. The two spikes of {bookName("monsieur-forex")} in July look like valuation errors and are left as published.</p>
         <details>
           <summary>The same figures as a table</summary>
           <div class="pm-scroll" tabindex="0" role="region" aria-label="Agents against coin flips">
@@ -133,15 +134,15 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
       <p>
         In August I wrote in my newsletter that I might revise my judgement (“easy money is not that easy”) if
         an agent still had a double-digit lead a few months later. There are two: {bookName("satoshi")}, as it happens, and
-        {" "}{bookName(best.book)}, which ends at {pct(star.return_pct)}. That serves me right.
+        {" "}{bookName(best.book)}, which ends {plain(star.lead_pp, 1)} points ahead of its market. That serves me right.
       </p>
       <p>
-        {bookName(best.book)} deserves a closer look, then. Once the part of its lead that its market explains is set aside, {plain(star.market_adjusted.lead_pp)} points
-        remain, and a lead that clear would come up by luck about {plain(best.single_book_p * 100)} times in a hundred for an agent taken alone. But I did not
+        {bookName(best.book)} deserves a closer look, then. Added up week by week, with the moves of its market set aside, its lead is {plain(star.market_adjusted.lead_pp)} points,
+        and for an agent taken alone luck would do that well about {plain(best.single_book_as_good_p * 100)} {Math.round(best.single_book_as_good_p * 100) === 1 ? "time" : "times"} in a hundred. But I did not
         take it alone, I picked it because it was the best of {words(skill.books.length)}, and the best of {words(skill.books.length)} always looks good. So I had the
         computer play {plain(best.flips)} desks of {words(skill.books.length)} agents with no talent whatsoever, by tossing a coin for the sign of each weekly gap.
-        In about {plain(best.familywise_p * 100)} desks out of a hundred, the most striking of the {words(skill.books.length)} did at least as well as {bookName(best.book)}.
-        That is too often to call it talent, so I am not revising anything.
+        In about {plain(best.familywise_as_good_p * 100)} desks out of a hundred, the best of the {words(skill.books.length)} did at least as well as {bookName(best.book)}.
+        That is intriguing, but still too often to call it talent, so I am not revising anything.
       </p>
     </section>
 
@@ -152,7 +153,7 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
         Over {plain(skill.weeks)} weeks, for a real talent to be noticed four times out of five, {bookName(calm.book)}, the calmest, would have needed to be {plain(calm.vs_benchmark.visible_pp)} points ahead, and
         {" "}{bookName(wild.book)}, the most restless, {plain(wild.vs_benchmark.visible_pp)}. (I leave out the currency agent, which hardly moved.) Setting aside the jumps that come from
         the market itself lowers the bar to between {plain(skill.market_adjusted.smallest_visible_pp)} and {plain(skill.market_adjusted.largest_visible_pp)} points, which is still a great deal.
-        As for an agent that truly gained five points a year on its market, it would need between {plain(mandates.years_to_see_5pp_min)} and {plain(mandates.years_to_see_5pp_max)} years to prove it.
+        As for an agent that truly gained five points a year on its market, on the plain comparison it would need between {plain(mandates.years_to_see_5pp_min)} and {plain(mandates.years_to_see_5pp_max)} years to prove it.
       </p>
       <p>
         The published rules of the experiment warned from June that it would take years. It went on anyway, because I am a little stubborn, and
@@ -164,7 +165,7 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
     <section>
       <h2>What the agents wrote</h2>
       <p>
-        That leaves what the agents wrote, which to my mind is the most interesting part. Their {plain(judgement.decisions)} decisions were read again by
+        That leaves what the agents wrote, which to my mind is the most interesting part. Their {plain(judgement.decisions)} decisions, the Manager’s included (an eleventh agent, with a portfolio of its own), were read again by
         other AIs, and no human has checked that reading, which calls for a little caution. They copy well: of {plain(reasoning.all.judged)} figures compared
         with the records, {words(reasoning.all.wrong)} are wrong, {words(reasoning.all.inherited)} of which had been given to them wrong. But {plain(judgement.conflicts.upheld)} decisions
         contradict themselves or the facts, {plain(misled)} of them because the platform had misinformed the agent.
@@ -186,8 +187,8 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
       </p>
       <p>
         All this comes from very real faults. I count {plain(incidents.incidents)} in the machinery around the agents: {plain(incidents.within_two_weeks)} were repaired within two weeks,
-        the others lasted from six weeks to the whole period, and some are still there. From {day(exits.start)}, for example, whenever the Manager, an eleventh agent with a portfolio
-        of its own, asked to sell a whole position, the order got lost.
+        the others lasted from six weeks to the whole period, and some are still there. From {day(exits.start)}, for example, whenever the Manager
+        closed a position by setting its size to zero, as its instructions allowed, the order got lost.
       </p>
 
       <figure class="pm-fig" aria-labelledby="faults-title">

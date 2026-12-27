@@ -165,7 +165,10 @@ def _book(root: Path, book: str, until: str) -> tuple[dict, list[float], list[fl
 
 
 def _familywise(matrix: np.ndarray, flips: int, seed: int) -> dict:
-    """Largest absolute book t against flips of whole blocks (books x blocks matrix)."""
+    """Largest absolute book t against flips of whole blocks (books x blocks matrix).
+
+    ``familywise_p`` and ``single_book_p`` count extremes of either sign. The
+    ``_as_good_`` pair counts only leads, the question a reader asks of a winner."""
     n = matrix.shape[1]
 
     def tmax(m: np.ndarray) -> np.ndarray:
@@ -174,7 +177,8 @@ def _familywise(matrix: np.ndarray, flips: int, seed: int) -> dict:
     observed = tmax(matrix)
     rng = np.random.default_rng(seed)
     signs = rng.choice((-1.0, 1.0), size=(flips, n))
-    null = np.array([np.abs(tmax(matrix * s)) for s in signs])
+    signed = np.array([tmax(matrix * s) for s in signs])
+    null = np.abs(signed)
     top = int(np.abs(observed).argmax())
     bar = abs(observed[top]) - 1e-12
     return {
@@ -182,6 +186,8 @@ def _familywise(matrix: np.ndarray, flips: int, seed: int) -> dict:
         "book": rec.BOOKS[top],
         "familywise_p": round(float((null.max(axis=1) >= bar).mean()), 3),
         "single_book_p": round(float((null[:, top] >= bar).mean()), 3),
+        "familywise_as_good_p": round(float((signed.max(axis=1) >= bar).mean()), 3),
+        "single_book_as_good_p": round(float((signed[:, top] >= bar).mean()), 3),
         "flips": flips,
     }
 
@@ -227,6 +233,7 @@ def compute(root: Path, until: str, flips: int = FLIPS) -> dict:
         "largest_visible_pp": max(r["vs_benchmark"]["visible_pp"] for r in rows),
         "coinflip_minus_benchmark_pp": {
             "min": round(min(coin_spread), 2), "max": round(max(coin_spread), 2), "sd": round(st.stdev(coin_spread), 2)},
+        "mean_lead_pp": round(st.mean(leads), 2),
         "desk": {
             "vs_benchmark": _interval(desk),
             "splits": {cut: _split(desk, ends[0][:n], cut) for cut in rec.SPLITS},

@@ -7,7 +7,10 @@ import { REPO_ROOT } from "./paths";
 import { TRADING_AGENTS } from "./roster";
 
 /** While true the page is kept out of the sitemap and out of search engines, and says so. */
-export const POST_MORTEM_DRAFT = true;
+export const POST_MORTEM_DRAFT = false;
+
+/** Orders carry a fee from this day on (METHODOLOGY changelog, "Fee model introduced"). */
+export const FEES_FROM = "2026-06-13";
 
 const FOLDER = path.join(REPO_ROOT, "docs", "post-mortem", "results");
 
@@ -35,8 +38,8 @@ export const skill = read<{
   first: string; last: string; weeks: number; dollar_vs_euro_pct: number; books: SkillBook[];
   ahead_of_benchmark: number; ahead_of_benchmark_published: number; ahead_of_coinflip: number; ahead_of_both: number;
   books_whose_interval_excludes_zero: string[]; smallest_visible_pp: number; largest_visible_pp: number;
-  desk: { vs_benchmark: Interval };
-  market_adjusted: { smallest_visible_pp: number; largest_visible_pp: number; best_book: { book: string; familywise_p: number; single_book_p: number; flips: number } }; best_book_vs_coinflip: { familywise_p: number; book: string };
+  mean_lead_pp: number; desk: { vs_benchmark: Interval };
+  market_adjusted: { smallest_visible_pp: number; largest_visible_pp: number; best_book: { book: string; familywise_p: number; single_book_as_good_p: number; familywise_as_good_p: number; flips: number } }; best_book_vs_coinflip: { familywise_p: number; book: string };
 }>("skill");
 export const spread = read<{ tosses: number; books: SpreadBook[]; books_above_p95: string[]; books_below_p5: string[]; books_above_median: number }>("coinflip_spread");
 export const euro = read<{

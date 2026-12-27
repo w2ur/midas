@@ -10,9 +10,7 @@ export default defineConfig({
   compressHTML: true,
   build: { format: "directory" },
   trailingSlash: "ignore",
-  // /post-mortem is a draft nothing links to: POST_MORTEM_DRAFT in
-  // src/lib/post-mortem.ts says so, and tests/post-mortem.test.ts keeps the two together.
-  integrations: [sitemap({ filter: (page) => !page.includes("/post-mortem") })],
+  integrations: [sitemap()],
   // /about was folded into /methodology (2026-06-14). Keep old/external links alive.
   redirects: {
     "/about": "/methodology",
