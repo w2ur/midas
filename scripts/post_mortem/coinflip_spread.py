@@ -64,12 +64,15 @@ def day_table(closes: _Closes, inputs, dates: list[str]) -> list[tuple[list[str]
     return out
 
 
-def toss(seed_name: str, dates: list[str], table, price, initial: float) -> float:
-    """The final value of one path. ``price(ticker, date)`` prices a holding the day after it was drawn."""
+def toss(seed_name: str, dates: list[str], table, price, initial: float, path: list[float] | None = None) -> float:
+    """The final value of one path; ``path``, when given, collects each day's value.
+    ``price(ticker, date)`` prices a holding the day after it was drawn."""
     cash, held = initial, {}
     total = initial
     for d, (names, quoted, breadth) in zip(dates, table):
         total = cash + sum(n * (quoted.get(t) or price(t, d)) for t, n in held.items())
+        if path is not None:
+            path.append(total)
         k = min(max(breadth, 0), len(names))
         held, spent = {}, 0.0
         for t in random.Random(make_seed(seed_name, d)).sample(names, k):
@@ -81,8 +84,8 @@ def toss(seed_name: str, dates: list[str], table, price, initial: float) -> floa
     return total
 
 
-@_fx.store_cache()
-def book_spread(root: Path, book: str, until: str, tosses: int, resolver) -> dict:
+def prepare(root: Path, book: str, until: str, resolver):
+    """What every toss of one book shares: the published rows, dates, inputs, closes, day table and pricer."""
     published = [r for r in rec.load_json(root / f"data/baselines/{book}/coinflip.json") if r["date"] <= until]
     if not published:
         raise rec.CannotRun(f"{book}: no coin flip up to {until}")
@@ -101,6 +104,12 @@ def book_spread(root: Path, book: str, until: str, tosses: int, resolver) -> dic
             raise rec.CannotRun(f"{book} {d}: {ticker} cannot be valued ({why})")
         return mark[1] * rate
 
+    return published, dates, inputs, closes, table, price
+
+
+@_fx.store_cache()
+def book_spread(root: Path, book: str, until: str, tosses: int, resolver) -> dict:
+    published, dates, inputs, closes, table, price = prepare(root, book, until, resolver)
     initial = float(published[0]["portfolio_value"])
     own = toss(book, dates, table, price, initial) / initial - 1
     try:

@@ -1,13 +1,14 @@
 ---
-// DRAFT closing page, for William to rewrite. Every figure comes from
-// src/lib/post-mortem.ts, which reads docs/post-mortem/results/*.json; none is
-// typed here (tests/post-mortem.test.ts checks). While POST_MORTEM_DRAFT is
-// true the page is linked from nowhere, out of the sitemap and noindex.
+// The closing page: William's text, in English, with the figures behind it.
+// Every figure comes from src/lib/post-mortem.ts, which reads
+// docs/post-mortem/results/*.json; none is typed here (tests/post-mortem.test.ts
+// checks). While POST_MORTEM_DRAFT is true the page is linked from nowhere, out
+// of the sitemap and noindex.
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import CoinFlipCurves from "@/components/CoinFlipCurves.astro";
 import { INITIAL_CAPITAL } from "@/lib/facts";
-import { TRADING_AGENTS } from "@/lib/roster";
 import {
-  CLASS_LABEL, DETECTOR_LABEL, POST_MORTEM_DRAFT, bookName, cost, day, find, incidents, judgement, mandates, months,
+  CLASS_LABEL, DETECTOR_LABEL, POST_MORTEM_DRAFT, bookName, day, find, incidents, judgement, mandates, months,
   plain, readers, reasoning, signed, skill, sourceLink, spread, spreadChart, timeline, words, Words,
 } from "@/lib/post-mortem";
 
@@ -19,80 +20,82 @@ const axis = months(skill.first, skill.last);
 const desk = skill.desk.vs_benchmark;
 const world = find(skill.books, "world");
 const overstated = skill.books.filter((b) => b.benchmark_quoted_in);
-const gaps = overstated.map((b) => b.lead_published_pp - b.lead_pp);
-const own = judgement.conflicts.by_fault.agent;
+const flattery = overstated.reduce((sum, b) => sum + b.lead_published_pp - b.lead_pp, 0) / overstated.length;
 const misled = judgement.conflicts.by_fault.platform;
 const atOnce = judgement.stops_sold_at_once.length;
-const phantom = judgement.conflicts.cases.filter((c) => c.why.includes("already sold")).length;
-if (incidents.within_two_weeks + incidents.six_weeks_or_more !== incidents.incidents) throw new Error("post-mortem: some faults lasted between two and six weeks");
+const best = skill.market_adjusted.best_book;
+const star = find(skill.books, best.book);
+// The currency book hardly moved, so it is left out of what a comparison could see.
+const lively = skill.books.filter((b) => b.book !== "monsieur-forex").sort((a, b) => a.vs_benchmark.visible_pp - b.vs_benchmark.visible_pp);
+const calm = lively[0], wild = lively.at(-1)!;
+if (Math.round(calm.vs_benchmark.visible_pp) !== Math.round(skill.smallest_visible_pp) || Math.round(wild.vs_benchmark.visible_pp) !== Math.round(skill.largest_visible_pp)) throw new Error("post-mortem: the smallest and largest visible leads are not these two books'");
 const exits = faults.find((f) => f.id === "manager-exits-dropped")!;
-if (exits.end) throw new Error("post-mortem: the paragraph on lost decisions says the fault was still there");
-const agreement = Object.values(judgement.agreement_on_random_sample).map((a) => a.pct);
+if (exits.end) throw new Error("post-mortem: the sentence on the Manager's lost sales says the fault was still there");
 const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
 ---
 <BaseLayout
-  title="What eight months of AI traders showed"
-  description="The closing account of Midas, a simulated trading desk run by AI agents: what was tried, what came out, what went wrong and what stays unknown."
+  title="Ten agents, ten portfolios and no verdict"
+  description="The closing account of Midas, a simulated trading desk run by AI agents: what came out, how much of it was chance, and what watching the agents taught."
   current="post-mortem"
   noindex={POST_MORTEM_DRAFT}
 >
   <article class="page pm">
     {POST_MORTEM_DRAFT && (
       <p class="pm-draft">
-        <strong>Draft.</strong> William has yet to rewrite this page. Nothing on the site links to it
+        <strong>Draft.</strong> William has yet to approve this page. Nothing on the site links to it
         and search engines are asked to skip it.
       </p>
     )}
 
     <header class="pm-hero">
-      <h1>Ten AI traders, eight months, and no verdict</h1>
+      <h1>Ten agents, ten portfolios and no verdict</h1>
       <p class="pm-lede">
-        From {day(skill.first)} to {day(skill.last)} 2026, ten AI agents each ran an imaginary
-        portfolio that started with {plain(INITIAL_CAPITAL)} euros, or the same sum in dollars. Weekday after weekday they read the markets,
-        wrote down their reasons and placed orders. The prices were real. The orders were simulated:
-        none reached a market, and no money was ever at risk.
+        Can an AI do better than the stock market, or failing that, better than chance? I have no idea. Midas was
+        built to ask the question, and what I can mostly explain today is why it could not answer: it would have taken
+        enormous talent, or decades, for the difference to show.
       </p>
-      <p class="pm-lede">
-        The question was whether they could do better than the market, or better than chance. The honest
-        answer is that this experiment could not tell, and that part of the reason was
-        visible from the start.
+      <p>
+        From {day(skill.first)} to {day(skill.last)} 2026, ten AI agents (programs that use AI and work on their own) each ran an
+        imaginary portfolio of {plain(INITIAL_CAPITAL)} euros, or the same sum in dollars. Each had its character, from the cautious
+        to the lover of big risks, and its ground, gold for one, cryptocurrencies for another. On trading days they read
+        the markets, wrote down their reasons and placed orders, which a separate program checked before executing or refusing
+        them. The prices were real and the orders simulated: nobody lost a cent, or made one either.
+      </p>
+      <p>
+        To judge this little world, each portfolio had two opponents. The first is its market, usually an index, that is a
+        basket that sums up a whole stock exchange and that anyone can buy and then forget. The second is a coin flip: a
+        portfolio that throws everything out each day and draws again at random from the same list of names. An agent that beats
+        its market without beating the coin has shown nothing at all.
       </p>
     </header>
 
     <section>
-      <h2>What was tried</h2>
+      <h2>So?</h2>
       <p>
-        Each agent had a character and a mandate. Two were cautious, two chased momentum, two took
-        large risks. One held only gold and other raw materials, one only cryptocurrencies, one traded currencies
-        and one went anywhere. They could not touch their portfolio. They wrote orders, and a separate
-        program checked each one against fixed limits, then executed or refused it. An eleventh agent,
-        the Manager, read what the others had written and ran a small portfolio of its own.
+        {Words(skill.ahead_of_benchmark)} agents out of {words(skill.books.length)} finished ahead of their market,
+        {" "}{words(skill.ahead_of_coinflip)} ahead of their coin flip, {words(skill.ahead_of_both)} ahead of both. On average they ended
+        {" "}{plain(Math.abs(desk.lead_pp), 1)} percentage points {desk.lead_pp < 0 ? "behind" : "ahead of"} their market.
       </p>
       <p>
-        In {plain(mandates.sessions)} sessions the ten traders wrote {plain(mandates.orders)} orders.
-        {plain(mandates.fills)} were executed. {plain(mandates.own_cancels_pct)}% were withdrawn by the agent that
-        had written them.
+        That average is fragile. I cut the period into {plain(desk.blocks)} slices of about a week and looked at how far
+        the agents ran ahead of their market, or fell behind it, in each one. The gap jumps around so much from one slice to the next that
+        another run of luck, with the same agents, could have moved the final average a long way. Allowing for those jumps, the true gap lies somewhere between
+        {" "}{signed(desk.low_pp, 0)} and {signed(desk.high_pp, 0)} points. In other words, we do not know.
       </p>
       <p>
-        Every portfolio was measured against two others. The first simply holds a market index
-        chosen for the agent. The second is a coin flip: a portfolio that throws everything out
-        each day and draws new names at random from the same list. An agent that beats
-        the market but not the coin has not shown any skill.
+        One correction in passing, which changes figures published on this site: from the start, {words(overstated.length)} portfolios in euros were compared
+        with funds priced in dollars, without conversion, which flattered them by about {words(Math.round(flattery))} points.
+        {" "}{bookName("world")}, for instance, was shown {signed(world.lead_published_pp)} points against its market; the real figure is {signed(world.lead_pp)}.
+        The figures on this page are corrected, and <a href="/methodology/changelog#benchmark-currency-2026-12-24">the details are public</a>.
       </p>
     </section>
 
     <section>
-      <h2>What happened</h2>
+      <h2>How far can luck go?</h2>
       <p>
-        {Words(skill.ahead_of_benchmark)} of the {words(skill.books.length)} portfolios finished ahead of their
-        market, {words(skill.ahead_of_coinflip)} ahead of their coin flip, {words(skill.ahead_of_both)} ahead of both.
-        On average the ten ended {plain(Math.abs(desk.lead_pp), 1)} points {desk.lead_pp < 0 ? "behind" : "ahead of"} their markets,
-        which is to say level. The uncertainty around that average runs from {signed(desk.low_pp, 0)} to {signed(desk.high_pp, 0)} points,
-        so “level” is itself a polite word for “we do not know”.
-      </p>
-      <p>
-        To see how wide luck alone can spread, each coin was flipped {plain(spread.tosses)} times after
-        the fact, over the same months and the same lists of names.
+        One coin flip says little, since it may itself have been lucky. So each one was replayed {plain(spread.tosses)} times, over the same
+        months and with the same list of names. The shaded area below holds nine replays out of ten: that is the ground chance covers on its own.
+        An agent whose line stays inside it has done nothing that chance does not do.
       </p>
 
       <figure class="pm-fig" aria-labelledby="spread-title">
@@ -101,31 +104,12 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
           <span>Return from {day(skill.first)} to {day(skill.last)}, in each portfolio’s own currency</span>
         </figcaption>
         <ul class="pm-key" aria-hidden="true">
-          <li><i class="k-band"></i>Where 90% of the coin flips ended</li>
+          <li><i class="k-band"></i>90% of the coin flips, each day</li>
           <li><i class="k-mid"></i>The middle coin flip</li>
-          <li><i class="k-dot"></i>The agent</li>
+          <li><i class="k-line"></i>The agent</li>
         </ul>
-        <div class="pm-spread">
-          {chart.rows.map((r) => (
-            <div class="pm-row" title={`${r.name}: ${pct(r.return_pct)}. Coin flips: ${pct(r.p5_pct)} to ${pct(r.p95_pct)}, middle ${pct(r.median_pct)}.`}>
-              <span class="pm-name">{r.name}</span>
-              <span class="pm-plot">
-                <i class="pm-zero" style={`left:${chart.zero.toFixed(2)}%`}></i>
-                <i class="pm-band" style={`left:${r.left.toFixed(2)}%;width:${r.width.toFixed(2)}%`}></i>
-                <i class="pm-mid" style={`left:${r.mid.toFixed(2)}%`}></i>
-                <i class="pm-dot" style={`left:${r.dot.toFixed(2)}%`}></i>
-              </span>
-              <span class="pm-val">{pct(r.return_pct)}</span>
-            </div>
-          ))}
-          <div class="pm-row pm-axis" aria-hidden="true">
-            <span class="pm-name"></span>
-            <span class="pm-plot">
-              {chart.ticks.map((t) => <span style={`left:${t.at.toFixed(2)}%`}>{t.value === 0 ? "0" : signed(t.value, 0)}%</span>)}
-            </span>
-            <span class="pm-val"></span>
-          </div>
-        </div>
+        <CoinFlipCurves />
+        <p class="pm-note">Each chart has its own vertical scale. The two spikes of {bookName("monsieur-forex")} in July are doubtful valuations, left as published.</p>
         <details>
           <summary>The same figures as a table</summary>
           <div class="pm-scroll" tabindex="0" role="region" aria-label="Agents against coin flips">
@@ -142,55 +126,68 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
       </figure>
 
       <p>
-        The {words(outside.length)} exceptions prove little. The coin keeps almost everything invested and the agents did not.
-        {bookName("satoshi")} beat every one of its flips while cryptocurrencies were falling, and much of that lead came
-        from being partly in cash at the time. Whether that was judgement or luck, one fall cannot tell. {bookName("monsieur-forex")} fell short of nearly all of its own with {plain(100 - find(skill.books, "monsieur-forex").mean_exposure_pct)}%
-        of its money in cash on average. {bookName("sharp-shooter-eur")} sits
-        at the very edge of its range, and with ten portfolios about one should land outside by luck.
+        {Words(chart.rows.length - outside.length)} agents out of {words(chart.rows.length)} end inside, and nothing sets them apart from a draw. {Words(spread.books_below_p5.length)} do worse.
+        The last one, {bookName("satoshi")}, beats every one of its draws, but cryptocurrencies were falling and it had kept part of its money
+        out of the rain. Flair or luck, a single fall cannot settle it.
       </p>
       <p>
-        Could a real talent have been seen? Hardly. Over {plain(skill.weeks)} weeks, and leaving aside the very quiet currency book,
-        an agent would have needed a lead of {plain(skill.smallest_visible_pp)} to {plain(skill.largest_visible_pp)} points for a plain comparison to notice it, and still
-        {" "}{plain(skill.market_adjusted.smallest_visible_pp)} to {plain(skill.market_adjusted.largest_visible_pp)} with a finer one that first sets aside what the market explains.
-        The strongest candidate under the finer test is {bookName(skill.market_adjusted.best_book.book)}, but among ten agents luck alone produces one that good about {plain(skill.market_adjusted.best_book.familywise_p * 100)}% of the time.
-        A trader who truly gained five points a year on the market would need between {plain(mandates.years_to_see_5pp_min)} and {plain(mandates.years_to_see_5pp_max)} years
-        at these portfolios’ ups and downs before the figures showed it. The experiment ran for eight months.
-        Its published rules warned from June that weeks were not enough and that years would be needed. It went ahead anyway.
-      </p>
-    </section>
-
-    <section>
-      <h2>How the agents reasoned</h2>
-      <p>
-        All {plain(judgement.decisions)} decisions were read for this page, by AI readers with a written checklist.
-        Another AI then read {plain(judgement.read_twice)} of them again. On the part drawn at random it gave the same answer {plain(Math.min(...agreement))} to {plain(Math.max(...agreement))}% of the time,
-        depending on the question; on the orders that follow a loss, the hardest to judge, {plain(judgement.loss_answers_upheld.pct)}%. No human has checked them.
+        In August I wrote in my newsletter that I might revise my judgement (“easy money is not that easy”) if
+        an agent still had a double-digit lead a few months later. There are two: {bookName("satoshi")}, as it happens, and
+        {" "}{bookName(best.book)}, which ends at {pct(star.return_pct)}. That serves me right.
       </p>
       <p>
-        The agents copied figures well. Of {plain(reasoning.all.judged)} prices, costs and sizes compared
-        with the record, {words(reasoning.all.wrong)} were wrong, and {words(reasoning.all.inherited)} of those had been given to
-        them wrong. They mostly read charts: {plain(judgement.buy_ground.tape.pct)}% of the purchases rest on the movement of a
-        price, {plain(judgement.buy_ground.value.pct)}% on what the company is worth. They took losses without
-        much fuss. Out of {plain(judgement.losses.owns.of)} orders that follow one, {words(judgement.losses.excuse.n)} blame something else.
-      </p>
-      <p>
-        They also contradicted themselves or the facts in {plain(judgement.conflicts.upheld)} decisions. In {plain(misled)} of these the
-        platform had misinformed them: one agent spent a month placing and moving a safety order,
-        {words(phantom)} times in all, on a share it no longer owned, because the sale had been lost by the bookkeeping. The other {plain(own)} are
-        the agents’ own work. {Words(atOnce)} times, an agent described at length the price at which it would sell to protect
-        itself, forgot the one field that makes such an order wait, and so sold the shares on the spot. The last
-        of these orders says, in its own text, that this precise mistake had been checked for.
-      </p>
-      <p>
-        A well-argued order is pleasant to read. It says nothing about whether the order was a good idea.
+        {bookName(best.book)} deserves a closer look, then. Once the part of its lead that its market explains is set aside, {plain(star.market_adjusted.lead_pp)} points
+        remain, and a lead that clear would come up by luck about {plain(best.single_book_p * 100)} times in a hundred for an agent taken alone. But I did not
+        take it alone, I picked it because it was the best of {words(skill.books.length)}, and the best of {words(skill.books.length)} always looks good. So I had the
+        computer play {plain(best.flips)} desks of {words(skill.books.length)} agents with no talent whatsoever, by tossing a coin for the sign of each weekly gap.
+        In about {plain(best.familywise_p * 100)} desks out of a hundred, the most striking of the {words(skill.books.length)} did at least as well as {bookName(best.book)}.
+        That is too often to call it talent, so I am not revising anything.
       </p>
     </section>
 
     <section>
-      <h2>What was wrong</h2>
+      <h2>Could a real talent have been seen?</h2>
       <p>
-        We counted {plain(incidents.incidents)} faults in the platform itself. {plain(incidents.within_two_weeks)} were over within two weeks.
-        The other {plain(incidents.six_weeks_or_more)} lasted from six weeks to the whole eight months. {plain(incidents.present_early)} were already there by {day(incidents.present_by)}.
+        Hardly. An agent’s lead has to stand out from its own weekly jumps, and the more a portfolio jumps, the bigger the lead must be.
+        Over {plain(skill.weeks)} weeks, for a real talent to be noticed four times out of five, {bookName(calm.book)}, the calmest, would have needed to be {plain(calm.vs_benchmark.visible_pp)} points ahead, and
+        {" "}{bookName(wild.book)}, the most restless, {plain(wild.vs_benchmark.visible_pp)}. (I leave out the currency agent, which hardly moved.) Setting aside the jumps that come from
+        the market itself lowers the bar to between {plain(skill.market_adjusted.smallest_visible_pp)} and {plain(skill.market_adjusted.largest_visible_pp)} points, which is still a great deal.
+        As for an agent that truly gained five points a year on its market, it would need between {plain(mandates.years_to_see_5pp_min)} and {plain(mandates.years_to_see_5pp_max)} years to prove it.
+      </p>
+      <p>
+        The published rules of the experiment warned from June that it would take years. It went on anyway, because I am a little stubborn, and
+        because it had virtues other than the stock market, learning to manage agents for one. And since its rules changed along
+        the way (a new model, access to the web), I am not even sure it can be called a single experiment.
+      </p>
+    </section>
+
+    <section>
+      <h2>What the agents wrote</h2>
+      <p>
+        That leaves what the agents wrote, which to my mind is the most interesting part. Their {plain(judgement.decisions)} decisions were read again by
+        other AIs, and no human has checked that reading, which calls for a little caution. They copy well: of {plain(reasoning.all.judged)} figures compared
+        with the records, {words(reasoning.all.wrong)} are wrong, {words(reasoning.all.inherited)} of which had been given to them wrong. But {plain(judgement.conflicts.upheld)} decisions
+        contradict themselves or the facts, {plain(misled)} of them because the platform had misinformed the agent.
+      </p>
+      <p>
+        My favourite: {words(atOnce)} times, an agent explained at length the price at which it would sell to protect itself, forgot to fill in the price box,
+        the one that makes the order wait, and so sold its shares on the spot. In the last of these orders, the agent assures us that it has checked
+        it was not making that very mistake.
+      </p>
+    </section>
+
+    <section>
+      <h2>Watching the watchers</h2>
+      <p>
+        I came to watch agents trade, and I mostly learned to supervise them. First, the control needs controlling: every
+        order was checked, and it was the instrument used to judge the agents that was off, with this business of dollars.
+        Next, an alarm needs a reader. Some here rang true, and nobody answered. Last, a well-written text hides a mistake
+        very well: the order that sells everything by accident reads as pleasantly as the others.
+      </p>
+      <p>
+        All this comes from very real faults. I count {plain(incidents.incidents)} in the machinery around the agents: {plain(incidents.within_two_weeks)} were repaired within two weeks,
+        the others lasted from six weeks to the whole period, and some are still there. From {day(exits.start)}, for example, whenever the Manager, an eleventh agent with a portfolio
+        of its own, asked to sell a whole position, the order got lost.
       </p>
 
       <figure class="pm-fig" aria-labelledby="faults-title">
@@ -235,83 +232,28 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
           </div>
         </details>
       </figure>
-
-      <p>
-        <strong>The ruler was wrong.</strong> {Words(overstated.length)} portfolios kept in euros were compared with funds priced
-        in dollars, and nobody converted them. The dollar rose by {plain(skill.dollar_vs_euro_pct, 1)}% against the euro over the
-        period, so these agents looked {plain(Math.min(...gaps), 0) === plain(Math.max(...gaps), 0) ? `about ${words(Math.round(gaps[0]))}` : `${plain(Math.min(...gaps))} to ${plain(Math.max(...gaps))}`} points better than they were. {bookName("world")} was shown {signed(world.lead_published_pp)} points
-        against its market. Converted into euros it is {signed(world.lead_pp)}. A comment in the code had accepted
-        the difference in April as too small to matter. Nobody measured it before this page was written. The figures above are the converted ones.
-      </p>
-      <p>
-        <strong>Decisions got lost.</strong> When the Manager asked to close a whole position, the order
-        disappeared before it reached the market, and nothing in the order ledger showed it.
-        This began on {day(exits.start)}. It was found and published in September, then left in place on purpose,
-        so that the period being scored would follow one rule to the end. In December the Manager was
-        asking for the same sale session after session.
-      </p>
-      <p>
-        <strong>The alarms had no reader.</strong> For {plain(incidents.detector_known)} faults we know how they came to light.
-        An automatic check caught {words(incidents.by_detector.guard)}. For {words(incidents.by_detector.alarm_unread)} more, an alarm had gone off, or
-        the agents had written the problem down, and nobody answered. From {day(faults.find((f) => f.id === "concerns-unread")!.start)} the
-        sessions reported their own worries: {plain(incidents.session_concerns.filed)} reports, {plain(incidents.session_concerns.open_without_answer)} still open without an answer.
-      </p>
     </section>
 
     <section>
-      <h2>What it cost, and who read it</h2>
+      <h2>If I had to do it again</h2>
       <p>
-        GitHub ran the machinery for {plain(cost.actions.hours)} hours in {plain(cost.actions.runs)} runs. The bill was
-        {" "}{words(cost.actions.billed_usd)} dollars, because the project is public; at the list price it would have been
-        about {plain(cost.actions.at_public_rate_usd)} dollars. The agents ran on a subscription shared with other work, and nobody recorded their
-        share, so the main cost is unknown. So are William’s hours, which were never logged. One trace of them remains: over these eight months the
-        history holds {plain(cost.changes.by_kind.fix)} repairs for {plain(cost.changes.by_kind.feat)} additions.
+        I would start by working out the smallest gap the experiment can see, and if the answer comes in decades, I would change
+        the question. Then I would send through the machine a portfolio whose result is known in advance, just to check the ruler before
+        measuring with it.
       </p>
       <p>
-        In the last week the site had {plain(readers.visitors_that_week)} visitors, some of them perhaps machines, and the code had gathered
-        {" "}{words(readers.github_stars)} star on GitHub. What readers took from it is unknown. Nobody asked them.
+        {plain(readers.visitors_that_week)} of you came by in one week of December, perhaps a few machines among you. Nobody asked what you were looking for.
+        I am asking now, with a certain sense of timing: what did you take from it?
       </p>
-    </section>
-
-    <section>
-      <h2>What was learned</h2>
-      <p>
-        That a public ledger is worth having. The faults above could be dated because each order, price and reason had been
-        written down when it happened, and because the history kept the old version when somebody replaced it.
-      </p>
-      <p>
-        That these agents copied carefully and wrote fluently, and that both qualities make their mistakes
-        harder to spot. The order that sells everything by accident reads as well as the others.
-      </p>
-      <p>
-        And that the control needs controlling. One of the few errors that lasted from the first weeks to the last day
-        was in the very thing the agents were measured against.
-      </p>
-    </section>
-
-    <section>
-      <h2>What to do differently</h2>
-      <ul class="pm-list">
-        <li>Work out the smallest effect the experiment could see before starting it. If the answer is measured in decades, ask another question.</li>
-        <li>Test the ruler before the runner: send through the whole machine a portfolio whose result is known in advance, and check that it comes out right.</li>
-        <li>Give each alarm one named reader, or do not install it.</li>
-        <li>Never let a safety order depend on a sentence. If the price at which it must fire is missing, refuse it.</li>
-        <li>Change one thing at a time. The log holds {plain(incidents.changes)} deliberate changes on top of the faults, so no long stretch of this record is one single experiment.</li>
-        <li>Ask readers what they came for.</li>
-      </ul>
     </section>
 
     <footer class="pm-foot">
       <p>
-        The figures on this page come from the scripts in
-        {" "}<code>scripts/post_mortem</code> and from tables kept in <code>docs/post-mortem</code>, on the record up to {day(skill.last)} 2026.
-        The causes and dates of the faults and the reading of the decisions are judgements. The open reports, the stars and the last visits were read afterwards. The rules of the experiment are
-        in the <a href="/methodology">methodology</a>, with <a href="/methodology/changelog">everything that changed</a>.
+        The figures come from the scripts in <code>scripts/post_mortem</code> and the tables in <code>docs/post-mortem</code>, on the
+        record up to {day(skill.last)} 2026. The rules of the experiment are in the <a href="/methodology">methodology</a>, with
+        {" "}<a href="/methodology/changelog">everything that changed</a>.
       </p>
-      <p>
-        All orders were simulated. Nothing here is investment advice, and the results of the {words(TRADING_AGENTS.length)} agents
-        say nothing about what any of these assets will do.
-      </p>
+      <p>All orders were simulated. Nothing here is investment advice.</p>
     </footer>
   </article>
 </BaseLayout>
@@ -345,8 +287,9 @@ const pct = (x: number, digits = 1) => `${signed(x, digits)}%`;
   .pm-key { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-5); margin: 0 0 var(--sp-4); padding: 0; font-size: var(--fs-sm); color: var(--ink-muted); }
   .pm-key li { display: inline-flex; align-items: center; gap: var(--sp-2); }
   .k-band { width: 24px; height: 8px; border-radius: 4px; background: var(--ref); opacity: 0.4; }
-  .k-mid { width: 2px; height: 14px; background: var(--ref); }
-  .k-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+  .k-mid { width: 24px; height: 2px; background: var(--ref); }
+  .k-line { width: 24px; height: 2px; background: var(--ink); }
+  .pm .pm-note { font-family: var(--font-display); font-size: var(--fs-sm); color: var(--ink-muted); margin: var(--sp-4) 0 0; }
   .k-bar { width: 24px; height: 4px; border-radius: 2px; background: var(--ink-faint); }
   .k-open { background: var(--neg); }
 

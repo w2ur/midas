@@ -20,7 +20,7 @@ from scripts.post_mortem import record, report, write_results
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / write_results.FOLDER
 NEEDS_HISTORY = {"cost", "incidents"}
-QUICK = sorted(set(write_results.SCRIPTS) - {"coinflip_spread"})
+QUICK = sorted(set(write_results.SCRIPTS) - {"coinflip_spread", "coinflip_paths"})
 
 
 def _shallow() -> bool:

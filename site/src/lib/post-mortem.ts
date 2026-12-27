@@ -36,7 +36,7 @@ export const skill = read<{
   ahead_of_benchmark: number; ahead_of_benchmark_published: number; ahead_of_coinflip: number; ahead_of_both: number;
   books_whose_interval_excludes_zero: string[]; smallest_visible_pp: number; largest_visible_pp: number;
   desk: { vs_benchmark: Interval };
-  market_adjusted: { smallest_visible_pp: number; largest_visible_pp: number; best_book: { book: string; familywise_p: number } }; best_book_vs_coinflip: { familywise_p: number; book: string };
+  market_adjusted: { smallest_visible_pp: number; largest_visible_pp: number; best_book: { book: string; familywise_p: number; single_book_p: number; flips: number } }; best_book_vs_coinflip: { familywise_p: number; book: string };
 }>("skill");
 export const spread = read<{ tosses: number; books: SpreadBook[]; books_above_p95: string[]; books_below_p5: string[]; books_above_median: number }>("coinflip_spread");
 export const euro = read<{
@@ -198,4 +198,34 @@ export function sourceLink(source: string): string {
   if (kind === "issue") return `${REPO}/issues/${ref}`;
   if (kind === "file") return `${REPO}/blob/main/${ref}`;
   throw new Error(`post-mortem: unknown source ${source}`);
+}
+
+interface PathBook { book: string; dates: string[]; p5_pct: number[]; median_pct: number[]; p95_pct: number[]; agent: [string, number][] }
+export interface Curve {
+  book: string; dates: string[]; p5: number[]; median: number[]; p95: number[]; agent: number[];
+  low: number; high: number; ticks: number[]; months: { i: number; label: string }[]; place: "inside" | "above" | "below";
+}
+
+/** Each agent's daily return beside the daily range of its coin flips, best against its flips first. */
+export function curves(): Curve[] {
+  const { books } = read<{ books: PathBook[] }>("coinflip_paths");
+  const rank = (b: PathBook) => find(spread.books, b.book).beaten_share_pct;
+  return [...books].sort((a, b) => rank(b) - rank(a)).map((b) => {
+    // A day with no valuation of the agent (a weekend, a lost session) keeps the last one.
+    const own = new Map(b.agent);
+    let last = b.agent[0][1];
+    const agent = b.dates.map((d) => (last = own.get(d) ?? last));
+    const all = [...b.p5_pct, ...b.p95_pct, ...agent, 0];
+    const min = Math.min(...all), max = Math.max(...all);
+    const step = [1, 2, 5, 10, 20, 50].find((s) => (max - min) / s <= 5) ?? 100;
+    const low = Math.floor(min / step) * step, high = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = low; v <= high; v += step) ticks.push(v);
+    const labels = b.dates.flatMap((d, i) => (d.endsWith("-01") ? [{ i, label: new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }) }] : []));
+    const end = agent.at(-1)!;
+    return {
+      book: b.book, dates: b.dates, p5: b.p5_pct, median: b.median_pct, p95: b.p95_pct, agent, low, high, ticks, months: labels,
+      place: end > b.p95_pct.at(-1)! ? "above" : end < b.p5_pct.at(-1)! ? "below" : "inside",
+    };
+  });
 }

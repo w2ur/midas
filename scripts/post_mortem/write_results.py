@@ -22,6 +22,7 @@ if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
 from scripts.post_mortem import (  # noqa: E402
+    coinflip_paths,
     coinflip_spread,
     cost,
     euro_reference,
@@ -37,6 +38,8 @@ from scripts.post_mortem import record as rec  # noqa: E402
 SCRIPTS = {
     "skill": skill.compute,
     "coinflip_spread": lambda root, until: coinflip_spread.compute(root, until, coinflip_spread.TOSSES),
+    # After coinflip_spread, whose saved figures it must end on.
+    "coinflip_paths": coinflip_paths.compute,
     "euro_reference": euro_reference.compute,
     "mandates": mandates.compute,
     "incidents": incidents.compute,
@@ -48,7 +51,13 @@ SCRIPTS = {
 FOLDER = "docs/post-mortem/results"
 
 
-def render(result: dict) -> str:
+#: Daily series, saved on one line: indented, each would run to thousands of lines.
+COMPACT = {"coinflip_paths"}
+
+
+def render(result: dict, name: str = "") -> str:
+    if name in COMPACT:
+        return json.dumps(result, separators=(",", ":")) + "\n"
     return json.dumps(result, indent=1) + "\n"
 
 
@@ -61,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     done = {}
     for name in args.only:
         try:
-            done[name] = render(SCRIPTS[name](args.root, args.until))
+            done[name] = render(SCRIPTS[name](args.root, args.until), name)
         except (rec.CannotRun, KeyError, TypeError, ValueError, ArithmeticError) as exc:
             print(f"{name}: {exc}; nothing was written", file=sys.stderr)
             return 2

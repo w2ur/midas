@@ -79,7 +79,7 @@ None in this window. A book needed an information ratio of 3.0 to be seen.
 ## 4. What went wrong, and who caught it?
 
 `incidents.csv` holds one row per fault or change, read by hand, each with a quotation the script checks word for word. All
-54 changelog entries are covered: 46 faults and 23 changes.
+56 changelog entries are covered: 46 faults and 24 changes.
 
 - By cause: missed or late runs 13, data 10, arithmetic 8, code 5, instructions 4, design 4, process 2.
 - By discovery: an automatic guard 8, an alarm or a written warning that nobody had read 8, a deliberate review 10, chance 4, this post-mortem 1, not recorded 15.

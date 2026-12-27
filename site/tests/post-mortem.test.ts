@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { SRC, sourceFiles } from "./helpers/source-files";
 import {
-  POST_MORTEM_DRAFT, incidents, months, signed, skill, sourceLink, spread, spreadChart, timeline, words, Words,
+  POST_MORTEM_DRAFT, curves, incidents, months, signed, skill, sourceLink, spread, spreadChart, timeline, words, Words,
 } from "@/lib/post-mortem";
 import { DAY_ONE } from "@/lib/session";
 
@@ -30,7 +30,7 @@ describe("the closing page", () => {
   it("types no figure: every number in its prose comes from a result file", () => {
     const allowed = [/\b2026\b/g, /\(5%\)/g, /\(95%\)/g, /\b90%/g];
     let text = prose(PAGE);
-    expect(text).toContain("What was tried");
+    expect(text).toContain("How far can luck go?");
     for (const a of allowed) text = text.replace(a, "");
     expect(text.match(/\d+/g) ?? []).toEqual([]);
     // Control: the same reading does find a typed figure.
@@ -88,5 +88,20 @@ describe("its wording helpers", () => {
     expect(sourceLink("issue:145")).toMatch(/\/issues\/145$/);
     expect(() => sourceLink("rumour:x")).toThrow(/unknown source/);
     for (const i of incidents.table) expect(sourceLink(i.source)).toMatch(/^(\/|https:\/\/github\.com\/)/);
+  });
+});
+
+describe("the coin-flip curves", () => {
+  it("end on the figures quoted beside them, and stay inside their own scale", () => {
+    const drawn = curves();
+    expect(drawn.map((c) => c.book).sort()).toEqual(spread.books.map((b) => b.book).sort());
+    for (const c of drawn) {
+      const saved = spread.books.find((b) => b.book === c.book)!;
+      expect(c.agent.at(-1)).toBeCloseTo(saved.return_pct, 1);
+      expect(c.p95.at(-1)).toBeCloseTo(saved.p95_pct, 1);
+      for (const row of [c.p5, c.median, c.p95, c.agent]) expect(row).toHaveLength(c.dates.length);
+      expect(Math.min(...c.p5, ...c.agent)).toBeGreaterThanOrEqual(c.low);
+      expect(Math.max(...c.p95, ...c.agent)).toBeLessThanOrEqual(c.high);
+    }
   });
 });

@@ -1,0 +1,73 @@
+---
+// One small chart per agent: its return day by day over the range of its coin
+// flips. Each panel has its own vertical scale, because the ranges run from a
+// few points wide to more than forty; the note under the figure says so.
+import { bookName, curves, signed } from "@/lib/post-mortem";
+
+const W = 320, H = 150, LEFT = 38, RIGHT = 6, TOP = 8, BOTTOM = 18;
+const PLACE = { above: "above the range", below: "below the range", inside: "inside the range" };
+const panels = curves().map((c) => {
+  const x = (i: number) => LEFT + (i / (c.dates.length - 1)) * (W - LEFT - RIGHT);
+  const y = (v: number) => TOP + ((c.high - v) / (c.high - c.low)) * (H - TOP - BOTTOM);
+  const line = (vs: number[]) => vs.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  const back = c.p5.map((v, i) => `L${x(i).toFixed(1)} ${y(v).toFixed(1)}`).reverse().join("");
+  return { ...c, name: bookName(c.book), y, band: `${line(c.p95)}${back}Z`, mid: line(c.median), agent: line(c.agent), agent_raw: c.agent, end: c.agent.at(-1)!, xEnd: x(c.dates.length - 1), months: c.months.map((m) => ({ ...m, x: x(m.i) })) };
+});
+---
+<div class="cf-grid">
+  {panels.map((p) => (
+    <div class="cf-panel" data-series={JSON.stringify({ d: p.dates, a: p.agent_raw, l: p.p5, h: p.p95 })}>
+      <p class="cf-head"><b>{p.name}</b><span class="cf-value">{signed(p.end)}%</span></p>
+      <p class="cf-sub" data-rest={PLACE[p.place]}>{PLACE[p.place]}</p>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${p.name} ended at ${signed(p.end)}%, ${PLACE[p.place]} of its coin flips, ${signed(p.p5.at(-1)!)}% to ${signed(p.p95.at(-1)!)}%.`}>
+        {p.ticks.map((t) => (
+          <g>
+            <line class:list={["cf-grid-line", { zero: t === 0 }]} x1={LEFT} x2={W - RIGHT} y1={p.y(t)} y2={p.y(t)} />
+            <text x={LEFT - 6} y={p.y(t) + 3.5} text-anchor="end">{t === 0 ? "0" : signed(t, 0)}%</text>
+          </g>
+        ))}
+        {p.months.map((m) => <text x={m.x} y={H - 3} text-anchor="middle">{m.label}</text>)}
+        <path class="cf-band" d={p.band} />
+        <path class="cf-mid" d={p.mid} />
+        <path class="cf-agent" d={p.agent} />
+        <circle class="cf-end" cx={p.xEnd} cy={p.y(p.end)} r="4" />
+        <line class="cf-cross" y1={TOP} y2={H - BOTTOM} x1="0" x2="0" visibility="hidden" />
+      </svg>
+    </div>
+  ))}
+</div>
+<style>
+  .cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5) var(--sp-6); }
+  .cf-panel { min-width: 0; }
+  .cf-panel p { margin: 0; max-width: none; font-family: var(--font-display); font-size: var(--fs-sm); line-height: 1.4; }
+  .cf-head { display: flex; justify-content: space-between; gap: var(--sp-3); }
+  .cf-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .cf-panel .cf-sub { color: var(--ink-muted); margin-bottom: var(--sp-2); font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+  text { font-family: var(--font-mono); font-size: 10px; fill: var(--ink-muted); }
+  .cf-grid-line { stroke: var(--rule); stroke-width: 1; }
+  .cf-grid-line.zero { stroke: var(--ink-faint); }
+  .cf-band { fill: var(--ref); opacity: 0.28; }
+  .cf-mid { fill: none; stroke: var(--ref); stroke-width: 1.5; }
+  .cf-agent { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+  .cf-end { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
+  .cf-cross { stroke: var(--ink-muted); stroke-width: 1; }
+  @media (max-width: 40rem) { .cf-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<script>
+  const sign = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`;
+  for (const panel of document.querySelectorAll<HTMLElement>(".cf-panel")) {
+    const s = JSON.parse(panel.dataset.series!) as { d: string[]; a: number[]; l: number[]; h: number[] };
+    const svg = panel.querySelector("svg")!, cross = panel.querySelector<SVGLineElement>(".cf-cross")!;
+    const sub = panel.querySelector<HTMLElement>(".cf-sub")!;
+    svg.addEventListener("pointermove", (e) => {
+      const box = svg.getBoundingClientRect(), u = ((e.clientX - box.left) / box.width) * 320;
+      const i = Math.round(Math.min(1, Math.max(0, (u - 38) / 276)) * (s.d.length - 1));
+      const x = String(38 + (i / (s.d.length - 1)) * 276);
+      cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("visibility", "visible");
+      const day = new Date(`${s.d[i]}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+      sub.textContent = `${day}: agent ${sign(s.a[i])}, flips ${sign(s.l[i])} to ${sign(s.h[i])}`;
+    });
+    svg.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); sub.textContent = sub.dataset.rest!; });
+  }
+</script>

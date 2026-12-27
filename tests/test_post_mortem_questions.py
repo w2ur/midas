@@ -20,6 +20,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from scripts.post_mortem import (
+    coinflip_paths,
     coinflip_spread,
     cost,
     decisions,
@@ -493,3 +494,11 @@ def test_the_spread_refuses_a_simulation_that_leaves_the_engine_s_path(monkeypat
     monkeypatch.setattr(coinflip_spread, "book_spread", lambda root, b, *a: {**row, "book": b, "engine_gap_pp": 0.2})
     code, out, err = _run(coinflip_spread, desk, capsys, "--tosses", "2")
     assert (code, out) == (2, None) and "engine's own path" in err
+
+
+def test_the_curves_must_end_on_the_figures_saved_beside_them():
+    end = {"book": "b", "p5_pct": -1.0, "median_pct": 2.0, "p95_pct": 5.0, "return_pct": 3.0}
+    row = {"book": "b", "p5_pct": [0.0, -1.0], "median_pct": [0.0, 2.0], "p95_pct": [0.0, 5.0], "agent": [["d1", 0.0], ["d2", 3.0]]}
+    coinflip_paths.check([row], {"books": [end]})
+    with pytest.raises(record.CannotRun, match="do not end"):
+        coinflip_paths.check([row], {"books": [{**end, "p95_pct": 5.5}]})
