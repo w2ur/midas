@@ -88,11 +88,14 @@ def last_on_or_before(prices: dict[str, float], day: str) -> float:
 
 
 def ticker_currency(root: Path, ticker: str) -> str:
+    """The ISO currency the store holds a ticker's prices in."""
     entry = load_json(root / "data/tickers.json").get(ticker) or {}
     ccy = entry.get("currency")
     if not ccy:
         raise CannotRun(f"{ticker}: no currency in data/tickers.json")
-    return ccy
+    # "GBp" is a unit: the store already holds pounds. Left as is, it asks for a
+    # file "GBpUSD=X" that only a case-insensitive disk finds.
+    return ccy.upper()
 
 
 def benchmark_in_book_currency(root: Path, book: str, until: str) -> tuple[dict[str, float], str | None]:

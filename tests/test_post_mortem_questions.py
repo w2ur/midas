@@ -502,3 +502,10 @@ def test_the_curves_must_end_on_the_figures_saved_beside_them():
     coinflip_paths.check([row], {"books": [end]})
     with pytest.raises(record.CannotRun, match="do not end"):
         coinflip_paths.check([row], {"books": [{**end, "p95_pct": 5.5}]})
+
+
+def test_a_listing_in_pence_is_read_in_pounds(tmp_path):
+    # Regression: b32eed7cb went red on Linux only; "GBpUSD=X" names no file there.
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/tickers.json").write_text(json.dumps({"RR.L": {"currency": "GBp"}}), encoding="utf-8")
+    assert record.ticker_currency(tmp_path, "RR.L") == "GBP"
