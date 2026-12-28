@@ -160,17 +160,6 @@ PRICE_CHECK: dict[str, list[Proof]] = {
         (PRICES, "< abs(math.log(ratio)) / 2:", "< 99:",
          f"{CHECK}::test_a_real_fall_near_a_split_is_not_taken_for_it"),
     ],
-    "a price that does not agree is refused": [
-        (FROZEN, "if not abs(price / close - 1) <= AGREES:", "if False:",
-         f"{CHECK}::test_a_release_that_would_be_a_mistake_is_refused_and_saves_nothing"),
-    ],
-    "a fall that may be a split must be named": [
-        (FROZEN, "if unit is None and (moved or nearer_divided):", "if False:",
-         f"{CHECK}::test_a_release_that_would_be_a_mistake_is_refused_and_saves_nothing"),
-    ],
-    "a dry run saves nothing": [
-        (FROZEN, "if not args.dry_run:", "if True:", f"{CHECK}::test_a_dry_run_saves_nothing"),
-    ],
     "what cannot be read does not close the alert": [
         (ALERT, 'if [ "$code" -gt 1 ]; then', "if false; then",
          "tests/v2/test_price_alert.py::test_a_record_that_cannot_be_read_neither_files_nor_closes"),
@@ -178,18 +167,6 @@ PRICE_CHECK: dict[str, list[Proof]] = {
     "a missing day in a history": [
         (PRICES, "for d in sorted({*days, *closes}):", "for d in sorted(closes):",
          f"{CHECK}::test_twenty_one_days_are_twenty_one_days_even_when_the_file_skips_some"),
-    ],
-    "a price that has not moved is not a divided one": [
-        (FROZEN, "if unit == DIVIDED and moved_if_divided and not moved:", "if False:",
-         f"{CHECK}::test_a_price_that_has_not_moved_is_never_taken_for_a_divided_one"),
-    ],
-    "a split that did not happen, not counted yet": [
-        (FROZEN, "if missed and not _far(ticker, close, last * late):", "if False:",
-         f"{CHECK}::test_a_split_typed_on_a_day_it_did_not_happen_multiplies_nothing"),
-    ],
-    "a split that did not happen, already counted": [
-        (FROZEN, "if not _far(ticker, close, last * ratio):", "if False:",
-         f"{CHECK}::test_a_split_already_counted_that_did_not_happen_is_cancelled_by_its_inverse"),
     ],
     "a date written twice": [
         (PRICES, "if len(found := dict(pairs)) != len(pairs):", "if len(found := dict(pairs)) < 0:",
@@ -204,7 +181,7 @@ PRICE_CHECK: dict[str, list[Proof]] = {
          f"{CHECK}::test_the_engine_refuses_a_split_on_a_closed_day"),
     ],
     "a damaged line": [
-        (PRICES, "    return row if sound else None", "    return row",
+        (PRICES, "    return row if numbers else None", "    return row",
          f"{CHECK}::test_a_damaged_file_costs_its_own_name_only"),
     ],
     "a day worked out before a release": [
@@ -222,6 +199,31 @@ PRICE_CHECK: dict[str, list[Proof]] = {
     "one comment per state": [
         (".github/actions/failure-issue/action.yml", 'if [[ "$said" == *"$mark"* ]]; then', "if false; then",
          "tests/v2/test_price_alert.py::test_a_comment_only_when_the_state_changed"),
+    ],
+    "a price that does not agree is refused": [
+        (FROZEN, "if new and not abs(price / new[1] - 1) <= AGREES:", "if False:",
+         f"{CHECK}::test_a_release_that_does_not_agree_is_refused_and_saves_nothing"),
+    ],
+    "the price it will count at must be typed": [
+        (FROZEN, "if math.isclose(counts, reading.counts, rel_tol=ROUNDING):", "if True:",
+         f"{CHECK}::test_with_a_split_ahead_both_readings_are_shown_and_either_can_be_confirmed"),
+    ],
+    "the unit must be said": [
+        (FROZEN, "if unit is None and len(found) > 1:", "if False:",
+         f"{CHECK}::test_with_a_split_ahead_the_unit_must_be_said"),
+    ],
+    "a price is in the unit of its own day": [
+        (FROZEN, "    close /= math.prod(r for d, r in after if d <= today)\n", "",
+         f"{CHECK}::test_a_price_is_in_the_unit_of_its_own_day"),
+    ],
+    "a look saves nothing": [
+        (FROZEN, "        if args.counts_as is None:\n",
+         "        if args.counts_as is None:\n            path.write_text('')\n",
+         f"{CHECK}::test_a_look_changes_no_file"),
+    ],
+    "no choice from a damaged file": [
+        (PRICES, "if lost := self._file(ticker).unreadable:", "if lost := 0:",
+         f"{CHECK}::test_a_machine_does_not_choose_from_a_damaged_file"),
     ],
 }
 

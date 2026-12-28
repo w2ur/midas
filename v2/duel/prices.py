@@ -51,31 +51,35 @@ def known_splits(path: Path = SPLITS) -> dict[date, dict[str, float]]:
 
 
 def _row(line: bytes) -> dict | None:
-    """One day's prices, or None when any of the four is not a number."""
+    """One day's row, or None when it cannot be read or a price is not a number."""
     try:
         row = json.loads(line)
         date.fromisoformat(row["date"])
-        sound = all(type(row[k]) in (int, float) for k in ("open", "high", "low", "close"))
+        numbers = all(type(row[k]) in (int, float) for k in ("open", "high", "low", "close"))
     except (ValueError, KeyError, TypeError, RecursionError):
         return None
-    return row if sound else None
+    return row if numbers else None
 
 
 class _Series:
     """One name's file. What cannot be read in it is a price that is missing: the
-    name is frozen, and the others go on."""
+    name is frozen, and the others go on. `unreadable` counts those lines."""
 
     def __init__(self, path: Path) -> None:
-        self.path = path
-
-    @cached_property
-    def rows(self) -> dict[str, dict]:
+        self.unreadable, rows = 0, []
         try:
-            lines = self.path.read_bytes().split(b"\n")
+            lines = path.read_bytes().split(b"\n")
+        except FileNotFoundError:
+            lines = []
         except OSError:
-            return {}
-        rows = [row for line in lines if (row := _row(line))]
-        return {r["date"]: r for r in sorted(rows, key=lambda r: r["date"])}
+            self.unreadable, lines = 1, []
+        for line in lines:
+            if line.strip():
+                if row := _row(line):
+                    rows.append(row)
+                else:
+                    self.unreadable += 1
+        self.rows = {r["date"]: r for r in sorted(rows, key=lambda r: r["date"])}
 
 
 class Prices:
@@ -86,8 +90,13 @@ class Prices:
         self.splits = splits or {}
         self._series: dict[str, _Series] = {}
 
+    def _file(self, ticker: str) -> _Series:
+        if ticker not in self._series:
+            self._series[ticker] = _Series(self.store / f"{ticker}.jsonl")
+        return self._series[ticker]
+
     def _rows(self, ticker: str) -> dict[str, dict]:
-        return self._series.setdefault(ticker, _Series(self.store / f"{ticker}.jsonl")).rows
+        return self._file(ticker).rows
 
     @cached_property
     def _trading_days(self) -> list[str]:
@@ -112,7 +121,10 @@ class Prices:
 
         A day the file skips repeats the close before it: otherwise "21 trading days
         ago" would silently be 22, and an average of 200 days would reach further.
+        A damaged file is refused: a machine must not choose from what is left of it.
         """
+        if lost := self._file(ticker).unreadable:
+            raise ValueError(f"{lost} line(s) of {ticker}'s file cannot be read")
         closes = {d: c for d, c in self._closes(ticker).items() if d <= day.isoformat()}
         if not closes:
             return []

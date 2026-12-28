@@ -486,11 +486,11 @@ jobs:
             buy or sell them, and their protective sale is off, until you release
             them. The rest of the game goes on.
 
-            Look the price up somewhere else, then run the command given, from the
-            repository. If the shares were split, add the split to `v2/splits.json`
-            first. The supplier's price below is the one of the day this was written:
-            `.venv/bin/python v2/frozen.py` gives today's. This issue closes by
-            itself once the release is on `main` and nothing is frozen.
+            Look the price up somewhere else. If the shares were split, add the split
+            to `v2/splits.json` first. Then run the first command below, from the
+            repository: it saves nothing, and shows what a release would do and what
+            to type. This issue closes by itself once the release is on `main` and
+            nothing is frozen.
           details: ${{ steps.look.outputs.list }}
           state: ${{ steps.look.outputs.state }}
 

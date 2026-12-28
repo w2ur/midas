@@ -86,6 +86,12 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 - Momentum-3's history: if the file is already divided and the name really moves by about
   the split's size within ten days of it, the move is taken for the split. That can invent
   a rise.
+- Nothing here can tell a real fall from a price already divided for a split to come, nor
+  see that a split written in the file did not happen. `v2/frozen.py release` shows what
+  each reading does to the books, and a person chooses. A wrong choice, once typed, stays
+  in the record.
+- One unreadable line in a name's file keeps every machine that needs it out, on record,
+  until the file is repaired.
 - A rehearsal whose dates run later than the season's hides the season from the alert.
 
 ## What step 7 owes

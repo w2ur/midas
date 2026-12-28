@@ -7,6 +7,7 @@ Tuesday 2 February, 40 shares for a fee of 2, protected at 90. Cash 5998, book 9
 
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -302,7 +303,9 @@ def desk(world, tmp_path):
     return run
 
 
-LET_GO = ("release", "NVDA", "--price", "12.5", "--why", "read on the exchange's site")
+LOOK = ("release", "NVDA")
+WHY = ("--why", "read on the exchange's site")
+LET_GO = (*LOOK, "--price", "12.5", "--counts-as", "12.5", *WHY)
 
 
 def test_the_alert_says_what_who_and_what_to_type(desk, capsys):
@@ -310,7 +313,7 @@ def test_the_alert_says_what_who_and_what_to_type(desk, capsys):
     said = capsys.readouterr().out
     for part in (
         "NVIDIA (`NVDA`)", "frozen since 2027-02-04", "0.125 times", "100 on 2027-02-03",
-        "12.5 for 2027-02-05", "YOLO Sapiens", "release NVDA --price 12.5",
+        "12.5 for 2027-02-05", "YOLO Sapiens",
     ):
         assert part in said
     assert said.count("- **") == 1
@@ -318,10 +321,10 @@ def test_the_alert_says_what_who_and_what_to_type(desk, capsys):
 
 def test_the_release_is_saved_with_its_reason_and_ends_the_alert(desk, capsys):
     before = desk.ledger.read_text()
-    assert desk(*LET_GO, "--unit", "real move") == 0
+    assert desk(*LET_GO) == 0
     added = desk.ledger.read_text().removeprefix(before)
     assert json.loads(added) == {
-        "kind": "release", "day": "2027-02-05", "ticker": "NVDA", "unit": "real move",
+        "kind": "release", "day": "2027-02-05", "ticker": "NVDA",
         "why": "read on the exchange's site", "price": 12.5, "priced": "2027-02-05",
     }
     assert load(desk.ledger).closes["NVDA"] == 12.5
@@ -330,51 +333,42 @@ def test_the_release_is_saved_with_its_reason_and_ends_the_alert(desk, capsys):
 
 
 @pytest.mark.parametrize(("args", "reason"), [
-    (("release", "AMD", "--price", "100", "--why", "x"), "not frozen"),
-    (("release", "NVDA", "--why", "x"), "check it"),
-    (("release", "NVDA", "--price", "100", "--why", "x"), "still wrong"),
-    (("release", "NVDA", "--price", "12.7", "--why", "x"), "still wrong"),  # 1.6% away
-    (("release", "NVDA", "--price", "nan", "--why", "x"), "still wrong"),
-    (("release", "NVDA", "--price", "12.5", "--why", " "), "how the price was checked"),
-    (LET_GO, "was 100 and is now 12.5"),  # a split, or a fall? it must be said
+    (("release", "AMD"), "not frozen"),
+    ((*LOOK, "--counts-as", "12.5", *WHY), "give --price"),
+    ((*LOOK, "--price", "100", "--counts-as", "100", *WHY), "still wrong"),
+    ((*LOOK, "--price", "12.7", "--counts-as", "12.7", *WHY), "still wrong"),  # 1.6% away
+    ((*LOOK, "--price", "nan", "--counts-as", "12.5", *WHY), "still wrong"),
+    ((*LOOK, "--price", "12.5", "--counts-as", "12.5", "--why", " "), "how the price was checked"),
+    ((*LOOK, "--price", "12.5", "--counts-as", "12.5"), "how the price was checked"),
+    ((*LOOK, "--price", "12.5", "--counts-as", "100", *WHY), "counts at 12.5, not 100"),
+    ((*LOOK, "--price", "12.5", "--counts-as", "nan", *WHY), "counts at 12.5, not nan"),
     ((*LET_GO, "--unit", "already divided"), "no split"),
 ])
-def test_a_release_that_would_be_a_mistake_is_refused_and_saves_nothing(desk, capsys, args, reason):
+def test_a_release_that_does_not_agree_is_refused_and_saves_nothing(desk, capsys, args, reason):
     before = desk.ledger.read_text()
     assert desk(*args) == 1
     assert reason in capsys.readouterr().out and desk.ledger.read_text() == before
 
 
-def test_a_dry_run_saves_nothing(desk):
-    before = desk.ledger.read_text()
-    assert desk(*LET_GO, "--unit", "real move", "--dry-run") == 0
-    assert desk.ledger.read_text() == before
-
-
 def test_a_split_written_in_the_file_is_counted_at_the_release(desk, capsys):
     """Eight for one: 40 shares at 100 become 320 at 12.5, worth 4,000 as before."""
     desk.splits.write_text('{"2027-02-04": {"NVDA": 8}}')
+    assert desk(*LOOK) == 1
+    said = capsys.readouterr().out
+    assert "8 for 1 on 2027-02-04, counted by this release" in said and "YOLO Sapiens: 9,997 -> 9,997" in said
     assert desk(*LET_GO) == 0
-    assert "8 new shares for one" in capsys.readouterr().out
     held = load(desk.ledger).books["yolo"].positions["NVDA"]
     assert (held.shares, held.stop) == (near(320), near(11.25))
 
 
-def test_a_split_still_to_come_already_in_the_price(desk):
-    desk.splits.write_text('{"2027-02-10": {"NVDA": 8}}')
-    assert desk(*LET_GO) == 1
-    assert desk(*LET_GO, "--unit", "already divided") == 0
-    season = load(desk.ledger)
-    assert season.closes["NVDA"] == 100 and season.books["yolo"].positions["NVDA"].shares == 40
-
-
-def test_a_price_still_missing_can_be_released_without_one(desk, world):
+def test_a_price_still_missing_can_be_released_without_one(desk, world, capsys):
     world.missing("AMD", "02-08")
     world.evening("02-08")
     desk.ledger.write_text(dump(world.events))
     store(desk.folder / "store", world, "02-08")
-    assert desk("release", "AMD", "--price", "100", "--why", "x") == 1
-    assert desk("release", "AMD", "--why", "the supplier was down") == 0
+    assert desk("release", "AMD", "--price", "100", "--counts-as", "100", *WHY) == 1
+    assert "no newer price" in capsys.readouterr().out
+    assert desk("release", "AMD", "--counts-as", "100", *WHY) == 0
 
 
 def test_what_cannot_be_read_is_never_healthy(desk, capsys):
@@ -424,60 +418,138 @@ def test_a_machine_goes_on_while_a_name_it_wants_is_frozen(world):
 
 
 @pytest.fixture
-def missing(tmp_path):
-    """NVIDIA has no price on Thursday 4, and is back at 100 on Friday 5: frozen."""
-    world = World()
-    world.play("yolo", "02-01", buy("NVDA", 4000, 90))
-    world.missing("NVDA", "02-04")
-
-    def run(splits, *args):
-        world.splits = {day(d): s for d, s in splits.items()} if run.announced else {}
+def case(tmp_path):
+    """YOLO holds 40 NVIDIA at 100, cash 5998. `prices` are Thursday's and Friday's, None
+    when missing; `counted` splits were announced, `written` ones only stand in the file.
+    The name is frozen on Friday evening."""
+    def make(thursday, friday, written=None, counted=None):
+        world = World()
+        world.play("yolo", "02-01", buy("NVDA", 4000, 70))
+        world.evening("02-03")
+        for d, p in (("02-04", thursday), ("02-05", friday)):
+            world.price("NVDA", d, open=p) if p else world.missing("NVDA", d)
+        world.splits = {day(d): {"NVDA": r} for d, r in (counted or {}).items()}
+        world.midnight("02-03")
         world.evening("02-05")
+        if "NVDA" not in world.season.frozen:
+            world.keep(freeze(world.season, "NVDA", day("02-05"), "stopped by hand"))
         ledger = tmp_path / "data" / "season-2" / "ledger.jsonl"
         ledger.parent.mkdir(parents=True, exist_ok=True)
-        if not ledger.exists() or run.announced:
-            ledger.write_text(dump(world.events))
+        ledger.write_text(dump(world.events))
         store(tmp_path / "store", world, "02-05")
-        (tmp_path / "splits.json").write_text(json.dumps({f"2027-{d}": s for d, s in splits.items()}))
-        code = frozen.main([
-            "--data", str(tmp_path / "data"), "--store", str(tmp_path / "store"),
-            "--splits", str(tmp_path / "splits.json"), "release", "NVDA", *args, "--why", "checked"])
-        season = load(ledger)
-        return code, value(season.books["yolo"], season.closes)
+        make.write({**(counted or {}), **(written or {})})
+        return world
 
-    run.announced, run.world = False, world
-    return run
+    def run(*args):
+        return frozen.main(["--data", str(tmp_path / "data"), "--store", str(tmp_path / "store"),
+                            "--splits", str(tmp_path / "splits.json"), *LOOK, *args])
 
+    def worth():
+        season = load(tmp_path / "data/season-2/ledger.jsonl")
+        return value(season.books["yolo"], season.closes)
 
-def test_a_price_that_has_not_moved_is_never_taken_for_a_divided_one(missing, capsys):
-    """Book 5998 + 40 x 100 = 9998. Counting 100 as a price divided by 8 gave 37,998."""
-    ahead = {"02-10": {"NVDA": 8}}
-    assert missing(ahead, "--price", "100", "--unit", "already divided") == (1, near(9998))
-    assert "not been divided" in capsys.readouterr().out
-    assert missing(ahead, "--price", "100") == (0, near(9998))  # and no unit is asked for
+    make.write = lambda splits: (tmp_path / "splits.json").write_text(
+        json.dumps({f"2027-{d}": {"NVDA": r} for d, r in splits.items()}))
+    make.run, make.worth = run, worth
+    return make
 
 
-def test_a_split_typed_on_a_day_it_did_not_happen_multiplies_nothing(missing, capsys):
-    """Ten for one written for Thursday, and the price still 100: it gave 45,998."""
-    wrong = {"02-04": {"NVDA": 10}}
-    assert missing(wrong, "--price", "100", "--unit", "real move") == (1, near(9998))
-    assert "did not happen" in capsys.readouterr().out
-    assert missing({}, "--price", "100") == (0, near(9998))
+@pytest.mark.parametrize(("ratio", "price"), [(2, 69), (2, 65), (2, 40), (1.5, 70), (1.5, 55), (4, 30), (8, 50)])
+def test_with_a_split_ahead_both_readings_are_shown_and_either_can_be_confirmed(case, capsys, ratio, price):
+    """Two for one to come and 69: a fall, 5998 + 40 x 69 = 8758, or half of 138, 11,518.
+    The program cannot know, and does not say."""
+    for unit, count in (("real move", price), ("already divided", price * ratio)):
+        case(None, price, written={"02-10": ratio})
+        assert case.run() == 1
+        said = capsys.readouterr().out
+        assert f"YOLO Sapiens: 9,998 -> {5998 + 40 * count:,.6g}" in said
+        assert case.worth() == near(9998)
+        command = re.search(rf'release (NVDA .*--unit "{unit}".*)$', said, re.M)[1]
+        other = price * ratio if count == price else price
+        typed = shlex.split(command)[1:]
+        wrong = [f"{other:g}" if a == f"{count:g}" and typed[n - 1] == "--counts-as" else a
+                 for n, a in enumerate(typed)]
+        assert case.run(*wrong) == 1 and case.worth() == near(9998)
+        assert case.run(*typed) == 0 and case.worth() == near(5998 + 40 * count)
 
 
-def test_a_split_already_counted_that_did_not_happen_is_cancelled_by_its_inverse(missing, capsys):
-    missing.announced = True
-    wrong = {"02-04": {"NVDA": 10}}
-    # Counted on Thursday, while frozen: 400 shares at 10. Then the price is still 100.
-    assert missing(wrong, "--price", "100", "--unit", "real move") == (1, near(9998))
-    assert '"2027-02-05": {"NVDA": 0.1}' in capsys.readouterr().out
-    missing.announced = False
-    assert missing({**wrong, "02-05": {"NVDA": 0.1}}, "--price", "100") == (0, near(9998))
+def test_with_a_split_ahead_the_unit_must_be_said(case, capsys):
+    case(None, 100, written={"02-10": 8})
+    assert case.run("--price", "100", "--counts-as", "100", *WHY) == 1
+    assert "--unit" in capsys.readouterr().out
+    assert case.run("--price", "100", "--counts-as", "100", "--unit", "already divided", *WHY) == 1
+    assert "counts at 800, not 100" in capsys.readouterr().out
+    assert case.run("--price", "100", "--counts-as", "100", "--unit", "real move", *WHY) == 0
+    assert case.worth() == near(9998)
 
 
-def test_a_missing_price_is_released_without_a_unit_even_with_a_split_ahead(missing):
-    missing.world.missing("NVDA", "02-05")
-    assert missing({"02-10": {"NVDA": 8}}) == (0, near(9998))
+@pytest.mark.parametrize(("ratio", "price"), [(2, 75), (1.5, 96.6667), (1.25, 116)])
+def test_a_real_rise_on_the_day_of_a_split_is_released(case, ratio, price):
+    """Two for one on Friday, up by half: 80 shares at 75, 5998 + 6000."""
+    case(100, price, counted={"02-05": ratio})
+    assert case.run("--price", str(price), "--counts-as", str(price), *WHY) == 0
+    assert case.worth() == near(5998 + 40 * ratio * price)
+
+
+@pytest.mark.parametrize("known", ["written", "counted"])
+def test_a_price_is_in_the_unit_of_its_own_day(case, capsys, known):
+    """Stopped on Thursday at 40, ten for one on Friday, and Friday's price missing. 40
+    was for an old share: 4 for a new one, 5998 + 400 x 4 = 7598."""
+    world = case(40, None, **{known: {"02-05": 10}})
+    assert set(world.season.frozen) == {"NVDA"} and world.season.close_day["NVDA"] == day("02-03")
+    assert case.run() == 1
+    said = capsys.readouterr().out
+    assert "40 for 2027-02-04" in said and "9,998 -> 7,598" in said and "did not happen" not in said
+    assert case.run("--price", "40", "--counts-as", "4", "--unit", "real move", *WHY) == 0
+    assert case.worth() == near(7598)
+
+
+def test_a_split_that_did_not_happen_shows_in_the_books_before_anything_is_saved(case, capsys):
+    """Ten for one written for Thursday, and the price still 100: 5998 + 400 x 100."""
+    case(None, 100, written={"02-04": 10})
+    assert case.run() == 1 and case.worth() == near(9998)
+    assert "9,998 -> 45,998" in capsys.readouterr().out
+    case.write({})  # the documented way: take the line out, it is not counted yet
+    assert case.run("--price", "100", "--counts-as", "100", *WHY) == 0 and case.worth() == near(9998)
+
+
+def test_a_split_already_counted_is_cancelled_by_its_inverse(case):
+    """The documented way, `v2/duel/prices.py`: the line stays, its inverse is added."""
+    case(None, 100, counted={"02-04": 10})
+    case.write({"02-04": 10, "02-05": 0.1})
+    assert case.run("--price", "100", "--counts-as", "100", *WHY) == 0 and case.worth() == near(9998)
+
+
+def test_a_missing_price_is_released_at_the_last_sound_one_even_with_a_split_ahead(case, capsys):
+    case(None, None, written={"02-10": 8})
+    assert case.run() == 1 and "nothing newer" in capsys.readouterr().out
+    assert case.run("--counts-as", "100", *WHY) == 0 and case.worth() == near(9998)
+
+
+def test_a_look_changes_no_file(desk, capsys):
+    before = desk.ledger.read_bytes()
+    assert desk(*LOOK) == 1 and desk.ledger.read_bytes() == before
+    assert "Nothing is saved" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("damage", [
+    lambda text: text[:-20], lambda text: "x\n" * 9 + text,
+    lambda text: text.replace('"close": 100.0', '"close": "100.0"', 1),
+])
+def test_a_machine_does_not_choose_from_a_damaged_file(tmp_path, damage):
+    """Lines lost from bitcoin's file made The-200 buy on repeated closes."""
+    path = store(tmp_path, World(), "02-02") / "BTC-USD.jsonl"
+    path.write_text(damage(path.read_text()))
+    world = World()
+    world.evening("02-01")
+    prices, monday = Prices(tmp_path), day("02-01")
+    with pytest.raises(ValueError, match="cannot be read"):
+        prices.history("BTC-USD", monday)
+    _, new = run_machines(world.season, world.cal, monday, evening(monday), prices.history)
+    absent = next(e for e in new if e["kind"] == "session" and e["account"] == "the-200")
+    assert absent["status"] == "absent" and "cannot be read" in absent["why"]
+    assert not any(e["kind"] == "plan" and e["account"] == "the-200" for e in new)
+    assert any(e["kind"] == "plan" and e["account"] == "momentum-3" for e in new)
 
 
 @pytest.mark.parametrize("text", [
@@ -534,14 +606,16 @@ def test_a_day_worked_out_before_a_freeze_or_a_release_is_not_saved_after(world,
     append(ledger, settle(world.season, world.cal, world.bars, evening(day("02-05")))[1])
 
 
-def test_the_command_printed_can_be_typed_on_the_owner_s_mac(desk, capsys):
+def test_the_commands_printed_can_be_typed_on_the_owner_s_mac(desk, capsys):
     desk()
+    look, publish = re.findall(r"`(git [^`]*)`", capsys.readouterr().out)
+    assert look == "git pull --ff-only && .venv/bin/python v2/frozen.py release NVDA"
+    commit, push = publish.split(" && ")
+    assert commit.startswith("git commit -m ") and commit.endswith(" v2/data v2/splits.json")
+    assert push == "git push"
+    desk(*LOOK)
     said = capsys.readouterr().out
-    command = re.search(r"`(git pull.*)`", said)[1]
-    pull, run, add, push = command.split(" && ")
-    assert pull == "git pull --ff-only" and push == "git push"
-    assert run.startswith(".venv/bin/python v2/frozen.py release NVDA --price 12.5 ")
-    assert add.startswith("git commit -m ") and add.endswith(" v2/data v2/splits.json")
+    assert '.venv/bin/python v2/frozen.py release NVDA --price 12.5 --counts-as 12.5 --why "..."' in said
 
 
 def test_any_crash_is_could_not_run(desk, monkeypatch):
