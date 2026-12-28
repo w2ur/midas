@@ -1,0 +1,879 @@
+"""The engine of Season 2: orders in, saved events out.
+
+Everything that happens is an *event*, a plain dict. `apply` is the only
+function that changes a season, and it reads nothing but the event, so replaying
+the saved events rebuilds every book without a single price file. That is how a
+fill price is "saved once and never recalculated": after it is written, nothing
+in this module looks at that day's prices again.
+
+`settle`, `submit` and `run_machines` decide. They work on a copy and return
+`(season, events)`; the caller saves the events (`v2.duel.ledger`).
+
+Order of one day, for one account (rules 2 to 6 of `v2/RULES.md`):
+
+1. at the opening: protective prices moved at the last session take effect;
+   ordered sales; protective sales the opening jumped below; purchases, in the
+   order given; then any purchase that opened below its own protective price;
+2. during the day: waiting purchases, then protective sales.
+
+Cryptocurrencies open at midnight UTC and stocks afterwards. On a session day
+the stock half must settle first (`v2.duel.calendar`), so it keeps aside the
+cash that a cryptocurrency purchase had already claimed at midnight, and that
+purchase in turn cannot spend what stocks brought in later that day.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from copy import deepcopy
+from dataclasses import dataclass, field, replace
+from datetime import date, datetime
+from typing import Any
+
+from v2.duel.calendar import Calendar, Step
+from v2.duel.cast import (
+    ACCOUNTS,
+    CHARACTERS,
+    DUELS,
+    LISTS,
+    MACHINES,
+    UNIVERSE,
+    is_crypto,
+)
+
+CAPITAL = 10_000.0
+MAX_HOLDINGS = 5
+MAX_WEIGHT = 0.40
+STOP_NEAREST, STOP_FARTHEST = 0.98, 0.70
+MACHINE_INVESTS = 0.995
+COIN_SEED = "midas-season-2-week-{week}"
+#: Rounding slack, relative to the amounts compared. Never a tolerance on a rule.
+EPS = 1e-9
+#: A machine does not trade a difference smaller than one cent.
+CENT = 0.01
+
+Event = dict[str, Any]
+Bars = Callable[[str, date], Mapping[str, float] | None]
+
+
+class PricesNotReady(RuntimeError):
+    """Most prices of the day are missing: the day has not arrived, wait."""
+
+
+class SessionRefused(RuntimeError):
+    """The session itself cannot be saved (already saved, too late, too early)."""
+
+
+class LedgerError(RuntimeError):
+    """A saved event does not fit the ones before it."""
+
+
+# --- state --------------------------------------------------------------------
+
+
+@dataclass
+class Position:
+    shares: float
+    cost: float  # average price paid, for display only
+    stop: float | None
+
+
+@dataclass(frozen=True)
+class Order:
+    id: str
+    action: str  # BUY, SELL or MOVE_STOP
+    ticker: str
+    day: date  # the day whose opening it is for
+    usd: float | None = None
+    stop: float | None = None
+    limit: float | None = None
+    expires: date | None = None
+    why: str = ""
+
+
+@dataclass(frozen=True)
+class Plan:
+    """A machine's choice, carried out at one opening."""
+
+    id: str
+    day: date
+    wanted: tuple[str, ...]
+    only_if_changed: bool
+
+
+@dataclass
+class Book:
+    cash: float
+    night_cash: float  # cash at the last midnight, for cryptocurrency purchases
+    counted: float  # value at the last weekly count
+    positions: dict[str, Position] = field(default_factory=dict)
+    orders: list[Order] = field(default_factory=list)
+    plans: list[Plan] = field(default_factory=list)
+    session: date | None = None
+    acted_week: int = 0
+
+
+@dataclass
+class Season:
+    capital: float = 0.0
+    books: dict[str, Book] = field(default_factory=dict)
+    closes: dict[str, float] = field(default_factory=dict)  # last sound prices
+    close_day: dict[str, date] = field(default_factory=dict)
+    frozen: dict[str, date] = field(default_factory=dict)
+    settled: Step | None = None
+    scores: list[Event] = field(default_factory=list)
+    ids: set[str] = field(default_factory=set)
+
+
+def value(book: Book, closes: Mapping[str, float]) -> float:
+    return book.cash + sum(p.shares * closes[t] for t, p in book.positions.items())
+
+
+def fee_on(ticker: str, amount: float) -> float:
+    return amount * 0.004 if is_crypto(ticker) else max(1.0, amount * 0.0005)
+
+
+def sale_fee(ticker: str, amount: float) -> float:
+    """The same fee, capped so that a sale never costs more than it brings in."""
+    return min(amount, fee_on(ticker, amount))
+
+
+def percent(now: float, before: float) -> float:
+    return round((now / before - 1) * 100, 2) + 0.0  # + 0.0: never "-0.00"
+
+
+# --- apply: the only way a season changes -------------------------------------
+
+
+def apply(season: Season, event: Event) -> None:
+    """Change `season` by one saved event. Reads no price but the event's own."""
+    kind = event["kind"]
+    if (new := event.get("id")) is not None and kind in ("order", "plan", "fill"):
+        key = f"{kind}:{new}"
+        if key in season.ids:
+            raise LedgerError(f"{key} is saved twice")
+        season.ids.add(key)
+    book = season.books[event["account"]] if "account" in event else None
+
+    if kind == "open":
+        if season.books:
+            raise LedgerError("the season is opened twice")
+        season.capital = event["capital"]
+        season.books = {
+            a: Book(event["capital"], event["capital"], event["capital"])
+            for a in event["accounts"]
+        }
+    elif kind == "split":
+        _apply_split(season, event["ticker"], event["ratio"])
+    elif kind == "freeze":
+        season.frozen[event["ticker"]] = date.fromisoformat(event["day"])
+    elif kind == "release":
+        del season.frozen[event["ticker"]]
+    elif kind == "session":
+        session = date.fromisoformat(event["day"])
+        if book.session and session <= book.session:
+            raise LedgerError(f"{event['account']} already played {book.session}")
+        book.session = session
+    elif kind == "order":
+        book.orders.append(
+            Order(
+                id=event["id"],
+                action=event["action"],
+                ticker=event["ticker"],
+                day=date.fromisoformat(event["day"]),
+                usd=event.get("usd"),
+                stop=event.get("stop"),
+                limit=event.get("limit"),
+                expires=_day(event.get("expires")),
+                why=event.get("why", ""),
+            )
+        )
+    elif kind == "plan":
+        book.plans.append(
+            Plan(
+                event["id"],
+                date.fromisoformat(event["day"]),
+                tuple(event["wanted"]),
+                event["only_if_changed"],
+            )
+        )
+        book.acted_week = event["week"]
+    elif kind == "plan-done":
+        book.plans = [p for p in book.plans if p.id != event["id"]]
+    elif kind in ("refuse", "expire"):
+        book.orders = [o for o in book.orders if o.id != event["id"]]
+    elif kind == "stop":
+        book.positions[event["ticker"]].stop = event["stop"]
+        book.orders = [o for o in book.orders if o.id != event["id"]]
+    elif kind == "fill":
+        _apply_fill(book, event)
+    elif kind == "close":
+        day, last = date.fromisoformat(event["day"]), season.settled
+        second_half = (last and last.part, event["part"]) == ("stocks", "crypto")
+        if last and (day < last.day or (day == last.day and not second_half)):
+            raise LedgerError(f"{day} {event['part']} is settled twice")
+        season.closes.update(event["closes"])
+        season.close_day.update(dict.fromkeys(event["closes"], day))
+        season.settled = Step(day, event["part"])
+        if event["part"] != "stocks":
+            for b in season.books.values():
+                b.night_cash = b.cash
+    elif kind == "score":
+        if event != _score(season, event["day"], event["week"]):
+            raise LedgerError(f"the score of week {event['week']} does not add up")
+        season.scores.append(event)
+        for a, b in season.books.items():
+            b.counted = event["values"][a]
+    else:
+        raise LedgerError(f"unknown event {kind!r}")
+
+
+def _day(text: str | None) -> date | None:
+    return date.fromisoformat(text) if text else None
+
+
+def _close_to(a: float, b: float) -> bool:
+    return math.isclose(a, b, rel_tol=EPS, abs_tol=1e-6)
+
+
+def _apply_fill(book: Book, e: Event) -> None:
+    t, shares, amount, fee = e["ticker"], e["shares"], e["amount"], e["fee"]
+    if not _close_to(shares * e["price"], amount) or min(shares, amount, fee) < 0:
+        raise LedgerError(f"fill {e['id']}: shares times price is not the amount")
+    held = book.positions.get(t)
+    if e["side"] == "BUY":
+        expected = fee_on(t, amount)
+        book.cash -= amount + fee
+        had = held or Position(0.0, 0.0, None)
+        total = had.shares + shares
+        cost = (had.shares * had.cost + amount) / total
+        book.positions[t] = Position(total, cost, e["stop"])
+    else:
+        expected = sale_fee(t, amount)
+        if held is None or shares > held.shares * (1 + EPS):
+            raise LedgerError(f"fill {e['id']}: sells more {t} than is held")
+        book.cash += amount - fee
+        if e.get("partial"):
+            held.shares -= shares
+        else:
+            del book.positions[t]
+    if not _close_to(fee, expected):
+        raise LedgerError(f"fill {e['id']}: wrong fee")
+    if book.cash < -1e-6:
+        raise LedgerError(f"fill {e['id']}: cash below zero")
+    book.cash = max(book.cash, 0.0)
+    book.orders = [o for o in book.orders if o.id != e["id"]]
+
+
+def _apply_split(season: Season, t: str, ratio: float) -> None:
+    if t in season.closes:
+        season.closes[t] /= ratio
+    for book in season.books.values():
+        if p := book.positions.get(t):
+            p.shares *= ratio
+            p.cost /= ratio
+            p.stop = p.stop / ratio if p.stop else p.stop
+        book.orders = [
+            replace(
+                o,
+                stop=o.stop / ratio if o.stop else o.stop,
+                limit=o.limit / ratio if o.limit else o.limit,
+            )
+            if o.ticker == t
+            else o
+            for o in book.orders
+        ]
+
+
+# --- the writer: collects events while applying them --------------------------
+
+
+class _Work:
+    def __init__(self, season: Season) -> None:
+        self.season = deepcopy(season)
+        self.events: list[Event] = []
+
+    def emit(self, kind: str, **fields: Any) -> None:
+        event = {"kind": kind, **fields}
+        apply(self.season, event)
+        self.events.append(event)
+
+    @property
+    def result(self) -> tuple[Season, list[Event]]:
+        return self.season, self.events
+
+
+def open_season(cal: Calendar, capital: float = CAPITAL) -> tuple[Season, list[Event]]:
+    work = _Work(Season())
+    work.emit(
+        "open", day=str(cal.start), capital=capital, accounts=list(ACCOUNTS)
+    )
+    return work.result
+
+
+def freeze(season: Season, ticker: str, day: date, why: str) -> tuple[Season, list[Event]]:
+    """Stop a name whose price looks wrong, before settling `day`."""
+    work = _Work(season)
+    if ticker not in season.frozen:
+        work.emit("freeze", day=str(day), ticker=ticker, why=why)
+    return work.result
+
+
+def release(season: Season, ticker: str, day: date, why: str) -> tuple[Season, list[Event]]:
+    """Let a checked name trade again, from the next step to settle."""
+    if ticker not in season.frozen:
+        raise ValueError(f"{ticker} is not frozen")
+    work = _Work(season)
+    work.emit("release", day=str(day), ticker=ticker, why=why)
+    return work.result
+
+
+# --- settling days ------------------------------------------------------------
+
+
+def sound(bar: Mapping[str, float] | None) -> bool:
+    """A complete bar that does not contradict itself.
+
+    It cannot see a plausible but wrong price: that is the price check's job,
+    which freezes the name with `freeze` before the day is settled.
+    """
+    if bar is None:
+        return False
+    try:
+        o, h, low, c = (float(bar[k]) for k in ("open", "high", "low", "close"))
+    except (KeyError, TypeError, ValueError):
+        return False
+    if not all(math.isfinite(x) and x > 0 for x in (o, h, low, c)):
+        return False
+    slack = h * 1e-6  # the supplier rounds each field separately
+    return low <= min(o, c) + slack and h >= max(o, c) - slack
+
+
+def pending_steps(season: Season, cal: Calendar) -> list[Step]:
+    steps = list(cal.steps())
+    return steps[steps.index(season.settled) + 1 :] if season.settled else steps
+
+
+def settle(
+    season: Season,
+    cal: Calendar,
+    bars: Bars,
+    now: datetime,
+    splits: Mapping[date, Mapping[str, float]] | None = None,
+) -> tuple[Season, list[Event]]:
+    """Settle every step complete at `now` that is not settled yet.
+
+    `splits` maps a day to `{ticker: new shares per old share}`, from that day's
+    opening. Running this twice settles nothing twice.
+    """
+    work = _Work(season)
+    for step in pending_steps(season, cal):
+        if cal.complete_at(step) > now:
+            break
+        _settle_step(work, cal, bars, step, (splits or {}).get(step.day, {}))
+    return work.result
+
+
+def _settle_step(
+    work: _Work, cal: Calendar, bars: Bars, step: Step, splits: Mapping[str, float]
+) -> None:
+    season, day = work.season, step.day
+    today: dict[str, Mapping[str, float]] = {}
+    for part in step.covers:
+        if part == "stocks" and not cal.trades(day):
+            continue
+        names = [t for t in UNIVERSE if is_crypto(t) == (part == "crypto")]
+        found = {t: b for t in names if sound(b := bars(t, day))}
+        if len(found) * 2 <= len(names):
+            raise PricesNotReady(f"{part} of {day}: {len(found)} of {len(names)} prices")
+        for t in names:
+            if t in splits:
+                work.emit("split", day=str(day), ticker=t, ratio=splits[t])
+            if t in found and t not in season.frozen:
+                today[t] = found[t]
+            elif t not in season.frozen:
+                work.emit("freeze", day=str(day), ticker=t, why="price missing or unsound")
+
+    for account in season.books:
+        desk = _Desk(work, account, step, today)
+        for part in step.covers:
+            desk.opening(part)
+        for part in step.covers:
+            desk.waiting(part)
+        for part in step.covers:
+            desk.protect(part)
+        if day in cal.sessions and step.part == "stocks":
+            desk.expire()
+
+    work.emit(
+        "close",
+        day=str(day),
+        part=step.part,
+        closes={t: float(b["close"]) for t, b in today.items()},
+    )
+    if day in cal.score_days and step.part != "crypto":
+        event = _score(season, str(day), cal.week(day))
+        work.emit(event.pop("kind"), **event)
+
+
+class _Desk:
+    """One account on one step."""
+
+    def __init__(self, work: _Work, account: str, step: Step, today: Mapping) -> None:
+        self.work, self.account, self.step, self.today = work, account, step, today
+
+    @property
+    def book(self) -> Book:
+        return self.work.season.books[self.account]
+
+    def emit(self, kind: str, **fields: Any) -> None:
+        self.work.emit(kind, account=self.account, day=str(self.step.day), **fields)
+
+    def of(self, part: str, items: Iterable) -> list:
+        return [i for i in items if is_crypto(i.ticker) == (part == "crypto")]
+
+    def refuse(self, order: Order, reason: str) -> None:
+        self.emit(
+            "refuse", id=order.id, stage="opening", reason=reason, order=_shown(order)
+        )
+
+    def sell(self, t: str, price: float, cause: str, id_: str | None = None, **more) -> float:
+        shares = more.pop("shares", self.book.positions[t].shares)
+        amount = shares * price
+        fee = sale_fee(t, amount)
+        self.emit(
+            "fill", id=id_ or f"{self.step.day}-{self.account}-{t}-{cause}",
+            side="SELL", cause=cause, ticker=t, shares=shares, price=price,
+            amount=amount, fee=fee, **more,
+        )
+        return amount - fee
+
+    def buy(self, id_: str, t: str, usd: float, price: float, stop: float | None, cause: str) -> None:
+        self.emit(
+            "fill", id=id_, side="BUY", cause=cause, ticker=t, shares=usd / price,
+            price=price, amount=usd, fee=fee_on(t, usd), stop=stop,
+        )
+
+    # -- at the opening --
+
+    def opening(self, part: str) -> None:
+        day, book = self.step.day, self.book
+        due = [o for o in self.of(part, book.orders) if o.day <= day]
+        night = book.night_cash if part == "crypto" else math.inf
+
+        for o in due:
+            if o.action == "MOVE_STOP":
+                if o.ticker in book.positions:
+                    self.emit("stop", id=o.id, ticker=o.ticker, stop=o.stop)
+                else:
+                    self.refuse(o, "no longer held")
+        for o in due:
+            if o.action != "SELL":
+                continue
+            if o.ticker in self.work.season.frozen:
+                self.refuse(o, "the name is frozen")
+            elif o.ticker not in book.positions:
+                self.refuse(o, "no longer held")
+            else:
+                night += self.sell(o.ticker, self.today[o.ticker]["open"], "order", o.id)
+        night += self._gaps(part)
+        # A machine's list is all stocks or all cryptocurrencies.
+        if is_crypto(LISTS[self.account][0]) == (part == "crypto"):
+            for plan in [p for p in book.plans if p.day <= day]:
+                self._carry_out(plan)
+        for o in due:
+            if o.action != "BUY":
+                continue
+            if o.limit is not None:
+                bar = self.today.get(o.ticker)
+                if bar and self._active(o) and bar["open"] <= o.limit:
+                    self._try_buy(o, bar["open"], night)
+                continue
+            if o.ticker in self.work.season.frozen:
+                self.refuse(o, "the name is frozen")
+            elif self._try_buy(o, self.today[o.ticker]["open"], night):
+                night -= o.usd + fee_on(o.ticker, o.usd)
+        self._gaps(part)
+
+    def _gaps(self, part: str) -> float:
+        """Sell at the opening whatever opened below its protective price."""
+        got = 0.0
+        for t, p in list(self.book.positions.items()):
+            bar = self.today.get(t)
+            if bar and is_crypto(t) == (part == "crypto") and p.stop and bar["open"] < p.stop:
+                got += self.sell(t, bar["open"], "protective-opening", self._unique(t))
+        return got
+
+    def _unique(self, t: str) -> str:
+        """A name can be sold protectively twice in one day: once as held, once
+        as bought again at the same opening."""
+        stem, n = f"{self.step.day}-{self.account}-{t}-protective", 1
+        while f"fill:{stem}-{n}" in self.work.season.ids:
+            n += 1
+        return f"{stem}-{n}"
+
+    def _active(self, o: Order) -> bool:
+        """Is this waiting purchase checked today? The last day is the one of the
+        session it expires at, for a stock: the market closes before the session.
+        A cryptocurrency's last day is the one before, because `expire` runs
+        between the two halves of a session day."""
+        return o.day <= self.step.day and (o.expires is None or self.step.day <= o.expires)
+
+    def _try_buy(self, o: Order, price: float, night: float = math.inf) -> bool:
+        book, cost = self.book, o.usd + fee_on(o.ticker, o.usd)
+        available = min(book.cash, night)
+        if not is_crypto(o.ticker) and self.step.part == "stocks":
+            available -= self._claimed_at_midnight()
+        if len({*book.positions, o.ticker}) > MAX_HOLDINGS:
+            self.refuse(o, "more than five holdings")
+        elif cost > available * (1 + EPS):
+            self.refuse(o, "not enough cash when it fills")
+        else:
+            cause = "order" if o.limit is None else "waiting"
+            self.buy(o.id, o.ticker, o.usd, price, o.stop, cause)
+            return True
+        return False
+
+    def _claimed_at_midnight(self) -> float:
+        """What cryptocurrency purchases due today, not settled yet, will cost."""
+        claimed = 0.0
+        for o in self.of("crypto", self.book.orders):
+            if o.action == "BUY" and o.limit is None and o.day <= self.step.day:
+                cost = o.usd + fee_on(o.ticker, o.usd)
+                if claimed + cost <= self.book.night_cash * (1 + EPS):
+                    claimed += cost
+        return claimed
+
+    # -- during the day --
+
+    def waiting(self, part: str) -> None:
+        for o in self.of(part, list(self.book.orders)):
+            bar = self.today.get(o.ticker)
+            if o.action == "BUY" and o.limit is not None and bar and self._active(o):
+                if bar["low"] <= o.limit:
+                    self._try_buy(o, o.limit)
+
+    def protect(self, part: str) -> None:
+        for t, p in list(self.book.positions.items()):
+            bar = self.today.get(t)
+            if bar and is_crypto(t) == (part == "crypto") and p.stop and bar["low"] <= p.stop:
+                self.sell(t, p.stop, "protective", self._unique(t))
+
+    def expire(self) -> None:
+        for o in list(self.book.orders):
+            if o.expires and o.expires <= self.step.day:
+                self.emit("expire", id=o.id, ticker=o.ticker, limit=o.limit)
+
+    # -- machines --
+
+    def _carry_out(self, plan: Plan) -> None:
+        """Hold `plan.wanted` in equal parts of 99.5% of the book, at the opening.
+
+        A frozen name is neither bought nor sold: a wanted one not held leaves its
+        share in cash, a held one keeps its place in the book.
+        """
+        book, frozen = self.book, self.work.season.frozen
+        wanted = list(plan.wanted)
+        if not (plan.only_if_changed and set(wanted) == set(book.positions)):
+            opens = {
+                t: self.today[t]["open"] if t in self.today else self.work.season.closes[t]
+                for t in {*book.positions, *(w for w in wanted if w not in frozen)}
+            }
+            worth = {t: p.shares * opens[t] for t, p in book.positions.items()}
+            invest = MACHINE_INVESTS * (book.cash + sum(worth.values()))
+            for t in [t for t in worth if t not in wanted and t not in frozen]:
+                self.sell(t, opens[t], "machine", f"{plan.id}-{t}")
+            free = [t for t in wanted if t not in frozen]
+            stuck = sum(w for t, w in worth.items() if t in frozen)
+            if free:
+                part = max(0.0, min(invest / len(wanted), (invest - stuck) / len(free)))
+                gap = {t: part - worth.get(t, 0.0) for t in free}
+                for t in [t for t in free if gap[t] < -CENT]:
+                    self.sell(
+                        t, opens[t], "machine", f"{plan.id}-{t}",
+                        shares=-gap[t] / opens[t], partial=True,
+                    )
+                for t in [t for t in free if gap[t] > CENT]:
+                    usd = min(gap[t], _affordable(t, book.cash))
+                    if usd > CENT:
+                        self.buy(f"{plan.id}-{t}", t, usd, opens[t], None, "machine")
+        left = sorted(t for t in {*wanted, *book.positions} if t in frozen)
+        self.emit("plan-done", id=plan.id, frozen=left)
+
+
+def _affordable(t: str, cash: float) -> float:
+    if is_crypto(t):
+        return cash / 1.004
+    return min(cash - 1.0, cash / 1.0005)
+
+
+def _shown(o: Order) -> Event:
+    fields = ("action", "ticker", "usd", "stop", "limit", "why")
+    return {k: v for k in fields if (v := getattr(o, k)) not in (None, "")}
+
+
+# --- sessions -----------------------------------------------------------------
+
+
+def _check_session(season: Season, cal: Calendar, session: date, saved_at: datetime) -> None:
+    if saved_at.tzinfo is None:
+        raise ValueError("saved_at needs a time zone")
+    if session not in cal.sessions:
+        raise SessionRefused(f"no session on {session}")
+    if saved_at >= cal.deadline(session):
+        raise SessionRefused(f"the session of {session} is lost: too late to save it")
+    for step in pending_steps(season, cal):
+        if step == Step(session, "stocks") or cal.complete_at(step) <= saved_at:
+            raise SessionRefused(f"{step.key} is not settled yet")
+
+
+def submit(
+    season: Season,
+    cal: Calendar,
+    account: str,
+    session: date,
+    saved_at: datetime,
+    answer: Mapping[str, Any] | None,
+    absent: str = "no answer",
+) -> tuple[Season, list[Event]]:
+    """Save one character's session: its orders, each kept or refused.
+
+    `answer` is `{"orders": [...]}` as the character wrote it, or None when it sits
+    out, with the reason in `absent`. A refused order is recorded exactly as given
+    and dropped. It is never corrected and never asked for again.
+    """
+    _check_session(season, cal, session, saved_at)
+    if account not in CHARACTERS:
+        raise ValueError(f"{account} is not a character")
+    if season.books[account].session == session:
+        raise SessionRefused(f"{account} already played the session of {session}")
+    work = _Work(season)
+    head = dict(account=account, day=str(session), saved_at=saved_at.isoformat())
+    if answer is None:
+        work.emit("session", **head, status="absent", why=absent)
+        return work.result
+    work.emit("session", **head, status="played")
+
+    raw = answer.get("orders") or []
+    raw = raw if isinstance(raw, list) else [raw]
+    numbered = list(enumerate(raw, 1))
+    # Sales first: they free a place and cash for the purchases beside them.
+    numbered.sort(key=lambda p: not (isinstance(p[1], Mapping) and p[1].get("action") == "SELL"))
+    for n, o in numbered:
+        id_ = f"{session}-{account}-{n}"
+        order, reason = _judge(work.season, cal, account, session, saved_at, id_, o)
+        if reason:
+            work.emit(
+                "refuse", account=account, day=str(session), id=id_, stage="saving",
+                reason=reason, order=_as_given(o),
+            )
+        else:
+            fields = {k: v for k, v in vars(order).items() if v is not None}
+            fields = {k: str(v) if isinstance(v, date) else v for k, v in fields.items()}
+            work.emit("order", account=account, **fields)
+    return work.result
+
+
+def _number(x: Any) -> float | None:
+    """A finite number above zero, or None. Numbers written as text are accepted."""
+    if isinstance(x, bool):
+        return None
+    try:
+        x = float(x)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return x if math.isfinite(x) and x > 0 else None
+
+
+def _as_given(o: Any) -> Any:
+    """What the character wrote, in a form that can be saved and shown."""
+    if not isinstance(o, Mapping):
+        return str(o)[:300]
+    keep = ("action", "ticker", "usd", "stop", "new_stop", "limit", "why")
+    simple = (int, str, type(None))
+    return {
+        k: v if isinstance(v, simple) or (isinstance(v, float) and math.isfinite(v)) else str(v)[:300]
+        for k in keep
+        if k in o
+        for v in [o[k]]
+    }
+
+
+def _absurd(stop: float, reference: float) -> bool:
+    return not (
+        STOP_FARTHEST * reference * (1 - EPS) <= stop <= STOP_NEAREST * reference * (1 + EPS)
+    )
+
+
+def _judge(
+    season: Season, cal: Calendar, account: str, session: date, saved_at: datetime,
+    id_: str, o: Any,
+) -> tuple[Order | None, str | None]:
+    book = season.books[account]
+    if session == cal.end:
+        return None, "the last session takes no new orders"
+    if not isinstance(o, Mapping) or o.get("action") not in ("BUY", "SELL", "MOVE_STOP"):
+        return None, "not an order"
+    action, t = o["action"], o.get("ticker")
+    if not isinstance(t, str) or t not in LISTS[account]:
+        return None, "not on the list"
+    # Released but never priced yet: there is no last close to measure against.
+    if t not in season.closes or (t in season.frozen and action != "MOVE_STOP"):
+        return None, "the name is frozen"
+    day = cal.fill_day(t, saved_at)
+    part = "crypto" if is_crypto(t) else "stocks"
+    if not any(s.day == day and part in s.covers for s in pending_steps(season, cal)):
+        raise SessionRefused(f"{day} is already settled: an order cannot fill in the past")
+    selling = {x.ticker for x in book.orders if x.action == "SELL"}
+    kept = {h: p for h, p in book.positions.items() if h not in selling}
+    why = str(o.get("why") or "")
+
+    if action == "SELL":
+        if t not in kept:
+            return None, "not held"
+        return Order(id_, action, t, day, why=why), None
+
+    if action == "MOVE_STOP":
+        if t not in kept:
+            return None, "not held"
+        stop = _number(o.get("new_stop") or o.get("stop"))
+        if stop is None:
+            return None, "no protective price"
+        if _absurd(stop, season.closes[t]):
+            return None, "absurd protective price"
+        return Order(id_, action, t, day, stop=stop, why=why), None
+
+    usd, stop, limit = _number(o.get("usd")), _number(o.get("stop")), None
+    if usd is None:
+        return None, "no amount"
+    if o.get("limit"):
+        limit = _number(o["limit"])
+        if limit is None or limit >= season.closes[t]:
+            return None, "the waiting price is not below the last close"
+    if stop is None:
+        return None, "no protective price"
+    if _absurd(stop, limit or season.closes[t]):
+        return None, "absurd protective price"
+    buys = [x for x in book.orders if x.action == "BUY"]
+    if limit and any(x.limit and x.ticker == t for x in buys):
+        return None, "already one waiting purchase on this name"
+    if len({*kept, *(x.ticker for x in buys), t}) > MAX_HOLDINGS:
+        return None, "more than five holdings"
+    held = kept[t].shares * season.closes[t] if t in kept else 0.0
+    planned = held + sum(x.usd for x in buys if x.ticker == t) + usd
+    if planned > MAX_WEIGHT * value(book, season.closes) * (1 + EPS):
+        return None, "more than 40% of the book in one name"
+    expires = cal.next_session(session) if limit else None
+    return Order(id_, action, t, day, usd, stop, limit, expires, why), None
+
+
+# --- machines -----------------------------------------------------------------
+
+
+def momentum_3(history: Mapping[str, Sequence[float]]) -> list[str]:
+    """The three biggest risers over the last 21 trading days; ties keep list order."""
+    names = LISTS["momentum-3"]
+    if short := [t for t in names if len(history[t]) < 22]:
+        raise ValueError(f"fewer than 22 closes for {short}")
+    rise = {t: history[t][-1] / history[t][-22] for t in names}
+    return sorted(names, key=lambda t: -rise[t])[:3]
+
+
+def the_200(closes: Sequence[float]) -> list[str]:
+    if len(closes) < 200:
+        raise ValueError("fewer than 200 closes for bitcoin")
+    return ["BTC-USD"] if closes[-1] > math.fsum(closes[-200:]) / 200 else []
+
+
+def the_coin(week: int, seed: str = COIN_SEED) -> list[str]:
+    return random.Random(seed.format(week=week)).sample(list(LISTS["the-coin"]), 5)
+
+
+def run_machines(
+    season: Season,
+    cal: Calendar,
+    session: date,
+    saved_at: datetime,
+    history: Callable[[str, date], Sequence[float]],
+    coin_seed: str = COIN_SEED,
+) -> tuple[Season, list[Event]]:
+    """Save the machines' choices. `history(ticker, day)` gives closes up to `day`.
+
+    Weekly machines choose at the first session of the week that is held and is
+    not a Monday holiday. The choice is saved, so it is never worked out again.
+    """
+    _check_session(season, cal, session, saved_at)
+    work = _Work(season)
+    if session == cal.end or cal.machines_rest(session):
+        return work.result
+    week = cal.week(session)
+
+    def closes(t: str) -> Sequence[float]:
+        # A name frozen since the first day has no sound close of its own yet.
+        return history(t, season.close_day.get(t, cal.eve))
+
+    for machine in MACHINES:
+        book = work.season.books[machine]
+        if book.session == session:
+            continue
+        if machine != "the-200" and book.acted_week == week:
+            continue
+        if machine == "buy-and-forget" and book.acted_week:
+            continue
+        if machine == "momentum-3":
+            wanted = momentum_3({t: closes(t) for t in LISTS[machine]})
+        elif machine == "the-200":
+            wanted = the_200(closes("BTC-USD"))
+        elif machine == "the-coin":
+            wanted = the_coin(week, coin_seed)
+        else:
+            wanted = list(LISTS[machine])
+        work.emit("session", account=machine, day=str(session),
+                  saved_at=saved_at.isoformat(), status="played")
+        work.emit(
+            "plan", account=machine, id=f"{session}-{machine}", week=week,
+            day=str(cal.fill_day(wanted[0] if wanted else LISTS[machine][0], saved_at)),
+            wanted=wanted, only_if_changed=machine == "the-200",
+        )
+    return work.result
+
+
+# --- score --------------------------------------------------------------------
+
+
+def _duel(a: str, b: str, *tables: Mapping[str, float]) -> str | None:
+    """The better of two on the first table where they differ, or None: a draw."""
+    for table in tables:
+        if table[a] != table[b]:
+            return a if table[a] > table[b] else b
+    return None
+
+
+def _score(season: Season, day: str, week: int) -> Event:
+    values = {a: value(b, season.closes) for a, b in season.books.items()}
+    weekly = {a: percent(v, season.books[a].counted) for a, v in values.items()}
+    total = {a: percent(v, season.capital) for a, v in values.items()}
+    rank = {c: (weekly[c], total[c]) for c in CHARACTERS}
+    best, worst = max(rank.values()), min(rank.values())
+    return {
+        "kind": "score",
+        "day": day,
+        "week": week,
+        "values": values,
+        "week_score": weekly,
+        "season_score": total,
+        "duels": {c: _duel(c, m, weekly, total) for c, m in DUELS.items()},
+        "ranking": sorted(CHARACTERS, key=lambda c: -total[c]),
+        # Usually one name each. Several when even the season scores are level:
+        # the rules do not say who then rewrites whose bio.
+        "first": [c for c in CHARACTERS if rank[c] == best],
+        "last": [c for c in CHARACTERS if rank[c] == worst],
+    }
+
+
+def final_duels(season: Season) -> dict[str, str | None]:
+    """Who won each duel at the end: the season score alone; level is a draw."""
+    total = season.scores[-1]["season_score"]
+    return {c: _duel(c, m, total) for c, m in DUELS.items()}

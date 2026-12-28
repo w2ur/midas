@@ -187,6 +187,13 @@ jobs:
       - name: Check published rows are append-only
         run: python scripts/check_append_only.py --base HEAD^ --head HEAD
 
+      # Season 2 keeps its own record under v2/data/, with a stricter rule: its
+      # files only grow, and no commit can declare an exception. `always()` so
+      # that a red season 1 never hides season 2. Standard library only.
+      - name: Check season 2's published results never change
+        if: always()
+        run: python v2/check_published.py --base HEAD^ --head HEAD
+
   check:
     needs: target
     runs-on: ubuntu-latest
@@ -539,7 +546,9 @@ jobs:
               subject (or `[restate]` line of its own); the session, the bot and
               a cloud Claude Code session cannot declare. Either the move was
               unintended, or the disclosure is missing — a human re-lands it
-              under their own identity.
+              under their own identity. The same job checks season 2's record
+              under `v2/data/` (`v2/check_published.py`), which no commit may
+              change, declared or not: put the published bytes back.
             - `check` — a session or weekend-refresh commit skipped a
               load-bearing step (journals, baselines, manager-review,
               `current.json` on a refresh).
