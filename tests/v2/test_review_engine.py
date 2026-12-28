@@ -623,7 +623,7 @@ def test_a_release_holds(world):
     world.level("NVDA", "02-04", 65.0)
     world.evening("02-05")
     assert set(world.season.frozen) == {"NVDA"}
-    world.keep(release(world.season, "NVDA", day("02-05"), "a real fall, checked"))
+    world.keep(release(world.season, "NVDA", day("02-05"), "checked", world.splits, "real move"))
     world.evening("02-12")
     assert world.season.frozen == {} and world.season.closes["NVDA"] == 65
     # The doubt is back for the next surprise: a release is not a pass for ever.
@@ -684,3 +684,67 @@ def test_a_name_frozen_while_its_purchase_is_on_hold_is_neither_bought_nor_sold(
     assert world.refusals("frenchie") == ["the name is frozen"]
     assert world.fills("frenchie")[-1][2] == "BTC-USD"
     assert world.book("frenchie").positions["KO"].stop == 97
+
+
+# --- the third review: a release says which unit the price is in ------------------------------
+# Regression: 988a92e44, for every test below.
+
+
+@pytest.fixture
+def both_units(world):
+    """Split 10-for-1 on Wednesday 10. The store holds 100 up to Wednesday 3 and 10
+    from Thursday 4: NVDA is frozen that Thursday."""
+    world.play("yolo", "02-01", buy("NVDA", 4000, 90))
+    world.play("yolo", "02-03")
+    world.splits[day("02-10")] = {"NVDA": 10.0}
+    world.level("NVDA", "02-04", 10.0)
+    world.evening("02-05")
+    assert set(world.season.frozen) == {"NVDA"}
+    return world
+
+
+def test_a_release_as_already_divided_keeps_the_money(both_units):
+    from v2.duel.engine import release
+
+    world = both_units
+    world.keep(release(world.season, "NVDA", day("02-05"), "ok", world.splits, "already divided"))
+    world.evening("02-08")
+    assert world.season.frozen == {} and world.season.closes["NVDA"] == near(100)
+    world.evening("02-12")
+    assert world.season.frozen == {} and world.season.closes["NVDA"] == near(10)
+    assert world.worth("yolo") == near(9998) and len(world.fills("yolo")) == 1
+
+
+def test_a_release_without_the_unit_is_refused_while_a_split_is_ahead(both_units):
+    from v2.duel.engine import release
+
+    world = both_units
+    for unit in (None, "checked"):
+        with pytest.raises(ValueError, match="already divided"):
+            release(world.season, "NVDA", day("02-05"), "ok", world.splits, unit)
+    # Once the split has happened there is one unit left, and nothing to state.
+    world.evening("02-10")
+    world.keep(release(world.season, "NVDA", day("02-10"), "ok", world.splits))
+    world.evening("02-12")
+    assert world.season.frozen == {} and world.worth("yolo") == near(9998)
+
+
+def test_a_release_by_a_caller_that_forgot_the_split_freezes_again_and_loses_nothing(both_units):
+    from v2.duel.engine import release
+
+    world = both_units
+    world.keep(release(world.season, "NVDA", day("02-05"), "ok"))
+    world.evening("02-10")
+    assert set(world.season.frozen) == {"NVDA"}
+    assert world.worth("yolo") == near(9998) and len(world.fills("yolo")) == 1
+
+
+def test_a_stated_unit_settles_a_doubt_and_never_contradicts_clear_prices(both_units):
+    """The supplier put its file back in one unit after the check."""
+    from v2.duel.engine import release
+
+    world = both_units
+    world.keep(release(world.season, "NVDA", day("02-05"), "ok", world.splits, "already divided"))
+    world.level("NVDA", "02-04", 100.0)
+    world.evening("02-08")
+    assert world.season.closes["NVDA"] == near(100) and world.season.frozen == {}

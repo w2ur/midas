@@ -143,7 +143,8 @@ class Season:
     closes: dict[str, float] = field(default_factory=dict)  # last sound prices
     close_day: dict[str, date] = field(default_factory=dict)
     frozen: dict[str, date] = field(default_factory=dict)
-    released: set[str] = field(default_factory=set)  # checked by hand, not priced since
+    #: Checked by hand and not priced since, with the unit stated then, if any.
+    released: dict[str, str | None] = field(default_factory=dict)
     settled: Step | None = None
     scores: list[Event] = field(default_factory=list)
     ids: set[str] = field(default_factory=set)
@@ -193,7 +194,7 @@ def apply(season: Season, event: Event) -> None:
         season.frozen[event["ticker"]] = date.fromisoformat(event["day"])
     elif kind == "release":
         del season.frozen[event["ticker"]]
-        season.released.add(event["ticker"])
+        season.released[event["ticker"]] = event.get("unit")
     elif kind == "session":
         session = date.fromisoformat(event["day"])
         if book.session and session <= book.session:
@@ -247,7 +248,8 @@ def apply(season: Season, event: Event) -> None:
         if last and (day < last.day or (day == last.day and not second_half)):
             raise LedgerError(f"{day} {event['part']} is settled twice")
         season.closes.update(event["closes"])
-        season.released -= set(event["closes"])
+        for t in event["closes"]:
+            season.released.pop(t, None)
         season.close_day.update(dict.fromkeys(event["closes"], day))
         season.settled = Step(day, event["part"])
         if event["part"] != "stocks":
@@ -354,12 +356,30 @@ def freeze(season: Season, ticker: str, day: date, why: str) -> tuple[Season, li
     return work.result
 
 
-def release(season: Season, ticker: str, day: date, why: str) -> tuple[Season, list[Event]]:
-    """Let a checked name trade again, from the next step to settle."""
+DIVIDED, REAL_MOVE = "already divided", "real move"
+
+
+def release(
+    season: Season,
+    ticker: str,
+    day: date,
+    why: str,
+    splits: Mapping[date, Mapping[str, float]] | None = None,
+    unit: str | None = None,
+) -> tuple[Season, list[Event]]:
+    """Let a checked name trade again, from the next step to settle.
+
+    While one of the `splits` is ahead for it, say what its price is: "already
+    divided", or a "real move" in the old unit. Forgetting `splits` loses nothing:
+    if the unit is then in doubt, settling freezes the name again.
+    """
     if ticker not in season.frozen:
         raise ValueError(f"{ticker} is not frozen")
+    ahead = any(d > day and ticker in s for d, s in (splits or {}).items())
+    if unit not in (DIVIDED, REAL_MOVE) and (ahead or unit is not None):
+        raise ValueError(f"{ticker}: is its price {DIVIDED!r} or a {REAL_MOVE!r}?")
     work = _Work(season)
-    work.emit("release", day=str(day), ticker=ticker, why=why)
+    work.emit("release", day=str(day), ticker=ticker, why=why, **({"unit": unit} if unit else {}))
     return work.result
 
 
@@ -440,7 +460,7 @@ def _in_our_unit(
     with the close saved that day, it shows the unit without being fooled by a real
     move. But the price files can hold both units side by side for a few days, so
     the price itself must then agree. If it does not, None: a person must check.
-    A `release` settles that doubt, once, in favour of the supplier's previous bar.
+    The unit stated in a `release` settles that doubt, once.
     """
     ratios = [math.prod(ahead[:n]) for n in range(len(ahead) + 1)]
 
@@ -453,8 +473,11 @@ def _in_our_unit(
         saved = next((float(b["close"]) for b in before if sound(b)), None)
     elif sound(b := bars(t, season.close_day[t])):
         unit = nearest(b["close"] / saved)
-    if saved and t not in season.released and nearest(bar["close"] / saved) != unit:
-        return None
+    if saved and (seen := nearest(bar["close"] / saved)) != unit:
+        stated = season.released.get(t)
+        if stated is None:
+            return None
+        unit = 1.0 if stated == REAL_MOVE else seen if seen != 1 else unit
     return {k: bar[k] * unit for k in ("open", "high", "low", "close")}
 
 
