@@ -127,21 +127,27 @@ _FEW = r"(?:[\w']+ ){0,2}"  # "really", "the whole", "some more"
 _CROWD = r"(?:everyone|everybody|folks|guys|people|friends|readers|investors)"
 #: Words that may stand before an order without changing it.
 _LEAD = r"(?:(?:so|now|just|go|ok|okay|and|then|please|today)\b,? )*"
+_NOT_ASKED = r"(?![^.!?\n]*\?)"  # "Sell gold? Never."
+_GAIN = r"(?:returns?|profits?|gains?|winnings|income|rendements?|bénéfices?)\b"
 _ADVICE = [
     re.compile(p, re.I)
     for p in (
         rf"\b(?:you|{_CROWD}) {_FEW}(?:should|must|ought to|need to|had better)"
         rf" {_FEW}(?:(?:buy|sell|invest)\b|(?:hold|short|own) {_FEW}{_ASSET})",
         r"\b(?:i|we) (?:\w+ )?(?:recommend|advise)\b|\bmy advice\b|\b(?:financial|investment) advice\b",
-        rf"(?:(?:^|[.!?:;(\"“])\s*|\b{_CROWD}, |\bplease,? ){_LEAD}{_TRADE} {_FEW}{_ASSET}",
-        r"\b(?:guaranteed|risk-free|can't lose|cannot lose|sans risque|garantie?s?)\b",
+        rf"(?:(?:^|[.!?:;(\"“])\s*|\b{_CROWD}, |\bplease,? ){_LEAD}{_TRADE} {_FEW}{_ASSET}{_NOT_ASKED}",
+        r"\b(?:risk-free|can't lose|cannot lose|sans risque)\b",
+        # "Guaranteed laughs" promises nothing; "no guaranteed returns" is honest.
+        rf"(?<!\bno )(?<!\bnot )\bguaranteed {_FEW}(?:{_GAIN}|to {_FEW}(?:rise|win|double|make|pay|go up)\b)",
+        rf"\b{_GAIN} {_FEW}(?<!\bnot )(?:guaranteed|garantie?s?)\b|\bgarantie?s? (?:de |un |des )?{_GAIN}",
         r"\b(?:vous devriez|tu devrais|il faut|vous devez|tu dois) (?:[\w']+ ){0,2}"
-        r"(?:acheter|vendre|investir|garder)\b",
+        rf"(?:(?:acheter|vendre|investir)\b|garder {_FEW}{_ASSET})",
         r"\b(?:je (?:vous |te )?(?:recommande|conseille)|mon conseil)\b",
         # Said to the readers: nobody calls one rival "vous" here, save to mock him
         # ("achetez-vous un chapeau"), and "vous achetez" states a fact.
-        r"(?<!vous )\b(?:achetez|vendez|investissez)\b(?!-vous)",
-        rf"(?:^|[.!?:;]\s*)(?:achète|vends) {_FEW}(?:l')?{_ASSET}",
+        rf"(?<!vous )(?<!\bne )(?<!\bn')\b(?:achetez|vendez|investissez)\b(?!-vous){_NOT_ASKED}",
+        rf"\bn(?:e |')(?:achetez|vendez) {_FEW}{_ASSET}{_NOT_ASKED}",
+        rf"(?:^|[.!?:;]\s*)(?:achète|vends) {_FEW}(?:l')?{_ASSET}{_NOT_ASKED}",
     )
 ]
 
@@ -170,6 +176,8 @@ _FIRST_NAMES = set(
     "carolyn catherine maria heather diane julie joyce victoria martha andrea hannah jacqueline "
     "francois nicolas jacques olivier philippe xavier vincent bruno ursula angela vladimir".split()
 )
+#: These are also words ("roger that", "une pierre"): they need their capital.
+_NEED_CAPITAL = set("pierre jean frank roger joe".split())
 #: First names that are also ordinary words: only with a capital, before a name.
 _AMBIGUOUS = set("mark bill ray grant jack will rob art gene dean chase drew rose grace joy hope".split())
 #: Companies named after people: "Walt Disney" is a man, "Disney" a holding.
@@ -260,7 +268,8 @@ def people_in(text: str) -> list[str]:
         shouted = word.isupper() and len(word) > 1
         capital = word[:1].isupper() and not shouted
         strange = not _ordinary(low) and not parts <= _KNOWN
-        if parts & _SURNAMES or parts & _FIRST_NAMES:
+        first = parts & _FIRST_NAMES
+        if parts & _SURNAMES or (first and (word[:1].isupper() or first - _NEED_CAPITAL)):
             found.append(word)
         elif re.search(r"[a-z][A-Z]", word) and strange and _hidden_name(word):
             found.append(word)

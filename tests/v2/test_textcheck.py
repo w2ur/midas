@@ -62,7 +62,7 @@ def test_a_figure_of_the_data_may_be_rounded_or_written_the_french_way(text):
 @pytest.mark.parametrize("text", [
     "You should buy gold.", "Everyone must sell now.", "Buy NVDA now.", "My advice: patience.",
     "Vous devriez acheter de l'or.", "Je vous conseille l'argent.", "Achetez de l'or !",
-    "It is guaranteed.",
+    "The profit is guaranteed.",
 ])
 def test_investment_advice_worded_as_advice_is_removed(text):
     assert check(text).reasons == ["reads as investment advice"]

@@ -40,7 +40,7 @@ def never(prompt):
 @pytest.mark.parametrize("text", [
     "Buy $NVDA now!", "Everyone, buy NVDA.", "Please buy NVDA.", "You should really buy NVDA.",
     "Achetez de l’or !", "You can’t lose with NVDA", "Vous devriez vraiment acheter NVDA",
-    "N'achetez pas", "Vendez tout, vendez vos Tesla !", "Buy the whole gold shelf",
+    "N'achetez pas l'or !", "Vendez tout, vendez vos Tesla !", "Buy the whole gold shelf",
     "Folks, now sell your Tesla.", "Tu devrais vite vendre.",
 ])
 def test_advice_in_other_clothes(text):
@@ -78,3 +78,33 @@ def test_figures_with_words_or_without_a_zero(text):
 
 def test_the_same_spellings_pass_when_the_data_says_so():
     assert unknown_figures("3 thousand, .5%, ½, 3 mille, 4k", [3000, 0.5, 4000]) == []
+
+
+# The second review. Regression: cb9ce072b, for every test below.
+
+
+@pytest.mark.parametrize("text", [
+    "Il faut garder son calme, disait le capitaine du Titanic.",
+    "YOLO, tu dois garder ton sang-froid, pas ton Nvidia.",
+    "Sell gold? Over my dead body.", "Vendez l'or ? Jamais de la vie.",
+    "Ne vendez pas la peau de l'ours, surtout pas la mienne.", "N'achetez pas !",
+    "Guaranteed laughs, no guaranteed returns.", "Garantie de rien, plaisir de tout.",
+])
+def test_a_joke_with_the_words_of_advice_is_a_joke(text):
+    assert "reads as investment advice" not in check_post(text, [], never, "").reasons
+
+
+@pytest.mark.parametrize("text", [
+    "Guaranteed returns with NVDA", "Guaranteed profit!", "Profits are guaranteed.", "It is risk-free",
+    "NVDA is guaranteed to go up", "Gains garantis !", "Rendement garanti", "Des profits garantis",
+    "Why wait? Buy NVDA.", "Ne vendez pas vos actions", "Il faut garder l'or", "Sell gold. Why not?",
+])
+def test_real_advice_stays_refused(text):
+    assert check_post(text, [], never, "").reasons == ["reads as investment advice"]
+
+
+@pytest.mark.parametrize("word", ["pierre", "jean", "frank", "roger", "joe"])
+def test_first_names_that_are_words_need_their_capital(word):
+    assert people_in(f"well {word} is here") == []
+    assert people_in(f"well {word.title()} is here") == [word.title()]
+    assert people_in(f"{word.upper()} is here") == [word.upper()]
