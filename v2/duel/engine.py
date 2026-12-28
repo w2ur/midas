@@ -30,7 +30,7 @@ import random
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from v2.duel.calendar import Calendar, Step
@@ -143,6 +143,7 @@ class Season:
     closes: dict[str, float] = field(default_factory=dict)  # last sound prices
     close_day: dict[str, date] = field(default_factory=dict)
     frozen: dict[str, date] = field(default_factory=dict)
+    released: set[str] = field(default_factory=set)  # checked by hand, not priced since
     settled: Step | None = None
     scores: list[Event] = field(default_factory=list)
     ids: set[str] = field(default_factory=set)
@@ -192,6 +193,7 @@ def apply(season: Season, event: Event) -> None:
         season.frozen[event["ticker"]] = date.fromisoformat(event["day"])
     elif kind == "release":
         del season.frozen[event["ticker"]]
+        season.released.add(event["ticker"])
     elif kind == "session":
         session = date.fromisoformat(event["day"])
         if book.session and session <= book.session:
@@ -245,6 +247,7 @@ def apply(season: Season, event: Event) -> None:
         if last and (day < last.day or (day == last.day and not second_half)):
             raise LedgerError(f"{day} {event['part']} is settled twice")
         season.closes.update(event["closes"])
+        season.released -= set(event["closes"])
         season.close_day.update(dict.fromkeys(event["closes"], day))
         season.settled = Step(day, event["part"])
         if event["part"] != "stocks":
@@ -427,24 +430,32 @@ def settle_for_session(
     return settle(season, cal, bars, min(now, evening), splits)
 
 
-def _unsplit(
-    t: str, bar: Mapping[str, float], last: float | None, ratio: float
+def _in_our_unit(
+    season: Season, bars: Bars, t: str, day: date, bar: Mapping[str, float],
+    ahead: Sequence[float],
 ) -> Mapping[str, float] | None:
-    """`bar`, from before a split already announced, in that day's own unit.
+    """`bar` in the unit of `day`, when splits (`ahead`, in order) come after it.
 
-    The supplier may have divided it already or not. Its close is compared with
-    the last saved one; when neither reading is clearly nearer, None: nobody can
-    tell, and the name must be checked by hand.
+    The supplier may have divided it already. Its own previous bar tells: compared
+    with the close saved that day, it shows the unit without being fooled by a real
+    move. But the price files can hold both units side by side for a few days, so
+    the price itself must then agree. If it does not, None: a person must check.
+    A `release` settles that doubt, once, in favour of the supplier's previous bar.
     """
-    if last is None:
+    ratios = [math.prod(ahead[:n]) for n in range(len(ahead) + 1)]
+
+    def nearest(x: float) -> float:
+        return min(ratios, key=lambda r: abs(math.log(x * r)))
+
+    unit, saved = 1.0, season.closes.get(t)
+    if saved is None:  # its first day: nothing of ours to compare with
+        before = (bars(t, day - timedelta(days=n)) for n in range(1, 8))
+        saved = next((float(b["close"]) for b in before if sound(b)), None)
+    elif sound(b := bars(t, season.close_day[t])):
+        unit = nearest(b["close"] / saved)
+    if saved and t not in season.released and nearest(bar["close"] / saved) != unit:
         return None
-    as_is = abs(math.log(bar["close"] / last))
-    divided = abs(math.log(bar["close"] * ratio / last))
-    if min(as_is, divided) > abs(math.log(ratio)) / 4:
-        return None
-    if as_is <= divided:
-        return bar
-    return {k: bar[k] * ratio for k in ("open", "high", "low", "close")}
+    return {k: bar[k] * unit for k in ("open", "high", "low", "close")}
 
 
 def _settle_step(
@@ -472,17 +483,17 @@ def _settle_step(
             if t in season.frozen:
                 continue
             bar, why = found.get(t), "price missing or unsound"
-            later = math.prod(s[t] for d, s in all_splits.items() if d > day and t in s)
-            if sound(bar) and later != 1:
-                bar = _unsplit(t, bar, season.closes.get(t), later)
-                why = "a split is coming and the price fits neither unit"
+            ahead = [all_splits[d][t] for d in sorted(all_splits) if d > day and t in all_splits[d]]
+            if sound(bar) and ahead:
+                bar = _in_our_unit(season, bars, t, day, bar, ahead)
+                why = "a split is coming and the price may already be divided"
             if sound(bar):
                 today[t] = bar
             else:
                 work.emit("freeze", day=str(day), ticker=t, why=why)
 
     for account in season.books:
-        desk = _Desk(work, account, step, today, last=day == cal.end)
+        desk = _Desk(work, account, step, today, count=day in cal.score_days)
         for part in step.covers:
             desk.opening(part)
         for part in step.covers:
@@ -507,10 +518,10 @@ class _Desk:
     """One account on one step."""
 
     def __init__(
-        self, work: _Work, account: str, step: Step, today: Mapping, last: bool
+        self, work: _Work, account: str, step: Step, today: Mapping, count: bool
     ) -> None:
         self.work, self.account, self.step, self.today = work, account, step, today
-        self.last = last  # no cryptocurrency half follows: nothing can be put on hold
+        self.count = count  # the week is scored today: nothing can be put on hold
 
     @property
     def book(self) -> Book:
@@ -592,6 +603,9 @@ class _Desk:
         `night` is the cash left once every cryptocurrency order has filled."""
         for o in [o for o in self.book.orders if o.hold]:
             hold = o.hold
+            if o.ticker in self.work.season.frozen:
+                self.refuse(o, "the name is frozen")
+                continue
             if self._fill_or_refuse(o, hold.price, night + hold.since_midnight):
                 night -= o.usd + fee_on(o.ticker, o.usd)
             # `protect` left this name alone: filled or not, its turn is now.
@@ -629,13 +643,16 @@ class _Desk:
         if is_crypto(o.ticker) or self.step.part != "stocks":
             return self._fill_or_refuse(o, price, min(self.book.cash, night))
 
-        # The stock half of a session day: midnight's cash is not known yet.
-        claimed, unclaimed, sold, more = self._midnight()
+        # The stock half of a session day: midnight's cash is not known yet. Wait
+        # for it only if it can change the answer, and never on the day of a score.
+        claimed, unclaimed, sold, most = self._midnight()
         cost = o.usd + fee_on(o.ticker, o.usd)
         fits = cost <= (self.book.cash - claimed) * (1 + EPS)
         fits = fits and len({*self.book.positions, o.ticker}) <= MAX_HOLDINGS
         unsure = unclaimed or any(x.hold for x in self.book.orders)
-        if not self.last and (unsure or (not fits and (claimed or more))):
+        could = cost <= (self.book.cash - claimed + sum(most.values())) * (1 + EPS)
+        could = could and len({*self.book.positions, o.ticker} - set(most)) <= MAX_HOLDINGS
+        if not self.count and could and (unsure or not fits):
             closes = self.work.season.closes
             cash = self.book.cash - claimed + math.fsum(
                 a - sale_fee(t, a) for t in sold for a in [self.book.positions[t].shares * closes[t]]
@@ -663,10 +680,10 @@ class _Desk:
             return True
         return False
 
-    def _midnight(self) -> tuple[float, bool, list[str], bool]:
+    def _midnight(self) -> tuple[float, bool, list[str], dict[str, float]]:
         """What today's midnight, not settled yet, may do to the cash: the cost of
         the coins it can certainly pay for, whether it has others to buy, the coins
-        ordered sold, and whether it may sell some (cash in, and a place free among the five)."""
+        ordered sold, and the most that each coin it may sell can bring in."""
         claimed, unclaimed, frozen = 0.0, False, self.work.season.frozen
         due = [
             o for o in self.of("crypto", self.book.orders)
@@ -680,10 +697,14 @@ class _Desk:
                 else:
                     unclaimed = True
         sold = [o.ticker for o in due if o.action == "SELL" and o.ticker in self.book.positions]
-        more = bool(sold) or any(
-            is_crypto(t) and p.stop and t not in frozen for t, p in self.book.positions.items()
-        )
-        return claimed, unclaimed, sold, more
+        moved = {o.ticker: o.stop for o in due if o.action == "MOVE_STOP"}
+        most = {}
+        for t, p in self.book.positions.items():
+            if t in sold:  # twice its last close: no opening at midnight comes near
+                most[t] = 2 * p.shares * self.work.season.closes[t]
+            elif is_crypto(t) and p.stop and t not in frozen:
+                most[t] = p.shares * max(p.stop, moved.get(t, 0.0))
+        return claimed, unclaimed, sold, most
 
     # -- during the day --
 
@@ -870,6 +891,8 @@ def _judge(
         return None, "the name is frozen"
     day = cal.fill_day(t, saved_at)
     part = "crypto" if is_crypto(t) else "stocks"
+    if not any(s.day == day and part in s.covers for s in cal.steps()):
+        return None, "the season ends before it could fill"
     if not any(s.day == day and part in s.covers for s in pending_steps(season, cal)):
         raise SessionRefused(f"{day} is already settled: an order cannot fill in the past")
     selling = {x.ticker for x in book.orders if x.action == "SELL"}

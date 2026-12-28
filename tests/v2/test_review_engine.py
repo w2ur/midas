@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.v2.helpers import World, buy, day, evening, sell
+from tests.v2.helpers import World, buy, day, evening, move, sell
 from v2.duel import cast
 from v2.duel.calendar import SEASON_2
 from v2.duel.engine import (
@@ -144,7 +144,8 @@ def test_a_split_known_before_the_previous_day_is_settled_loses_no_money(world, 
     world.play("yolo", "02-01", buy("NVDA", 4000, 90))
     world.play("yolo", "02-03")
     world.splits[day("02-05")] = {"NVDA": 10.0}
-    world.level("NVDA", "02-04", 10.0 if restated else 100.0)
+    if restated:
+        world.level("NVDA", "01-01", 10.0)
     world.level("NVDA", "02-05", 10.0)
     world.evening("02-05")
     assert len(world.fills("yolo")) == 1
@@ -153,11 +154,12 @@ def test_a_split_known_before_the_previous_day_is_settled_loses_no_money(world, 
 
 
 def test_when_nobody_can_tell_which_unit_a_price_is_in_the_name_is_frozen(world):
-    """100 before a 2-for-1 split, then 71: a fall of 29% or a rise of 42%?"""
+    """100 before a 2-for-1 split, then 65: a fall of 35%, or a price already halved
+    beside older ones that are not? The store can hold both units for some days."""
     world.play("yolo", "02-01", buy("NVDA", 4000, 90))
     world.play("yolo", "02-03")
     world.splits[day("02-05")] = {"NVDA": 2.0}
-    world.level("NVDA", "02-04", 71.0)
+    world.level("NVDA", "02-04", 65.0)
     world.evening("02-05")
     assert set(world.season.frozen) == {"NVDA"} and len(world.fills("yolo")) == 1
     assert world.worth("yolo") == near(9998)  # 80 shares at the last sound price, halved
@@ -203,10 +205,10 @@ def test_the_stock_it_paid_for_still_has_its_protective_sale_that_day(world):
 
 def test_a_coin_that_opens_below_its_protection_pays_too(world):
     world.play("frenchie", "02-01", buy("BTC-USD", 4000, 90), buy("ETH-USD", 3900, 75))
-    world.price("BTC-USD", "02-05", open=80)
-    world.price("KO", "02-05", open=100, low=94)
-    world.play("frenchie", "02-03", buy("KO", 3500, 90, limit=95))
-    world.midnight("02-05")
+    world.price("BTC-USD", "02-10", open=80)
+    world.price("KO", "02-10", open=100, low=94)
+    world.play("frenchie", "02-08", buy("KO", 3500, 90, limit=95))
+    world.midnight("02-10")
     assert world.refusals("frenchie") == []
     assert world.fills("frenchie")[-1][1:3] == ("BUY", "KO")
 
@@ -226,7 +228,7 @@ def test_a_purchase_on_hold_that_will_surely_fail_blocks_nothing_that_evening(wo
     refuse, the same evening, the order that takes its place among the five."""
     held = ["BTC-USD", "AAPL", "PG", "JNJ"]
     world.play("frenchie", "02-01", *[buy(t, 2300, 75) for t in held])
-    world.play("frenchie", "02-08", buy("KO", 3000, 90, limit=95), at=late("02-08"))
+    world.play("frenchie", "02-08", buy("KO", 2000, 90, limit=95), at=late("02-08"))
     world.price("KO", "02-10", open=100, low=94)
     world.play("frenchie", "02-10", buy("WMT", 500, 90))
     assert [e["ticker"] for e in world.events if e["kind"] == "hold"] == ["KO"]
@@ -321,10 +323,10 @@ def test_a_stock_sold_at_the_opening_and_a_coin_at_midnight_pay_together(world):
 
 def test_a_protective_sale_later_that_day_does_not_pay_for_the_purchase_before_it(world):
     world.play("frenchie", "02-01", buy("BTC-USD", 4000, 75), buy("AAPL", 4000, 95))
-    world.price("AAPL", "02-05", open=100, low=94)
-    world.price("KO", "02-05", open=100, low=94)
-    world.play("frenchie", "02-03", buy("KO", 3000, 90, limit=95))
-    world.midnight("02-05")
+    world.price("AAPL", "02-10", open=100, low=94)
+    world.price("KO", "02-10", open=100, low=94)
+    world.play("frenchie", "02-08", buy("KO", 3000, 90, limit=95))
+    world.midnight("02-10")
     assert held_back(world) == ["KO"]
     assert world.refusals("frenchie") == ["not enough cash when it fills"]
 
@@ -529,3 +531,156 @@ def test_a_sale_dropped_because_of_a_freeze_must_be_ordered_again(world):
 def test_the_rules_say_so(said):
     text = re.sub(r"\s+", " ", (ROOT / "v2/RULES.md").read_text("utf-8"))
     assert said in text
+
+
+# --- the second review of 28 December -------------------------------------------------------
+# Regression: 7f6088a27, for every test below.
+
+
+def on_friday(world):
+    """Holds bitcoin and ether, cash 2068.40; bitcoin is sold at Friday's midnight."""
+    world.play("frenchie", "02-01", buy("BTC-USD", 4000, 90), buy("ETH-USD", 3900, 75))
+    world.price("BTC-USD", "02-05", open=85)
+
+
+def test_a_friday_score_never_waits_for_a_purchase(world):
+    """KO closes at 120: on hold, its gain would have been missing from the score."""
+    on_friday(world)
+    world.price("KO", "02-05", open=100, low=90.5, close=120)
+    world.play("frenchie", "02-03", buy("KO", 3500, 90, limit=95))
+    world.evening("02-05")
+    assert held_back(world) == []
+    assert world.refusals("frenchie") == ["not enough cash when it fills"]
+    before = world.season.scores[-1]["values"]["frenchie"]
+    world.midnight("02-05")
+    assert [f[2] for f in world.fills("frenchie")] == ["BTC-USD", "ETH-USD", "BTC-USD"]
+    assert before == near(10000 - 16 - 15.6)
+
+
+def test_a_protective_sale_on_a_friday_is_in_that_friday_s_score(world):
+    world.play("frenchie", "02-01", buy("BTC-USD", 4000, 75), buy("KO", 2000, 95), buy("AAPL", 3900, 75))
+    world.price("KO", "02-05", open=100, low=80, close=82)
+    world.play("frenchie", "02-03", buy("KO", 1500, 79, limit=88))
+    world.evening("02-05")
+    assert world.fills("frenchie")[-1] == ("02-05", "SELL", "KO", 95, "protective")
+    assert "KO" not in world.book("frenchie").positions
+
+
+def test_a_friday_purchase_that_the_cash_covers_still_fills(world):
+    on_friday(world)
+    world.price("KO", "02-05", open=100, low=94)
+    world.play("frenchie", "02-03", buy("KO", 2000, 90, limit=95))
+    world.evening("02-05")
+    assert world.fills("frenchie")[-1][1:3] == ("BUY", "KO")
+
+
+def test_a_purchase_no_midnight_could_pay_for_is_refused_and_the_sale_done_at_once(world):
+    # Cash 64.05; bitcoin, 10 coins, cannot bring more than 750 below its protection.
+    world.play("frenchie", "02-01", buy("BTC-USD", 1000, 75), buy("KO", 2000, 95),
+               buy("AAPL", 3900, 75), buy("PG", 3000, 75))
+    world.price("KO", "02-10", open=100, low=80, close=82)
+    world.play("frenchie", "02-08", buy("KO", 1500, 79, limit=88))
+    world.evening("02-10")
+    assert held_back(world) == []
+    assert world.refusals("frenchie") == ["not enough cash when it fills"]
+    assert world.fills("frenchie")[-1] == ("02-10", "SELL", "KO", 95, "protective")
+
+
+def test_a_coin_order_too_late_for_the_season_is_refused_alone(world):
+    at = datetime(2027, 4, 8, 2, tzinfo=UTC)
+    world.play("satoshi", "04-05", buy("ETH-USD", 1000, 90))
+    new = world.play("satoshi", "04-07", buy("BTC-USD", 1000, 90), sell("ETH-USD"), at=at)
+    assert [e["kind"] for e in new] == ["session", "refuse", "refuse"]
+    new = world.play("frenchie", "04-07", buy("BTC-USD", 1000, 90), buy("KO", 1000, 90), at=at)
+    assert [(e["kind"], e.get("reason")) for e in new] == [
+        ("session", None), ("refuse", "the season ends before it could fill"), ("order", None)]
+    world.evening("04-09")
+    assert world.fills("frenchie")[-1][:3] == ("04-08", "BUY", "KO")
+
+
+def test_a_split_announced_long_before_freezes_nothing_on_the_first_day(world):
+    world.splits[day("03-10")] = {"NVDA": 4.0}
+    world.play("yolo", "02-01", buy("NVDA", 1000, 90))
+    world.evening("02-03")
+    assert world.season.frozen == {} and world.refusals("yolo") == []
+    assert world.book("yolo").positions["NVDA"].shares == near(10)
+
+
+@pytest.mark.parametrize("fall", [83.0, 80.0, 120.0])
+def test_a_real_move_before_a_split_is_a_move(world, fall):
+    world.splits[day("02-18")] = {"NVDA": 2.0}
+    world.play("yolo", "02-01", buy("NVDA", 4000, 72))
+    world.level("NVDA", "02-04", fall)
+    world.evening("02-05")
+    assert world.season.frozen == {} and world.season.closes["NVDA"] == fall
+
+
+def test_a_release_holds(world):
+    from v2.duel.engine import release
+
+    world.splits[day("02-18")] = {"NVDA": 2.0}
+    world.play("yolo", "02-01", buy("NVDA", 4000, 70))
+    world.level("NVDA", "02-04", 65.0)
+    world.evening("02-05")
+    assert set(world.season.frozen) == {"NVDA"}
+    world.keep(release(world.season, "NVDA", day("02-05"), "a real fall, checked"))
+    world.evening("02-12")
+    assert world.season.frozen == {} and world.season.closes["NVDA"] == 65
+    # The doubt is back for the next surprise: a release is not a pass for ever.
+    world.level("NVDA", "02-15", 40.0)
+    world.evening("02-17")
+    assert set(world.season.frozen) == {"NVDA"}
+
+
+def test_a_release_does_not_hide_a_price_already_divided(world):
+    from v2.duel.engine import release
+
+    world.play("yolo", "02-01", buy("NVDA", 4000, 90))
+    world.evening("02-03")
+    world.keep(freeze(world.season, "NVDA", day("02-03"), "odd"))
+    world.keep(release(world.season, "NVDA", day("02-03"), "checked"))
+    world.splits[day("02-05")] = {"NVDA": 10.0}
+    world.level("NVDA", "01-01", 10.0)
+    world.evening("02-05")
+    assert world.worth("yolo") == near(9998) and len(world.fills("yolo")) == 1
+
+
+def test_two_splits_ahead_one_already_in_the_prices(world):
+    world.play("yolo", "02-01", buy("NVDA", 4000, 90))
+    world.play("yolo", "02-03")
+    world.splits = {day("02-05"): {"NVDA": 4.0}, day("03-10"): {"NVDA": 10.0}}
+    world.level("NVDA", "01-01", 25.0)
+    world.evening("02-05")
+    assert world.worth("yolo") == near(9998) and world.season.frozen == {}
+    thursday = next(e for e in world.events if e["kind"] == "close" and e["day"] == "2027-02-04")
+    assert thursday["closes"]["NVDA"] == near(100)
+
+
+def test_a_first_price_already_divided_beside_older_ones_that_are_not_is_frozen(world):
+    world.splits[day("03-10")] = {"NVDA": 10.0}
+    world.level("NVDA", "02-01", 10.0)
+    world.evening("02-01")
+    assert set(world.season.frozen) == {"NVDA"}
+
+
+def test_a_protection_moved_at_midnight_counts_in_what_midnight_can_pay(world):
+    # Cash 181: with the old protection at 75 bitcoin brings at most 3000, not enough.
+    world.play("frenchie", "02-01", buy("BTC-USD", 4000, 75), buy("PG", 3900, 75), buy("AAPL", 1900, 75))
+    world.price("BTC-USD", "02-10", open=96)
+    world.price("KO", "02-10", open=100, low=94)
+    world.play("frenchie", "02-08", move("BTC-USD", 97), buy("KO", 3500, 90, limit=95), at=late("02-08"))
+    world.midnight("02-10")
+    assert [f[1:3] for f in world.fills("frenchie")[-2:]] == [("SELL", "BTC-USD"), ("BUY", "KO")]
+
+
+def test_a_name_frozen_while_its_purchase_is_on_hold_is_neither_bought_nor_sold(world):
+    world.play("frenchie", "02-01", buy("BTC-USD", 4000, 75), buy("KO", 50, 97), buy("AAPL", 4000, 75))
+    world.play("frenchie", "02-08", sell("BTC-USD"), buy("KO", 3900, 80, limit=95), at=late("02-08"))
+    world.price("KO", "02-10", open=100, low=94)
+    world.evening("02-10")
+    assert held_back(world) == ["KO"]
+    world.keep(freeze(world.season, "KO", day("02-10"), "odd"))
+    world.midnight("02-10")
+    assert world.refusals("frenchie") == ["the name is frozen"]
+    assert world.fills("frenchie")[-1][2] == "BTC-USD"
+    assert world.book("frenchie").positions["KO"].stop == 97
