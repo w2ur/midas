@@ -117,3 +117,14 @@ def test_a_dispatched_run_checks_its_commit_against_the_one_before(origin, tmp_p
     (origin / "v2/data/s/posts.jsonl").write_text('{"p": "rewritten"}\n')
     commit(origin, "rewrite")
     assert ci(origin, tmp_path, "", event="workflow_dispatch")[SEASON_2_STEP] == 1
+
+
+def test_a_draft_left_by_a_crash_is_never_published(origin, tmp_path):
+    """Regression: 7f6088a27. Git ignores it; committed by force, the gate does too."""
+    name = "v2/data/s/ledger.jsonl.tmp"
+    assert subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", name]).returncode == 0
+    (origin / name).write_text("half a li")
+    before = commit(origin, "a draft slipped in")
+    (origin / name).unlink()
+    commit(origin, "and out")
+    assert ci(origin, tmp_path, before)[SEASON_2_STEP] == 0

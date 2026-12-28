@@ -19,6 +19,8 @@ data/market/today.json
 # orphan behind, and fetch-ohlcv.yml does a blanket `git add data/market/ohlcv/`
 # — so without this it would be committed into the store permanently.
 data/market/ohlcv/*.tmp
+# Same for a season 2 ledger being saved (v2/duel/ledger.py).
+v2/data/**/*.tmp
 # Nightly settlement-window shadow reports (fetch_ohlcv.py --settlement-shadow):
 # measurement output, uploaded as a workflow artifact, never committed.
 data/market/settlement_shadow/

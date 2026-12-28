@@ -9,6 +9,8 @@ Between the two commits, under `v2/data/`:
 - any other file must stay byte for byte the same;
 - none may disappear.
 
+A `.tmp` file is a draft that a crash left behind, not something published.
+
 At `--head`, every `ledger.jsonl` must also replay: each amount, fee, balance
 and score is checked again from the saved events alone, with no price file.
 
@@ -46,7 +48,7 @@ def files_at(repo: Path, ref: str) -> dict[str, str]:
     out = _git(repo, "ls-tree", "-r", "-z", "--full-tree", ref, "--", PUBLISHED)
     files = {}
     for entry in out.decode().split("\0"):
-        if entry:
+        if entry and not entry.endswith(".tmp"):
             meta, path = entry.split("\t", 1)
             files[path] = meta.split()[2]
     return files
