@@ -29,7 +29,20 @@ CONFIG = json.loads((Path(__file__).resolve().parents[1] / "config.json").read_t
 #: (url, JSON body or None for a GET, seconds) -> (HTTP status, 0 if none; body)
 Transport = Callable[[str, dict | None, int], tuple[int, str]]
 
-_KEYS = re.compile(r"\b(?:gsk_|sk-)[A-Za-z0-9_-]{8,}|(?i:bearer)\s+\S+")
+#: Anything shaped like a key: the known prefixes, whatever follows a word such as
+#: "api_key" or "token", and any unbroken run of 32 letters and digits (Mistral's).
+_KEYS = re.compile(
+    r"\b(?:gsk_|sk-)[A-Za-z0-9_-]{8,}"
+    r"|bearer\s+\S+"
+    r"|(?:api[_-]?key|secret|token|password|authorization)[\"']?\s*[:=]\s*\S+"
+    r"|[A-Za-z0-9]{32,}",
+    re.I,
+)
+
+
+def _hide_keys(text: str) -> str:
+    """Hide first, cut to length afterwards: half a key is still a leak."""
+    return _KEYS.sub("[key removed]", text)
 
 
 def curl(url: str, body: dict | None, seconds: int) -> tuple[int, str]:
@@ -41,7 +54,7 @@ def curl(url: str, body: dict | None, seconds: int) -> tuple[int, str]:
     try:
         done = subprocess.run(
             command, input=json.dumps(body) if body is not None else "",
-            capture_output=True, text=True, timeout=seconds + 10,
+            capture_output=True, encoding="utf-8", errors="replace", timeout=seconds + 10,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 0, str(exc)
@@ -139,13 +152,13 @@ def free_models(get: Transport, service: dict, limit: int, seconds: int = 20) ->
             try:
                 status, raw = get(f"{service['listing']}/{id_}/endpoints", None, seconds)
                 health = _health(raw) if status == 200 else (0.0, id_.split("/")[0])
-            except (ValueError, KeyError, TypeError, AttributeError):
+            except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
                 health = (0.0, id_.split("/")[0])  # unknown is not down
             if health:
                 up[id_] = health
         if not up:
             raise ValueError("no free model is up")
-    except (ValueError, KeyError, TypeError, AttributeError):
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         return service["fallback"][:limit], "fallback"
 
     chosen = [m for m in service["preferred"] if m in up]
@@ -196,13 +209,14 @@ def ask(
                 note["status"] = status
                 try:
                     if status != 200:
-                        raise ValueError("busy" if status == 429 else f"error: {raw[:200]}")
+                        raise ValueError("busy" if status == 429 else f"error: {_hide_keys(raw)[:200]}")
                     text, answered_by = _content(raw)
                     data = parse_json(text)
                     if not accepts(data):
                         raise ValueError("not the answer asked for")
-                except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
-                    why = _KEYS.sub("[key removed]", str(exc))
+                except (ValueError, KeyError, IndexError, TypeError, AttributeError,
+                        RecursionError) as exc:
+                    why = _hide_keys(str(exc))
                     result.attempts.append({**note, "ok": False, "why": why[:200]})
                     continue
                 result.attempts.append({**note, "ok": True})
