@@ -6,16 +6,24 @@ rebuilt from it (`load`), never stored beside it where the two could disagree.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
-from collections.abc import Iterable
+import time
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from v2.duel.engine import Event, LedgerError, Season, apply
 
+#: Saving takes well under a second. Longer than this, the other program is stuck.
+LOCK_SECONDS = 30.0
+
 
 def dump(events: Iterable[Event]) -> str:
-    return "".join(json.dumps(e, ensure_ascii=False, allow_nan=False) + "\n" for e in events)
+    """Plain ASCII: no character a model writes can then end a line or be refused
+    by the file (U+2028, U+0085, half of an emoji)."""
+    return "".join(json.dumps(e, allow_nan=False) + "\n" for e in events)
 
 
 def parse(text: str) -> list[Event]:
@@ -24,7 +32,7 @@ def parse(text: str) -> list[Event]:
     if text and not text.endswith("\n"):
         raise LedgerError("the last line is cut short")
     events = []
-    for n, line in enumerate(text.splitlines(), 1):
+    for n, line in enumerate(text.split("\n")[:-1], 1):
         try:
             events.append(json.loads(line))
         except json.JSONDecodeError as exc:
@@ -49,19 +57,40 @@ def load(path: Path) -> Season:
     return replay(parse(path.read_text(encoding="utf-8")) if path.exists() else [])
 
 
+@contextmanager
+def locked(folder: Path) -> Iterator[None]:
+    """One writer at a time on this machine. The folder itself is locked, so that no
+    lock file ends up among the published ones."""
+    handle = os.open(folder, os.O_RDONLY)
+    try:
+        limit = time.monotonic() + LOCK_SECONDS
+        while True:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= limit:
+                    raise LedgerError(f"another program is still saving in {folder}") from None
+                time.sleep(0.02)
+        yield
+    finally:
+        os.close(handle)  # releases the lock too
+
+
 def append(path: Path, events: list[Event]) -> None:
     """Add `events` after what is saved, all or none.
 
     The whole file is replayed with them first, so events decided on an older
     copy of the season (a retry, two programs at once) are refused, not added.
     """
-    before = path.read_text(encoding="utf-8") if path.exists() else ""
     added = dump(events)
-    replay(parse(before + added))
     path.parent.mkdir(parents=True, exist_ok=True)
-    draft = path.with_name(path.name + ".tmp")
-    with draft.open("w", encoding="utf-8") as fh:
-        fh.write(before + added)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(draft, path)
+    with locked(path.parent):
+        before = path.read_text(encoding="utf-8") if path.exists() else ""
+        replay(parse(before + added))
+        draft = path.with_name(path.name + ".tmp")
+        with draft.open("w", encoding="utf-8") as fh:
+            fh.write(before + added)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(draft, path)

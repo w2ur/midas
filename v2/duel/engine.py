@@ -17,13 +17,14 @@ Order of one day, for one account (rules 2 to 6 of `v2/RULES.md`):
 2. during the day: waiting purchases, then protective sales.
 
 Cryptocurrencies open at midnight UTC and stocks afterwards. On a session day
-the stock half must settle first (`v2.duel.calendar`), so it keeps aside the
-cash that a cryptocurrency purchase had already claimed at midnight, and that
-purchase in turn cannot spend what stocks brought in later that day.
+the stock half must settle first (`v2.duel.calendar`), before anyone knows what
+midnight did to the purse. A stock purchase whose cash depends on it is put on
+hold, at its saved price, and decided with the cryptocurrency half.
 """
 
 from __future__ import annotations
 
+import json
 import math
 import random
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -49,6 +50,12 @@ MAX_WEIGHT = 0.40
 STOP_NEAREST, STOP_FARTHEST = 0.98, 0.70
 MACHINE_INVESTS = 0.995
 COIN_SEED = "midas-season-2-week-{week}"
+FORFEIT_SEED = "midas-season-2-week-{week}-{place}"
+#: More absent prices than this among the names still trading, and the day has
+#: not fully arrived. One is always allowed: there are only 8 cryptocurrencies.
+MOST_ABSENT = 0.10
+#: A refused order is kept whole up to this length, once written as JSON.
+LONGEST_ORDER = 4000
 #: Rounding slack, relative to the amounts compared. Never a tolerance on a rule.
 EPS = 1e-9
 #: A machine does not trade a difference smaller than one cent.
@@ -59,7 +66,7 @@ Bars = Callable[[str, date], Mapping[str, float] | None]
 
 
 class PricesNotReady(RuntimeError):
-    """Most prices of the day are missing: the day has not arrived, wait."""
+    """Too many prices of the day are missing: it has not fully arrived, wait."""
 
 
 class SessionRefused(RuntimeError):
@@ -81,6 +88,19 @@ class Position:
 
 
 @dataclass(frozen=True)
+class Hold:
+    """A stock purchase whose price is known but whose cash depends on midnight."""
+
+    price: float
+    since_midnight: float  # cash gained or spent between midnight and this purchase
+    low: float  # that day's lowest price, for a protective sale the same day
+    at_opening: bool
+    #: Should it fill, at last closes? Only decides whether the evening's orders
+    #: count it as pending; what fills is always decided on real prices.
+    likely: bool
+
+
+@dataclass(frozen=True)
 class Order:
     id: str
     action: str  # BUY, SELL or MOVE_STOP
@@ -91,6 +111,7 @@ class Order:
     limit: float | None = None
     expires: date | None = None
     why: str = ""
+    hold: Hold | None = None
 
 
 @dataclass(frozen=True)
@@ -204,6 +225,15 @@ def apply(season: Season, event: Event) -> None:
         book.plans = [p for p in book.plans if p.id != event["id"]]
     elif kind in ("refuse", "expire"):
         book.orders = [o for o in book.orders if o.id != event["id"]]
+    elif kind == "hold":
+        hold = Hold(
+            event["price"], event["since_midnight"], event["low"], event["at_opening"],
+            event["likely"],
+        )
+        book.orders = [
+            replace(o, hold=hold, expires=None) if o.id == event["id"] else o
+            for o in book.orders
+        ]
     elif kind == "stop":
         book.positions[event["ticker"]].stop = event["stop"]
         book.orders = [o for o in book.orders if o.id != event["id"]]
@@ -366,38 +396,93 @@ def settle(
     """Settle every step complete at `now` that is not settled yet.
 
     `splits` maps a day to `{ticker: new shares per old share}`, from that day's
-    opening. Running this twice settles nothing twice.
+    opening. Give every split known, those after the days to settle included: a
+    supplier may already have divided the days before one. Running this twice
+    settles nothing twice.
     """
     work = _Work(season)
     for step in pending_steps(season, cal):
         if cal.complete_at(step) > now:
             break
-        _settle_step(work, cal, bars, step, (splits or {}).get(step.day, {}))
+        _settle_step(work, cal, bars, step, splits or {})
     return work.result
 
 
+def settle_for_session(
+    season: Season,
+    cal: Calendar,
+    bars: Bars,
+    session: date,
+    now: datetime,
+    splits: Mapping[date, Mapping[str, float]] | None = None,
+) -> tuple[Season, list[Event]]:
+    """Settle what a session needs, and no more: up to its day's US close.
+
+    A session retried after midnight UTC must use this and not `settle`. It then
+    sees what the evening saw, and does not wait for that day's cryptocurrencies,
+    which often arrive after the last retry. When an earlier day is what is
+    missing, this raises PricesNotReady: try again later in the night.
+    """
+    evening = cal.complete_at(Step(session, "stocks"))
+    return settle(season, cal, bars, min(now, evening), splits)
+
+
+def _unsplit(
+    t: str, bar: Mapping[str, float], last: float | None, ratio: float
+) -> Mapping[str, float] | None:
+    """`bar`, from before a split already announced, in that day's own unit.
+
+    The supplier may have divided it already or not. Its close is compared with
+    the last saved one; when neither reading is clearly nearer, None: nobody can
+    tell, and the name must be checked by hand.
+    """
+    if last is None:
+        return None
+    as_is = abs(math.log(bar["close"] / last))
+    divided = abs(math.log(bar["close"] * ratio / last))
+    if min(as_is, divided) > abs(math.log(ratio)) / 4:
+        return None
+    if as_is <= divided:
+        return bar
+    return {k: bar[k] * ratio for k in ("open", "high", "low", "close")}
+
+
 def _settle_step(
-    work: _Work, cal: Calendar, bars: Bars, step: Step, splits: Mapping[str, float]
+    work: _Work,
+    cal: Calendar,
+    bars: Bars,
+    step: Step,
+    all_splits: Mapping[date, Mapping[str, float]],
 ) -> None:
     season, day = work.season, step.day
+    splits = all_splits.get(day, {})
     today: dict[str, Mapping[str, float]] = {}
     for part in step.covers:
         if part == "stocks" and not cal.trades(day):
             continue
         names = [t for t in UNIVERSE if is_crypto(t) == (part == "crypto")]
-        found = {t: b for t in names if sound(b := bars(t, day))}
-        if len(found) * 2 <= len(names):
-            raise PricesNotReady(f"{part} of {day}: {len(found)} of {len(names)} prices")
+        found = {t: b for t in names if (b := bars(t, day)) is not None}
+        trading = [t for t in names if t not in season.frozen]
+        absent = [t for t in trading if t not in found]
+        if len(absent) > max(1, MOST_ABSENT * len(trading)):
+            raise PricesNotReady(f"{part} of {day}: {len(absent)} prices absent, {absent[:3]}...")
         for t in names:
             if t in splits:
                 work.emit("split", day=str(day), ticker=t, ratio=splits[t])
-            if t in found and t not in season.frozen:
-                today[t] = found[t]
-            elif t not in season.frozen:
-                work.emit("freeze", day=str(day), ticker=t, why="price missing or unsound")
+            if t in season.frozen:
+                continue
+            bar, why = found.get(t), "price missing or unsound"
+            later = math.prod(s[t] for d, s in all_splits.items() if d > day and t in s)
+            if sound(bar) and later != 1:
+                bar = _unsplit(t, bar, season.closes.get(t), later)
+                why = "a split is coming and the price fits neither unit"
+            if sound(bar):
+                today[t] = bar
+            else:
+                work.emit("freeze", day=str(day), ticker=t, why=why)
 
     for account in season.books:
-        desk = _Desk(work, account, step, today)
+        desk = _Desk(work, account, step, today, last=day == cal.end)
         for part in step.covers:
             desk.opening(part)
         for part in step.covers:
@@ -421,8 +506,11 @@ def _settle_step(
 class _Desk:
     """One account on one step."""
 
-    def __init__(self, work: _Work, account: str, step: Step, today: Mapping) -> None:
+    def __init__(
+        self, work: _Work, account: str, step: Step, today: Mapping, last: bool
+    ) -> None:
         self.work, self.account, self.step, self.today = work, account, step, today
+        self.last = last  # no cryptocurrency half follows: nothing can be put on hold
 
     @property
     def book(self) -> Book:
@@ -484,7 +572,7 @@ class _Desk:
             for plan in [p for p in book.plans if p.day <= day]:
                 self._carry_out(plan)
         for o in due:
-            if o.action != "BUY":
+            if o.action != "BUY" or o.hold:
                 continue
             if o.limit is not None:
                 bar = self.today.get(o.ticker)
@@ -496,6 +584,22 @@ class _Desk:
             elif self._try_buy(o, self.today[o.ticker]["open"], night):
                 night -= o.usd + fee_on(o.ticker, o.usd)
         self._gaps(part)
+        if part == "crypto":
+            self._decide_held(night)
+
+    def _decide_held(self, night: float) -> None:
+        """Decide the stock purchases that were waiting to know what midnight did.
+        `night` is the cash left once every cryptocurrency order has filled."""
+        for o in [o for o in self.book.orders if o.hold]:
+            hold = o.hold
+            if self._fill_or_refuse(o, hold.price, night + hold.since_midnight):
+                night -= o.usd + fee_on(o.ticker, o.usd)
+            # `protect` left this name alone: filled or not, its turn is now.
+            if (p := self.book.positions.get(o.ticker)) and p.stop:
+                if hold.at_opening and hold.price < p.stop:
+                    self.sell(o.ticker, hold.price, "protective-opening", self._unique(o.ticker))
+                elif hold.low <= p.stop:
+                    self.sell(o.ticker, p.stop, "protective", self._unique(o.ticker))
 
     def _gaps(self, part: str) -> float:
         """Sell at the opening whatever opened below its protective price."""
@@ -522,13 +626,36 @@ class _Desk:
         return o.day <= self.step.day and (o.expires is None or self.step.day <= o.expires)
 
     def _try_buy(self, o: Order, price: float, night: float = math.inf) -> bool:
-        book, cost = self.book, o.usd + fee_on(o.ticker, o.usd)
-        available = min(book.cash, night)
-        if not is_crypto(o.ticker) and self.step.part == "stocks":
-            available -= self._claimed_at_midnight()
-        if len({*book.positions, o.ticker}) > MAX_HOLDINGS:
+        if is_crypto(o.ticker) or self.step.part != "stocks":
+            return self._fill_or_refuse(o, price, min(self.book.cash, night))
+
+        # The stock half of a session day: midnight's cash is not known yet.
+        claimed, unclaimed, sold, more = self._midnight()
+        cost = o.usd + fee_on(o.ticker, o.usd)
+        fits = cost <= (self.book.cash - claimed) * (1 + EPS)
+        fits = fits and len({*self.book.positions, o.ticker}) <= MAX_HOLDINGS
+        unsure = unclaimed or any(x.hold for x in self.book.orders)
+        if not self.last and (unsure or (not fits and (claimed or more))):
+            closes = self.work.season.closes
+            cash = self.book.cash - claimed + math.fsum(
+                a - sale_fee(t, a) for t in sold for a in [self.book.positions[t].shares * closes[t]]
+            ) - math.fsum(
+                x.usd + fee_on(x.ticker, x.usd)
+                for x in self.book.orders if x.hold and x.hold.likely
+            )
+            self.emit(
+                "hold", id=o.id, ticker=o.ticker, price=price,
+                since_midnight=self.book.cash - self.book.night_cash,
+                low=self.today[o.ticker]["low"], at_opening=price != o.limit,
+                likely=cost <= cash,
+            )
+            return False
+        return self._fill_or_refuse(o, price, self.book.cash - claimed)
+
+    def _fill_or_refuse(self, o: Order, price: float, available: float) -> bool:
+        if len({*self.book.positions, o.ticker}) > MAX_HOLDINGS:
             self.refuse(o, "more than five holdings")
-        elif cost > available * (1 + EPS):
+        elif o.usd + fee_on(o.ticker, o.usd) > available * (1 + EPS):
             self.refuse(o, "not enough cash when it fills")
         else:
             cause = "order" if o.limit is None else "waiting"
@@ -536,28 +663,41 @@ class _Desk:
             return True
         return False
 
-    def _claimed_at_midnight(self) -> float:
-        """What cryptocurrency purchases due today, not settled yet, will cost."""
-        claimed = 0.0
-        for o in self.of("crypto", self.book.orders):
-            if o.action == "BUY" and o.limit is None and o.day <= self.step.day:
+    def _midnight(self) -> tuple[float, bool, list[str], bool]:
+        """What today's midnight, not settled yet, may do to the cash: the cost of
+        the coins it can certainly pay for, whether it has others to buy, the coins
+        ordered sold, and whether it may sell some (cash in, and a place free among the five)."""
+        claimed, unclaimed, frozen = 0.0, False, self.work.season.frozen
+        due = [
+            o for o in self.of("crypto", self.book.orders)
+            if o.day <= self.step.day and o.limit is None and o.ticker not in frozen
+        ]
+        for o in due:
+            if o.action == "BUY":
                 cost = o.usd + fee_on(o.ticker, o.usd)
                 if claimed + cost <= self.book.night_cash * (1 + EPS):
                     claimed += cost
-        return claimed
+                else:
+                    unclaimed = True
+        sold = [o.ticker for o in due if o.action == "SELL" and o.ticker in self.book.positions]
+        more = bool(sold) or any(
+            is_crypto(t) and p.stop and t not in frozen for t, p in self.book.positions.items()
+        )
+        return claimed, unclaimed, sold, more
 
     # -- during the day --
 
     def waiting(self, part: str) -> None:
         for o in self.of(part, list(self.book.orders)):
             bar = self.today.get(o.ticker)
-            if o.action == "BUY" and o.limit is not None and bar and self._active(o):
+            if o.action == "BUY" and o.limit and not o.hold and bar and self._active(o):
                 if bar["low"] <= o.limit:
                     self._try_buy(o, o.limit)
 
     def protect(self, part: str) -> None:
+        undecided = {o.ticker for o in self.book.orders if o.hold}
         for t, p in list(self.book.positions.items()):
-            bar = self.today.get(t)
+            bar = self.today.get(t) if t not in undecided else None
             if bar and is_crypto(t) == (part == "crypto") and p.stop and bar["low"] <= p.stop:
                 self.sell(t, p.stop, "protective", self._unique(t))
 
@@ -624,9 +764,11 @@ def _check_session(season: Season, cal: Calendar, session: date, saved_at: datet
         raise SessionRefused(f"no session on {session}")
     if saved_at >= cal.deadline(session):
         raise SessionRefused(f"the session of {session} is lost: too late to save it")
-    for step in pending_steps(season, cal):
-        if step == Step(session, "stocks") or cal.complete_at(step) <= saved_at:
-            raise SessionRefused(f"{step.key} is not settled yet")
+    # Nothing later is required: a night retry plays on the evening's state.
+    if not season.settled or season.settled.day < session:
+        raise SessionRefused(f"{session} is not settled yet")
+    if saved_at < cal.complete_at(Step(session, "stocks")):
+        raise SessionRefused(f"the session of {session} has not started")
 
 
 def submit(
@@ -635,14 +777,14 @@ def submit(
     account: str,
     session: date,
     saved_at: datetime,
-    answer: Mapping[str, Any] | None,
+    answer: Any,
     absent: str = "no answer",
 ) -> tuple[Season, list[Event]]:
     """Save one character's session: its orders, each kept or refused.
 
     `answer` is `{"orders": [...]}` as the character wrote it, or None when it sits
-    out, with the reason in `absent`. A refused order is recorded exactly as given
-    and dropped. It is never corrected and never asked for again.
+    out, with the reason in `absent`. A refused order is recorded as given (see
+    `_as_given`) and dropped. It is never corrected and never asked for again.
     """
     _check_session(season, cal, session, saved_at)
     if account not in CHARACTERS:
@@ -656,8 +798,13 @@ def submit(
         return work.result
     work.emit("session", **head, status="played")
 
-    raw = answer.get("orders") or []
-    raw = raw if isinstance(raw, list) else [raw]
+    raw = answer.get("orders") if isinstance(answer, Mapping) else None
+    if not isinstance(raw, list):
+        work.emit(
+            "refuse", account=account, day=str(session), id=f"{session}-{account}-0",
+            stage="saving", reason="the answer is not a list of orders", order=_as_given(answer),
+        )
+        return work.result
     numbered = list(enumerate(raw, 1))
     # Sales first: they free a place and cash for the purchases beside them.
     numbered.sort(key=lambda p: not (isinstance(p[1], Mapping) and p[1].get("action") == "SELL"))
@@ -688,17 +835,16 @@ def _number(x: Any) -> float | None:
 
 
 def _as_given(o: Any) -> Any:
-    """What the character wrote, in a form that can be saved and shown."""
-    if not isinstance(o, Mapping):
-        return str(o)[:300]
-    keep = ("action", "ticker", "usd", "stop", "new_stop", "limit", "why")
-    simple = (int, str, type(None))
-    return {
-        k: v if isinstance(v, simple) or (isinstance(v, float) and math.isfinite(v)) else str(v)[:300]
-        for k in keep
-        if k in o
-        for v in [o[k]]
-    }
+    """What the character wrote, unchanged. As text only when JSON cannot hold it
+    (an infinite number) or when it is too long, and then cut."""
+    try:
+        text = json.dumps(o, allow_nan=False)
+    except (TypeError, ValueError, RecursionError):
+        try:
+            return json.dumps(o)[:LONGEST_ORDER]
+        except (TypeError, ValueError, RecursionError):
+            return f"unreadable {type(o).__name__}"
+    return json.loads(text) if len(text) <= LONGEST_ORDER else text[:LONGEST_ORDER]
 
 
 def _absurd(stop: float, reference: float) -> bool:
@@ -748,16 +894,18 @@ def _judge(
     usd, stop, limit = _number(o.get("usd")), _number(o.get("stop")), None
     if usd is None:
         return None, "no amount"
-    if o.get("limit"):
+    if o.get("limit") is not None:
         limit = _number(o["limit"])
-        if limit is None or limit >= season.closes[t]:
+        if limit is None:
+            return None, "the waiting price is not a price"
+        if limit >= season.closes[t]:
             return None, "the waiting price is not below the last close"
     if stop is None:
         return None, "no protective price"
     if _absurd(stop, limit or season.closes[t]):
         return None, "absurd protective price"
-    buys = [x for x in book.orders if x.action == "BUY"]
-    if limit and any(x.limit and x.ticker == t for x in buys):
+    buys = [x for x in book.orders if x.action == "BUY" and (not x.hold or x.hold.likely)]
+    if limit and any(x.limit and not x.hold and x.ticker == t for x in buys):
         return None, "already one waiting purchase on this name"
     if len({*kept, *(x.ticker for x in buys), t}) > MAX_HOLDINGS:
         return None, "more than five holdings"
@@ -802,7 +950,9 @@ def run_machines(
     """Save the machines' choices. `history(ticker, day)` gives closes up to `day`.
 
     Weekly machines choose at the first session of the week that is held and is
-    not a Monday holiday. The choice is saved, so it is never worked out again.
+    not a Monday holiday. The choice is saved, so it is never worked out again. A
+    machine whose price history cannot be read sits out, on record, keeps what it
+    holds and tries again at the next session; it never picks from what is left.
     """
     _check_session(season, cal, session, saved_at)
     work = _Work(season)
@@ -814,6 +964,15 @@ def run_machines(
         # A name frozen since the first day has no sound close of its own yet.
         return history(t, season.close_day.get(t, cal.eve))
 
+    def choose(machine: str) -> list[str]:
+        if machine == "momentum-3":
+            return momentum_3({t: closes(t) for t in LISTS[machine]})
+        if machine == "the-200":
+            return the_200(closes("BTC-USD"))
+        if machine == "the-coin":
+            return the_coin(week, coin_seed)
+        return list(LISTS[machine])
+
     for machine in MACHINES:
         book = work.season.books[machine]
         if book.session == session:
@@ -822,16 +981,14 @@ def run_machines(
             continue
         if machine == "buy-and-forget" and book.acted_week:
             continue
-        if machine == "momentum-3":
-            wanted = momentum_3({t: closes(t) for t in LISTS[machine]})
-        elif machine == "the-200":
-            wanted = the_200(closes("BTC-USD"))
-        elif machine == "the-coin":
-            wanted = the_coin(week, coin_seed)
-        else:
-            wanted = list(LISTS[machine])
-        work.emit("session", account=machine, day=str(session),
-                  saved_at=saved_at.isoformat(), status="played")
+        head = dict(account=machine, day=str(session), saved_at=saved_at.isoformat())
+        try:
+            wanted = choose(machine)
+        except Exception as exc:  # noqa: BLE001 - one bad file must not stop the others
+            why = f"its prices could not be read: {exc or type(exc).__name__}"
+            work.emit("session", **head, status="absent", why=why)
+            continue
+        work.emit("session", **head, status="played")
         work.emit(
             "plan", account=machine, id=f"{session}-{machine}", week=week,
             day=str(cal.fill_day(wanted[0] if wanted else LISTS[machine][0], saved_at)),
@@ -851,12 +1008,31 @@ def _duel(a: str, b: str, *tables: Mapping[str, float]) -> str | None:
     return None
 
 
+def forfeit_place(place: str, week: int, tied: list[str], holder: str | None) -> str:
+    """Who is "first" or "last" when `tied` are level on the week and the season.
+
+    Whoever held the place the week before keeps it. Otherwise a draw anyone can
+    check, among the tied names in the printed order.
+    """
+    if len(tied) == 1:
+        return tied[0]
+    if holder in tied:
+        return holder
+    return random.Random(FORFEIT_SEED.format(week=week, place=place)).choice(tied)
+
+
 def _score(season: Season, day: str, week: int) -> Event:
     values = {a: value(b, season.closes) for a, b in season.books.items()}
     weekly = {a: percent(v, season.books[a].counted) for a, v in values.items()}
     total = {a: percent(v, season.capital) for a, v in values.items()}
     rank = {c: (weekly[c], total[c]) for c in CHARACTERS}
     best, worst = max(rank.values()), min(rank.values())
+    first = [c for c in CHARACTERS if rank[c] == best]
+    last = [c for c in CHARACTERS if rank[c] == worst]
+    held = season.scores[-1]["forfeit"] if season.scores else {}
+    writer = forfeit_place("first", week, first, held.get("first"))
+    # When all seven are level, nobody may rewrite their own bio.
+    losers = [c for c in last if c != writer]
     return {
         "kind": "score",
         "day": day,
@@ -866,10 +1042,13 @@ def _score(season: Season, day: str, week: int) -> Event:
         "season_score": total,
         "duels": {c: _duel(c, m, weekly, total) for c, m in DUELS.items()},
         "ranking": sorted(CHARACTERS, key=lambda c: -total[c]),
-        # Usually one name each. Several when even the season scores are level:
-        # the rules do not say who then rewrites whose bio.
-        "first": [c for c in CHARACTERS if rank[c] == best],
-        "last": [c for c in CHARACTERS if rank[c] == worst],
+        # Everyone level at each end, then the one name the forfeit goes by.
+        "first": first,
+        "last": last,
+        "forfeit": {
+            "first": writer,
+            "last": forfeit_place("last", week, losers, held.get("last")),
+        },
     }
 
 

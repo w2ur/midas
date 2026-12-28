@@ -14,7 +14,7 @@ from hypothesis import strategies as st
 from tests.v2.helpers import evening
 from v2.duel import cast
 from v2.duel.calendar import SEASON_2
-from v2.duel.engine import open_season, run_machines, settle, submit
+from v2.duel.engine import open_season, run_machines, settle, settle_for_session, submit
 from v2.duel.ledger import dump, parse, replay
 
 NAMES = ("NVDA", "KO", "GLD", "AAPL", "MU", "BTC-USD", "ETH-USD")
@@ -54,10 +54,11 @@ def play(plot):
         last = 100.0
         for d in DAYS:
             given_bar = plot["bars"].get((name, d), (1.0, 1.0, 1.0, 1.0))
-            if given_bar is None:
+            # One absent cryptocurrency freezes it; two mean the day has not arrived.
+            if given_bar is None and name != "ETH-USD":
                 level[name, d] = None
                 continue
-            o, h, low, c = (last * m for m in given_bar)
+            o, h, low, c = (last * m for m in given_bar or (1.0,) * 4)
             level[name, d] = dict(open=o, high=max(o, h, c), low=min(o, low, c), close=c)
             last = c
 
@@ -73,7 +74,7 @@ def play(plot):
     season, events = open_season(SEASON_2)
     for s in SESSIONS:
         at = evening(s) + (LATE if s in plot["late"] else timedelta())
-        season, new = settle(season, SEASON_2, bars, at)
+        season, new = settle_for_session(season, SEASON_2, bars, s, at)
         events += new
         for account in ("yolo", "frenchie", "pincher"):
             wanted = []

@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from v2.duel.calendar import SEASON_2
 from v2.duel.cast import UNIVERSE, is_crypto
-from v2.duel.engine import open_season, settle, submit, value
+from v2.duel.engine import open_season, settle, settle_for_session, submit, value
 
 FLAT = 100.0
 
@@ -71,7 +71,7 @@ class World:
         """Settle up to the session, then save this character's orders."""
         d = day(session)
         at = at or evening(d)
-        self.until(at)
+        self.keep(settle_for_session(self.season, self.cal, self.bars, d, at, self.splits))
         return self.keep(
             submit(self.season, self.cal, account, d, at, {"orders": list(orders)})
         )

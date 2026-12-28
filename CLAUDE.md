@@ -7,7 +7,8 @@
 - `v2/RULES.md` is frozen: change it only on the owner's word, in its own commit. Where code and rules differ, the code is wrong.
 - `v2/duel/` never imports `engine/` or `scripts/`, never reads `roster.yaml` or `data/portfolios/`, and only reads `data/market/ohlcv/`. Season 1's agents, rails, currencies and cadence do not apply to it.
 - `v2/duel/engine.py` turns orders and prices into saved events; `apply` is the only function that changes a book, and it reads no price file. Everything Season 2 publishes goes under `v2/data/`; `v2/data/<season>/ledger.jsonl` is the record, written only through `v2/duel/ledger.py`. Books and scores are rebuilt from it, never stored beside it.
-- What is under `v2/data/` never changes: `.jsonl` files only grow, others are final. `v2/check_published.py` enforces it in `session-integrity`, and `[restate]` does not apply there. Rehearsals go in their own season folder.
+- A session calls `settle_for_session`, never `settle`: a retry after midnight UTC then plays on the evening's state. `PricesNotReady` means try again later in the night, up to the deadline, not once. Pass every known share split, future ones included.
+- What is under `v2/data/` never changes: `.jsonl` files only grow, others are final. `v2/check_published.py` enforces it in `session-integrity`, and `[restate]` does not apply there. A push is checked commit by commit; a run dispatched by a bot checks only the commit it names, so a bot publishes Season 2 in one commit per push. Rehearsals go in their own season folder.
 - An absurd or refused order is part of the show: recorded with its reason, never corrected, retried or coached.
 - Outside models (`v2/duel/brains.py`, `v2/config.json`): no key and no Authorization header in this repository, the cloud proxy adds it. The Penny-Pincher may only use free models.
 - Tests are in `tests/v2/`, which `sync_core.py` does not send to midas-core.
