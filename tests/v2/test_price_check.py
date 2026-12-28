@@ -6,15 +6,28 @@ Tuesday 2 February, 40 shares for a fee of 2, protected at 90. Cash 5998, book 9
 """
 
 import json
-from datetime import timedelta
+import re
+import shutil
+import subprocess
+import sys
+from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
 from tests.v2.helpers import World, buy, day, evening
 from v2 import frozen
 from v2.duel.cast import UNIVERSE, is_crypto
-from v2.duel.engine import LedgerError, freeze, momentum_3, release, run_machines
-from v2.duel.ledger import dump, load, parse, replay
+from v2.duel.engine import (
+    LedgerError,
+    freeze,
+    momentum_3,
+    release,
+    run_machines,
+    settle,
+    value,
+)
+from v2.duel.ledger import append, dump, load, parse, replay
 from v2.duel.prices import Prices, known_splits
 
 near = pytest.approx
@@ -240,10 +253,13 @@ def test_a_real_fall_near_a_split_is_not_taken_for_it(tmp_path):
 def test_every_name_has_the_prices_the_machines_need():
     """On the real files: a name the supplier does not know would show here."""
     prices = Prices()
+    newest = {c: max(max(prices._rows(t)) for t in UNIVERSE if is_crypto(t) == c) for c in (True, False)}
     for t in UNIVERSE:
         needs = 200 if t == "BTC-USD" else 22
-        last = max(prices._rows(t), default=None)
-        assert last and len(prices.history(t, day("12-31").replace(year=2026))) >= needs, t
+        last = max(prices._rows(t))
+        behind = date.fromisoformat(newest[is_crypto(t)]) - date.fromisoformat(last)
+        assert behind <= timedelta(days=7), f"{t} stopped on {last}"
+        assert len(prices.history(t, day("12-31").replace(year=2026))) >= needs, t
 
 
 @pytest.mark.parametrize("text", [
@@ -401,3 +417,140 @@ def test_a_machine_goes_on_while_a_name_it_wants_is_frozen(world):
     book = world.book("momentum-3")
     assert set(book.positions) == {"AMD", "MU"}
     assert book.cash == near(10000 - 2 * (9950 / 3) * 1.0005)
+
+
+# --- the review of 29 December --------------------------------------------------------
+# Regression: 2ced070ef, for every test below.
+
+
+@pytest.fixture
+def missing(tmp_path):
+    """NVIDIA has no price on Thursday 4, and is back at 100 on Friday 5: frozen."""
+    world = World()
+    world.play("yolo", "02-01", buy("NVDA", 4000, 90))
+    world.missing("NVDA", "02-04")
+
+    def run(splits, *args):
+        world.splits = {day(d): s for d, s in splits.items()} if run.announced else {}
+        world.evening("02-05")
+        ledger = tmp_path / "data" / "season-2" / "ledger.jsonl"
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        if not ledger.exists() or run.announced:
+            ledger.write_text(dump(world.events))
+        store(tmp_path / "store", world, "02-05")
+        (tmp_path / "splits.json").write_text(json.dumps({f"2027-{d}": s for d, s in splits.items()}))
+        code = frozen.main([
+            "--data", str(tmp_path / "data"), "--store", str(tmp_path / "store"),
+            "--splits", str(tmp_path / "splits.json"), "release", "NVDA", *args, "--why", "checked"])
+        season = load(ledger)
+        return code, value(season.books["yolo"], season.closes)
+
+    run.announced, run.world = False, world
+    return run
+
+
+def test_a_price_that_has_not_moved_is_never_taken_for_a_divided_one(missing, capsys):
+    """Book 5998 + 40 x 100 = 9998. Counting 100 as a price divided by 8 gave 37,998."""
+    ahead = {"02-10": {"NVDA": 8}}
+    assert missing(ahead, "--price", "100", "--unit", "already divided") == (1, near(9998))
+    assert "not been divided" in capsys.readouterr().out
+    assert missing(ahead, "--price", "100") == (0, near(9998))  # and no unit is asked for
+
+
+def test_a_split_typed_on_a_day_it_did_not_happen_multiplies_nothing(missing, capsys):
+    """Ten for one written for Thursday, and the price still 100: it gave 45,998."""
+    wrong = {"02-04": {"NVDA": 10}}
+    assert missing(wrong, "--price", "100", "--unit", "real move") == (1, near(9998))
+    assert "did not happen" in capsys.readouterr().out
+    assert missing({}, "--price", "100") == (0, near(9998))
+
+
+def test_a_split_already_counted_that_did_not_happen_is_cancelled_by_its_inverse(missing, capsys):
+    missing.announced = True
+    wrong = {"02-04": {"NVDA": 10}}
+    # Counted on Thursday, while frozen: 400 shares at 10. Then the price is still 100.
+    assert missing(wrong, "--price", "100", "--unit", "real move") == (1, near(9998))
+    assert '"2027-02-05": {"NVDA": 0.1}' in capsys.readouterr().out
+    missing.announced = False
+    assert missing({**wrong, "02-05": {"NVDA": 0.1}}, "--price", "100") == (0, near(9998))
+
+
+def test_a_missing_price_is_released_without_a_unit_even_with_a_split_ahead(missing):
+    missing.world.missing("NVDA", "02-05")
+    assert missing({"02-10": {"NVDA": 8}}) == (0, near(9998))
+
+
+@pytest.mark.parametrize("text", [
+    '{"2027-02-10": {"NVDA": 10}, "2027-02-10": {"KO": 2}}',  # the second hid the first
+    '{"2027-02-10": {"NVDA": 10, "NVDA": 2}}',
+    '{"2027-02-15": {"NVDA": 10}}', '{"2027-02-13": {"NVDA": 10}}',  # holiday, Saturday
+])
+def test_a_split_that_would_be_lost_in_silence_is_an_error(tmp_path, text):
+    (tmp_path / "splits.json").write_text(text)
+    with pytest.raises(ValueError):
+        known_splits(tmp_path / "splits.json")
+
+
+def test_the_engine_refuses_a_split_on_a_closed_day(world):
+    world.splits[day("02-15")] = {"NVDA": 10.0}
+    with pytest.raises(ValueError, match="closed"):
+        world.evening("02-17")
+
+
+@pytest.mark.parametrize("damage", [
+    lambda text: text[:-20], lambda text: text.replace('"close": 100.0', '"close": "100.0"'),
+    lambda text: "[]\n7\n" + text[:-20], lambda text: "\0" * 50,
+])
+def test_a_damaged_file_costs_its_own_name_only(tmp_path, damage):
+    world = World()
+    path = store(tmp_path, world, "02-01") / "KO.jsonl"
+    path.write_text(damage(path.read_text()))
+    prices = Prices(tmp_path)
+    season, _ = settle(world.season, world.cal, prices.bar, evening(day("02-01")))
+    assert set(season.frozen) == {"KO"}
+    assert len(prices.history("NVDA", day("02-01"))) == 22
+
+
+def test_a_file_that_is_not_text_costs_its_own_name_only(tmp_path):
+    (store(tmp_path, World(), "02-01") / "KO.jsonl").write_bytes(b"\xff\xfe\n")
+    prices = Prices(tmp_path)
+    assert prices.bar("KO", day("02-01")) is None and prices.history("NVDA", day("02-01"))
+
+
+@pytest.mark.parametrize("then", ["released", "frozen"])
+def test_a_day_worked_out_before_a_freeze_or_a_release_is_not_saved_after(world, tmp_path, then):
+    """Otherwise the name is neither frozen nor priced, and nobody is told."""
+    ledger = tmp_path / "ledger.jsonl"
+    if then == "released":
+        world.keep(freeze(world.season, "NVDA", day("02-03"), "odd"))
+    ledger.write_text(dump(world.events))
+    _, stale = settle(world.season, world.cal, world.bars, evening(day("02-05")))
+    change = (release(world.season, "NVDA", day("02-03"), "ok") if then == "released"
+              else freeze(world.season, "NVDA", day("02-03"), "odd"))
+    append(ledger, change[1])
+    with pytest.raises(LedgerError, match="NVDA"):
+        append(ledger, stale)
+    world.season = load(ledger)
+    append(ledger, settle(world.season, world.cal, world.bars, evening(day("02-05")))[1])
+
+
+def test_the_command_printed_can_be_typed_on_the_owner_s_mac(desk, capsys):
+    desk()
+    said = capsys.readouterr().out
+    command = re.search(r"`(git pull.*)`", said)[1]
+    pull, run, add, push = command.split(" && ")
+    assert pull == "git pull --ff-only" and push == "git push"
+    assert run.startswith(".venv/bin/python v2/frozen.py release NVDA --price 12.5 ")
+    assert add.startswith("git commit -m ") and add.endswith(" v2/data v2/splits.json")
+
+
+def test_any_crash_is_could_not_run(desk, monkeypatch):
+    monkeypatch.setattr(frozen, "report", lambda *a: 1 / 0)
+    assert desk() == 2
+
+
+def test_a_failing_import_is_could_not_run(tmp_path):
+    shutil.copytree(Path(frozen.__file__).parent, tmp_path / "v2")
+    (tmp_path / "v2/duel/prices.py").write_text("import nothing_of_that_name\n")
+    done = subprocess.run([sys.executable, str(tmp_path / "v2/frozen.py")], capture_output=True)
+    assert done.returncode == 2

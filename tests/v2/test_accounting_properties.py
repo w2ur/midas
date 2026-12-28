@@ -25,7 +25,9 @@ LATE = timedelta(hours=5)  # 02:50 the next morning
 # Wide, but short of what freezes a stock (0.714 and 1.4): a name frozen on the second
 # day would leave little to add up. Freezes still come from absent prices.
 moves = st.floats(0.72, 1.39, allow_nan=False, allow_infinity=False)
-bar = st.none() | st.tuples(moves, moves, moves, moves)
+# The whole range too, freezes included.
+wild = st.floats(0.6, 1.5, allow_nan=False, allow_infinity=False)
+bar = st.none() | st.tuples(moves, moves, moves, moves) | st.tuples(wild, wild, wild, wild)
 order = st.fixed_dictionaries(
     dict(
         action=st.sampled_from(["BUY", "BUY", "BUY", "SELL", "MOVE_STOP"]),

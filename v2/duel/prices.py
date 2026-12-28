@@ -15,20 +15,32 @@ from datetime import date, timedelta
 from functools import cached_property
 from pathlib import Path
 
+from v2.duel.calendar import SEASON_2
 from v2.duel.cast import UNIVERSE, is_crypto
 
 Splits = Mapping[date, Mapping[str, float]]
 #: Every share split known, past or announced: {"2027-02-10": {"NVDA": 10}}, ten new
-#: shares for one old, from that day's opening. Kept by hand.
+#: shares for one old, from that day's opening. Kept by hand. A split already counted
+#: that did not happen is cancelled by its inverse on the next trading day (0.1 for 10),
+#: never by taking its line out.
 SPLITS = Path(__file__).resolve().parents[1] / "splits.json"
 STORE = Path(__file__).resolve().parents[2] / "data" / "market" / "ohlcv"
+
+
+def _no_repeat(pairs: list[tuple[str, object]]) -> dict:
+    """JSON keeps the last of two equal keys, and says nothing of the first."""
+    if len(found := dict(pairs)) != len(pairs):
+        raise ValueError(f"the same key is written twice among {[k for k, _ in pairs]}")
+    return found
 
 
 def known_splits(path: Path = SPLITS) -> dict[date, dict[str, float]]:
     """The splits file, or ValueError: a split we cannot read is not a split that
     does not exist."""
     splits: dict[date, dict[str, float]] = {}
-    for day, names in json.loads(path.read_text("utf-8")).items():
+    for day, names in json.loads(path.read_text("utf-8"), object_pairs_hook=_no_repeat).items():
+        if not SEASON_2.trades(date.fromisoformat(day)):
+            raise ValueError(f"{path.name}: the market is closed on {day}")
         for ticker, ratio in names.items():
             if ticker not in UNIVERSE or is_crypto(ticker):
                 raise ValueError(f"{path.name}: {ticker} is not one of our stocks")
@@ -38,14 +50,31 @@ def known_splits(path: Path = SPLITS) -> dict[date, dict[str, float]]:
     return splits
 
 
+def _row(line: bytes) -> dict | None:
+    """One day's prices, or None when any of the four is not a number."""
+    try:
+        row = json.loads(line)
+        date.fromisoformat(row["date"])
+        sound = all(type(row[k]) in (int, float) for k in ("open", "high", "low", "close"))
+    except (ValueError, KeyError, TypeError, RecursionError):
+        return None
+    return row if sound else None
+
+
 class _Series:
+    """One name's file. What cannot be read in it is a price that is missing: the
+    name is frozen, and the others go on."""
+
     def __init__(self, path: Path) -> None:
         self.path = path
 
     @cached_property
     def rows(self) -> dict[str, dict]:
-        with self.path.open(encoding="utf-8") as fh:
-            rows = [json.loads(line) for line in fh if line.strip()]
+        try:
+            lines = self.path.read_bytes().split(b"\n")
+        except OSError:
+            return {}
+        rows = [row for line in lines if (row := _row(line))]
         return {r["date"]: r for r in sorted(rows, key=lambda r: r["date"])}
 
 
@@ -58,11 +87,7 @@ class Prices:
         self._series: dict[str, _Series] = {}
 
     def _rows(self, ticker: str) -> dict[str, dict]:
-        series = self._series.setdefault(ticker, _Series(self.store / f"{ticker}.jsonl"))
-        try:
-            return series.rows
-        except FileNotFoundError:
-            return {}
+        return self._series.setdefault(ticker, _Series(self.store / f"{ticker}.jsonl")).rows
 
     @cached_property
     def _trading_days(self) -> list[str]:
@@ -75,7 +100,7 @@ class Prices:
     def _closes(self, ticker: str) -> dict[str, float]:
         return {
             d: float(r["close"]) for d, r in self._rows(ticker).items()
-            if r.get("close") and math.isfinite(r["close"])
+            if math.isfinite(r["close"]) and r["close"] > 0
         }
 
     def bar(self, ticker: str, day: date) -> dict | None:
@@ -105,7 +130,11 @@ class Prices:
     def _one_unit(self, ticker: str, closes: dict[str, float]) -> list[float]:
         """Around a split the file can hold both units side by side for a few days.
         Divide the older closes, where a step near that day looks more like the split
-        than like no split at all."""
+        than like no split at all.
+
+        Known limit: when the file is already divided from end to end, a real move of
+        about the split's size within ten days of it is taken for the split, and
+        invents a rise or hides a fall in Momentum-3's choice."""
         days, values = list(closes), list(closes.values())
         for split in sorted(self.splits):
             if not (ratio := self.splits[split].get(ticker)):

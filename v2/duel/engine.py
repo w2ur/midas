@@ -154,7 +154,7 @@ class Season:
     frozen: dict[str, date] = field(default_factory=dict)
     #: Checked by hand and not priced since, with the unit stated then, if any.
     released: dict[str, str | None] = field(default_factory=dict)
-    splits: set[tuple[str, str]] = field(default_factory=set)  # (ticker, day), done
+    splits: dict[tuple[str, str], float] = field(default_factory=dict)  # done
     settled: Step | None = None
     scores: list[Event] = field(default_factory=list)
     ids: set[str] = field(default_factory=set)
@@ -202,7 +202,7 @@ def apply(season: Season, event: Event) -> None:
         done = (event["ticker"], event["day"])
         if done in season.splits:
             raise LedgerError(f"the split of {done[0]} on {done[1]} is counted twice")
-        season.splits.add(done)
+        season.splits[done] = event["ratio"]
         _apply_split(season, event["ticker"], event["ratio"])
     elif kind == "freeze":
         season.frozen[event["ticker"]] = date.fromisoformat(event["day"])
@@ -264,6 +264,12 @@ def apply(season: Season, event: Event) -> None:
         second_half = (last and last.part, event["part"]) == ("stocks", "crypto")
         if last and (day < last.day or (day == last.day and not second_half)):
             raise LedgerError(f"{day} {event['part']} is settled twice")
+        # Worked out before a freeze or a release saved since: a name would end up
+        # neither frozen nor priced, or both.
+        for crypto in {is_crypto(t) for t in event["closes"]}:
+            names = {t for t in UNIVERSE if is_crypto(t) == crypto and t not in season.frozen}
+            if odd := names ^ {t for t in event["closes"] if is_crypto(t) == crypto}:
+                raise LedgerError(f"{day} was worked out before {sorted(odd)} froze or was released")
         season.closes.update(event["closes"])
         for t in event["closes"]:
             season.released.pop(t, None)
@@ -397,12 +403,13 @@ def release(
 
     While one of the `splits` is ahead for it, say what its price is: "already
     divided", or a "real move" in the old unit. Forgetting `splits` loses nothing:
-    if the unit is then in doubt, settling freezes the name again.
+    if the unit is then in doubt, settling freezes the name again. With a `checked`
+    price the unit may be left out: the supplier's own file then tells it.
     """
     if ticker not in season.frozen:
         raise ValueError(f"{ticker} is not frozen")
     ahead = any(d > day and ticker in s for d, s in (splits or {}).items())
-    if unit not in (DIVIDED, REAL_MOVE) and (ahead or unit is not None):
+    if unit not in (DIVIDED, REAL_MOVE) and ((ahead and not checked) or unit is not None):
         raise ValueError(f"{ticker}: is its price {DIVIDED!r} or a {REAL_MOVE!r}?")
     if checked and (_number(checked[1]) is None or checked[0] > day):
         raise ValueError(f"{ticker}: {checked[1]} on {checked[0]} is not a checked price")
@@ -419,7 +426,11 @@ def release(
 def missed_splits(
     season: Season, ticker: str, day: date, splits: Mapping[date, Mapping[str, float]]
 ) -> list[tuple[date, float]]:
-    """The splits of `ticker` up to `day`, since its last sound price, not counted."""
+    """The splits of `ticker` up to `day`, since its last sound price, not counted.
+
+    Known limit: a split too small to freeze the name (under 1.4 for one) that is
+    written down after its day is not in this list, and cannot be repaired. The name
+    has been priced since, and its shares stay as they were."""
     since = season.close_day.get(ticker, day)
     return [
         (d, splits[d][ticker]) for d in sorted(splits)
@@ -506,7 +517,7 @@ def settle_for_session(
     return settle(season, cal, bars, min(now, evening), splits)
 
 
-def _close_before(bars: Bars, t: str, day: date) -> float | None:
+def close_before(bars: Bars, t: str, day: date) -> float | None:
     """The supplier's own last close before a name's first day in the season, when
     there is nothing of ours to compare with."""
     before = (bars(t, day - timedelta(days=n)) for n in range(1, 8))
@@ -532,7 +543,7 @@ def _in_our_unit(
 
     unit, saved = 1.0, season.closes.get(t)
     if saved is None:
-        saved = _close_before(bars, t, day)
+        saved = close_before(bars, t, day)
     elif sound(b := bars(t, season.close_day[t])):
         unit = nearest(b["close"] / saved)
     if saved and (seen := nearest(bar["close"] / saved)) != unit:
@@ -555,6 +566,8 @@ def _settle_step(
     today: dict[str, Mapping[str, float]] = {}
     for part in step.covers:
         if part == "stocks" and not cal.trades(day):
+            if lost := [t for t in splits if not is_crypto(t)]:
+                raise ValueError(f"a split of {lost} on {day}, when the market is closed")
             continue
         names = [t for t in UNIVERSE if is_crypto(t) == (part == "crypto")]
         found = {t: b for t in names if (b := bars(t, day)) is not None}
@@ -575,7 +588,7 @@ def _settle_step(
             if sound(bar):
                 bar = {k: float(bar[k]) for k in ("open", "high", "low", "close")}
                 bar["low"], bar["high"] = min(bar.values()), max(bar.values())
-                last = season.closes.get(t) or _close_before(bars, t, day)
+                last = season.closes.get(t) or close_before(bars, t, day)
                 why = far_off(t, bar, last)
             if sound(bar) and why is None:
                 today[t] = bar
