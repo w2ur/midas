@@ -154,4 +154,4 @@ def test_the_gate_runs_on_every_commit_that_reaches_main():
         (Path(__file__).parents[2] / ".github/workflows/session-integrity.yml").read_text("utf-8")
     )
     steps = [s.get("run", "") for s in flow["jobs"]["append-only"]["steps"]]
-    assert "python v2/check_published.py --base HEAD^ --head HEAD" in steps
+    assert 'python v2/check_published.py --base "$before" --head "$after"' in "\n".join(steps)

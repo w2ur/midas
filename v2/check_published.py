@@ -14,7 +14,7 @@ and score is checked again from the saved events alone, with no price file.
 
 There is no way to declare an exception: the rules say a fill price is saved
 once and never recalculated. It compares two commits, so a line altered and put
-back between them is not seen.
+back between them is not seen: the workflow runs it on each commit of a push.
 
 Exit 0: nothing changed. 1: something did. 2: the check could not run, which is
 never the same thing as healthy.
