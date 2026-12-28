@@ -652,7 +652,11 @@ def test_cancellation_is_not_an_alertable_failure(tmp_path):
     assert _run_failure_issue(tmp_path, "cancelled") == []
 
 
-_NON_OUTCOME_FAILURE_ISSUE_JOBS = {("session-integrity.yml", "concerns")}
+_NON_OUTCOME_FAILURE_ISSUE_JOBS = {
+    ("session-integrity.yml", "concerns"),
+    # Files the prices season 2 has frozen; that it could not look is `alert`'s.
+    ("session-integrity.yml", "frozen-prices"),
+}
 
 #: Jobs a workflow's outcome reporter deliberately does NOT watch. The
 #: settlement shadow is a measurement whose only consumer is its uploaded
@@ -666,7 +670,7 @@ _UNWATCHED_MEASUREMENT_JOBS = {("fetch-ohlcv.yml", "settlement-shadow")}
 #: commit so a later green commit cannot close them (round 4, I-B).
 _SPLIT_REPORTERS = {
     "session-integrity.yml": {
-        "alert": {"target", "ledger-integrity"},
+        "alert": {"target", "ledger-integrity", "frozen-prices"},
         "alert-commit": {"target", "append-only", "check", "concerns"},
     },
 }
@@ -3049,8 +3053,12 @@ class TestWatcherReportFeedsTheIssue:
         deliberate = {*WATCHER_WORKFLOWS, "auto-merge-session.yml"}
         # One deliberate JOB rather than a whole workflow: session-integrity's
         # `concerns` job ships the session's Concerns trailers as `details`
-        # (TestSessionConcernsAreFiled); its `alert` job must still pass none.
-        deliberate_jobs = {("session-integrity.yml", "concerns")}
+        # (TestSessionConcernsAreFiled), and `frozen-prices` the list of frozen
+        # names (tests/v2/test_price_alert.py); its `alert` job must still pass none.
+        deliberate_jobs = {
+            ("session-integrity.yml", "concerns"),
+            ("session-integrity.yml", "frozen-prices"),
+        }
         for name in ALERTING_WORKFLOWS:
             if name in deliberate:
                 continue
@@ -4657,8 +4665,9 @@ class TestSessionIntegrityAlertsByScope:
     def test_the_reporters_split_by_scope(self):
         reps = _si_reporters()
         jobs = yaml.safe_load(SESSION_INTEGRITY_WF.read_text())["jobs"]
-        assert set(reps) == {"alert", "alert-commit"}
-        assert set(jobs["alert"]["needs"]) == {"target", "ledger-integrity"}
+        # `frozen-prices` files season 2's frozen names, not this workflow's outcome.
+        assert set(reps) == {"alert", "alert-commit", "frozen-prices"}
+        assert set(jobs["alert"]["needs"]) == {"target", "ledger-integrity", "frozen-prices"}
         assert set(jobs["alert-commit"]["needs"]) == {"target", "append-only", "check", "concerns"}
         # Keyed on `key`, not `sha` (round 5, M-b): `key` exists even when
         # `target` failed to pin a well-formed dispatched sha.

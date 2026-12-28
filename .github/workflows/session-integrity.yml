@@ -435,6 +435,54 @@ jobs:
 
           echo "Session integrity OK: manager-review (if authored) + artifacts + journals + baselines all present, one leaderboard."
 
+  # A price of season 2 is frozen: missing, or too far from the day before. The
+  # engine froze it by itself; only a person lets it go (`v2/frozen.py release`).
+  # Read from the whole record, so the issue stays open until nothing is frozen and
+  # then closes. The job is green on a finding, because the finding is the issue; it
+  # is red when it could not look, and then says nothing about the prices (`alert`).
+  frozen-prices:
+    needs: target
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Look for frozen prices
+        id: look
+        run: |
+          code=0
+          python v2/frozen.py > "$RUNNER_TEMP/frozen.md" || code=$?
+          cat "$RUNNER_TEMP/frozen.md"
+          if [ "$code" -gt 1 ]; then echo "::error::the frozen prices could not be read"; exit "$code"; fi
+          {
+            if [ "$code" -eq 1 ]; then echo "outcome=failure"; else echo "outcome=success"; fi
+            echo "list<<FROZEN_EOF"
+            cat "$RUNNER_TEMP/frozen.md"
+            echo "FROZEN_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: File the frozen prices
+        if: steps.look.outputs.outcome != ''
+        uses: ./.github/actions/failure-issue
+        with:
+          outcome: ${{ steps.look.outputs.outcome }}
+          title: "season 2: a price is frozen, check it"
+          body: |
+            The names below have a price that is missing or looks wrong. Nobody can
+            buy or sell them, and their protective sale is off, until you release
+            them. The rest of the game goes on.
+
+            Look the price up somewhere else, then run the command given. If the
+            shares were split, add the split to `v2/splits.json` first. This issue
+            closes by itself once nothing is frozen.
+          details: ${{ steps.look.outputs.list }}
+
   # End-of-run concerns get a consumer (J6/F6, 2026-09-25). The prompt tells
   # the orchestrator to report a wrong-looking step in one sentence and keep
   # going; that sentence sat in a final message nothing stores, so on
@@ -534,7 +582,7 @@ jobs:
   # failed) nor closing (none ran). A malformed sha has no key, so the state
   # reporter files it.
   alert:
-    needs: [target, ledger-integrity]
+    needs: [target, ledger-integrity, frozen-prices]
     if: always() && (needs.target.result == 'success' || needs.target.outputs.key == '')
     runs-on: ubuntu-latest
     steps:
@@ -562,6 +610,9 @@ jobs:
             - `ledger-integrity` — a filled inbox row has no matching trade, or
               a book's `initial_capital + replay(trades)` no longer equals its
               recorded cash. Treat as a data incident, not a flaky test.
+            - `frozen-prices` — season 2's record, its price files or
+              `v2/splits.json` could not be read, so nobody knows whether a price
+              is frozen. Run `python v2/frozen.py`.
 
   alert-commit:
     # `concerns` here: a reader that crashed files nothing, and that silence
