@@ -40,6 +40,13 @@ inputs:
       caller that does not pass it.
     required: false
     default: ""
+  state:
+    description: >
+      Optional short text naming what is wrong now. When the last thing said on the
+      open issue carries the same state, no comment is added. Empty by default: every
+      recurrence is then recorded, as before.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -51,6 +58,7 @@ runs:
         TITLE: ${{ inputs.title }}
         BODY: ${{ inputs.body }}
         DETAILS: ${{ inputs.details }}
+        STATE: ${{ inputs.state }}
         OUTCOME: ${{ inputs.outcome }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
@@ -97,6 +105,21 @@ runs:
         # heredoc nested in a command substitution is a bash syntax error (the
         # lesson from session-watchdog's own issue body) — and DETAILS is
         # caller-supplied markdown that must not have to be shell-escaped.
+        mark=""
+        if [[ -n "${STATE:-}" ]]; then mark="<!-- state: $STATE -->"; fi
+
+        if [[ -n "$existing" && -n "$mark" ]]; then
+          # Only what this bot wrote: anyone can comment on a public repository.
+          # If GitHub does not answer, comment: twice is better than never.
+          said=$(gh issue view "$existing" --json body,comments \
+                   --jq '[.body, (.comments[] | select(.author.login == "github-actions") | .body)] | last' \
+                 2>/dev/null) || said=""
+          if [[ "$said" == *"$mark"* ]]; then
+            echo "Issue #$existing already says so. Nothing to add."
+            exit 0
+          fi
+        fi
+
         if [[ -n "$existing" ]]; then
           comment_file="${RUNNER_TEMP:-/tmp}/failure-issue-comment.md"
           {
@@ -104,6 +127,7 @@ runs:
             if [[ -n "${DETAILS:-}" ]]; then
               printf '\n%s\n' "$DETAILS"
             fi
+            if [[ -n "$mark" ]]; then printf '\n%s\n' "$mark"; fi
           } > "$comment_file"
           gh issue comment "$existing" --body-file "$comment_file" \
             || echo "::warning::Could not comment on issue #$existing."
@@ -117,6 +141,7 @@ runs:
           if [[ -n "${DETAILS:-}" ]]; then
             printf '\n%s\n' "$DETAILS"
           fi
+          if [[ -n "$mark" ]]; then printf '\n%s\n' "$mark"; fi
           printf '\n---\n\nDetected by [this run](%s).\n' "$RUN_URL"
         } > "$body_file"
 

@@ -440,13 +440,18 @@ jobs:
   # Read from the whole record, so the issue stays open until nothing is frozen and
   # then closes. The job is green on a finding, because the finding is the issue; it
   # is red when it could not look, and then says nothing about the prices (`alert`).
+  # It reads the tip of `main` and not the commit under test, one run at a time: a slow
+  # run on an older commit would otherwise reopen or close the issue wrongly.
   frozen-prices:
     needs: target
     runs-on: ubuntu-latest
+    concurrency:
+      group: season-2-frozen-prices
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ needs.target.outputs.sha }}
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -459,9 +464,12 @@ jobs:
           code=0
           python v2/frozen.py > "$RUNNER_TEMP/frozen.md" || code=$?
           cat "$RUNNER_TEMP/frozen.md"
+          # A Python that dies exits 1 as well, but names nobody.
+          if [ "$code" -eq 1 ] && ! grep -q '^- ' "$RUNNER_TEMP/frozen.md"; then code=2; fi
           if [ "$code" -gt 1 ]; then echo "::error::the frozen prices could not be read"; exit "$code"; fi
           {
             if [ "$code" -eq 1 ]; then echo "outcome=failure"; else echo "outcome=success"; fi
+            echo "state=$(grep '^- ' "$RUNNER_TEMP/frozen.md" | cksum | tr ' ' -)"
             echo "list<<FROZEN_EOF"
             cat "$RUNNER_TEMP/frozen.md"
             echo "FROZEN_EOF"
@@ -478,10 +486,13 @@ jobs:
             buy or sell them, and their protective sale is off, until you release
             them. The rest of the game goes on.
 
-            Look the price up somewhere else, then run the command given. If the
-            shares were split, add the split to `v2/splits.json` first. This issue
-            closes by itself once nothing is frozen.
+            Look the price up somewhere else, then run the command given, from the
+            repository. If the shares were split, add the split to `v2/splits.json`
+            first. The supplier's price below is the one of the day this was written:
+            `.venv/bin/python v2/frozen.py` gives today's. This issue closes by
+            itself once the release is on `main` and nothing is frozen.
           details: ${{ steps.look.outputs.list }}
+          state: ${{ steps.look.outputs.state }}
 
   # End-of-run concerns get a consumer (J6/F6, 2026-09-25). The prompt tells
   # the orchestrator to report a wrong-looking step in one sentence and keep
@@ -612,7 +623,7 @@ jobs:
               recorded cash. Treat as a data incident, not a flaky test.
             - `frozen-prices` — season 2's record, its price files or
               `v2/splits.json` could not be read, so nobody knows whether a price
-              is frozen. Run `python v2/frozen.py`.
+              is frozen. Run `.venv/bin/python v2/frozen.py`.
 
   alert-commit:
     # `concerns` here: a reader that crashed files nothing, and that silence
