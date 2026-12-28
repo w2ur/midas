@@ -80,7 +80,7 @@ Each character sees prices and its own book. It gets no news and no web search.
 4. **Waiting for a lower price.** A purchase may name a lower price to wait for. It fills if the day's lowest price reaches it, at that price, or at the opening price if that is lower. It expires at the planned time of the next session, even if that session is lost. Each character may have one waiting purchase per name.
 5. **Same day.** If one day's prices reach both a waiting price and a protective price of the same name, the purchase is counted first and the sale second. If the name was already held, the purchase sets the one new protective price for the whole holding, and only that one can then sell it.
 6. **Sales.** A sale always closes the whole holding. At a given opening, sales fill before purchases.
-7. **Cryptocurrency days.** A cryptocurrency day runs from midnight to midnight UTC and is only used once it is complete. A waiting purchase is checked on the complete days between two sessions: Tuesday; then Thursday; then Saturday and Sunday. Protective sales are checked on every complete day.
+7. **Cryptocurrency days.** A cryptocurrency day runs from midnight to midnight UTC and is only used once it is complete. A waiting purchase is checked on the complete days between two sessions: Tuesday; then Thursday; then Saturday and Sunday. Protective sales are checked on every complete day. On a Friday, a stock purchase cannot use the cash or the place freed by a cryptocurrency sold at that day's midnight.
 8. **Fractions** of a share or coin are allowed.
 
 An order is refused if it:
