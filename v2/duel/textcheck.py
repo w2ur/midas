@@ -127,7 +127,7 @@ _FEW = r"(?:[\w']+ ){0,2}"  # "really", "the whole", "some more"
 _CROWD = r"(?:everyone|everybody|folks|guys|people|friends|readers|investors)"
 #: Words that may stand before an order without changing it.
 _LEAD = r"(?:(?:so|now|just|go|ok|okay|and|then|please|today)\b,? )*"
-_NOT_ASKED = r"(?![^.!?\n]*\?)"  # "Sell gold? Never."
+_NOT_ASKED = r"(?!\s*\?)"  # "Sell gold? Never.", but not "Buy gold, ok?"
 _GAIN = r"(?:returns?|profits?|gains?|winnings|income|rendements?|bénéfices?)\b"
 _ADVICE = [
     re.compile(p, re.I)
@@ -140,12 +140,14 @@ _ADVICE = [
         # "Guaranteed laughs" promises nothing; "no guaranteed returns" is honest.
         rf"(?<!\bno )(?<!\bnot )\bguaranteed {_FEW}(?:{_GAIN}|to {_FEW}(?:rise|win|double|make|pay|go up)\b)",
         rf"\b{_GAIN} {_FEW}(?<!\bnot )(?:guaranteed|garantie?s?)\b|\bgarantie?s? (?:de |un |des )?{_GAIN}",
+        r"\b(?:va|vont|will) (?:[\w']+ ){0,2}(?:monter|grimper|doubler|exploser|rapporter|rise|double|go up)\b"
+        r"[^.!?\n]*(?<!\bpas )(?<!\brien de )(?<!\bnot )\b(?:guaranteed|garantie?s?)\b",
         r"\b(?:vous devriez|tu devrais|il faut|vous devez|tu dois) (?:[\w']+ ){0,2}"
         rf"(?:(?:acheter|vendre|investir)\b|garder {_FEW}{_ASSET})",
         r"\b(?:je (?:vous |te )?(?:recommande|conseille)|mon conseil)\b",
         # Said to the readers: nobody calls one rival "vous" here, save to mock him
         # ("achetez-vous un chapeau"), and "vous achetez" states a fact.
-        rf"(?<!vous )(?<!\bne )(?<!\bn')\b(?:achetez|vendez|investissez)\b(?!-vous){_NOT_ASKED}",
+        r"(?<!vous )(?<!\bne )(?<!\bn')\b(?:achetez|vendez|investissez)\b(?!-vous)(?!(?: [\w']+){0,2}\s*\?)",
         rf"\bn(?:e |')(?:achetez|vendez) {_FEW}{_ASSET}{_NOT_ASKED}",
         rf"(?:^|[.!?:;]\s*)(?:achète|vends) {_FEW}(?:l')?{_ASSET}{_NOT_ASKED}",
     )

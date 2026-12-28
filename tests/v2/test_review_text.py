@@ -108,3 +108,18 @@ def test_first_names_that_are_words_need_their_capital(word):
     assert people_in(f"well {word} is here") == []
     assert people_in(f"well {word.title()} is here") == [word.title()]
     assert people_in(f"{word.upper()} is here") == [word.upper()]
+
+
+@pytest.mark.parametrize("text", [
+    "Buy NVDA now, what are you waiting for?", "Buy Tesla today, ok?", "Sell gold now, would you?",
+    "Achetez Tesla, qu'attendez-vous ?", "Vendez vos Tesla maintenant, d'accord ?",
+    "Tesla va monter, garanti.", "Tesla will rise, guaranteed.",
+])
+def test_a_question_mark_further_on_does_not_excuse_advice(text):
+    """Regression: bef9f0050."""
+    assert check_post(text, [], never, "").reasons == ["reads as investment advice"]
+
+
+@pytest.mark.parametrize("text", ["Sell gold ? Never.", "Achetez de l'or ? Moi ?", "Tesla va monter, rien de garanti."])
+def test_a_question_about_the_name_is_still_a_joke(text):
+    assert check_post(text, [], never, "").reasons == []
