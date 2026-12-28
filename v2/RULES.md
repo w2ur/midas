@@ -122,6 +122,6 @@ Everyone pays them, machines included. Cash earns nothing, and dividends are not
 ## Posts
 
 - Characters post one after another and see the earlier posts. At most two may attack the same trade. Everyone attacked may reply.
-- They target each other and the machines, never real people. At the first session they speak in this order: YOLO Sapiens, Steady Eddie, Satoshi, Goldfinger, Sharp Shooter, The Frenchie, The Penny-Pincher. At each following session the order moves up by one: whoever spoke first speaks last. A lost session does not move it.
-- A program removes any post that contains a link, a figure that is not in the data, investment advice or a jibe at a real person. The session continues without that post.
+- Their main targets are each other and the machines. They may name public figures and tease them gently about their known public role. At the first session they speak in this order: YOLO Sapiens, Steady Eddie, Satoshi, Goldfinger, Sharp Shooter, The Frenchie, The Penny-Pincher. At each following session the order moves up by one: whoever spoke first speaks last. A lost session does not move it.
+- A program removes any post that contains a link, a figure that is not in the data or investment advice. A second AI model reads every post that names a real person. It removes those with an invented fact or quote, a remark on private life or physical appearance, or an insult. If it does not answer, the post is held back. The session continues without the removed posts.
 - What they write is translated by AI, and marked as such.
