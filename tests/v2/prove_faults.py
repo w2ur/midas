@@ -6,7 +6,7 @@
 A test that never failed proves nothing. For each fault marked "tested" in
 `v2/FAULTS.md`, and for each part of the price check, this copies the code, breaks the
 one line that protects, and runs the one test that should see it. Not collected by
-pytest: it takes about two minutes. Exit 0: every test failed when it had to, and
+pytest: it takes about three minutes. Exit 0: every test failed when it had to, and
 passes on the code as it is. 1: one did not. 2: could not run.
 """
 
@@ -81,10 +81,6 @@ PROOFS: dict[str, list[Proof]] = {
         (ENGINE, '                work.emit("freeze", day=str(day), ticker=t, why=why)', "                pass",
          f"{HAND}::test_a_missing_price_freezes_that_name_alone_until_released"),
     ],
-    "store-gaps": [
-        (PRICES, "for d in sorted({*days, *closes}):", "for d in sorted(closes):",
-         f"{CHECK}::test_twenty_one_days_are_twenty_one_days_even_when_the_file_skips_some"),
-    ],
     "prices-a-day-old-by-design": [
         (ENGINE, "if not season.settled or season.settled.day < session:", "if False:",
          f"{HAND}::test_a_character_plays_a_session_once_and_only_on_settled_prices"),
@@ -130,7 +126,7 @@ PRICE_CHECK: dict[str, list[Proof]] = {
          f"{CHECK}::test_the_distance_from_which_a_price_looks_wrong"),
     ],
     "the first day": [
-        (ENGINE, "last = season.closes.get(t) or _close_before(bars, t, day)", "last = season.closes.get(t)",
+        (ENGINE, "last = season.closes.get(t) or close_before(bars, t, day)", "last = season.closes.get(t)",
          f"{CHECK}::test_the_first_day_is_compared_with_the_supplier_s_own_day_before"),
     ],
     "small disagreements are let through": [
@@ -169,7 +165,7 @@ PRICE_CHECK: dict[str, list[Proof]] = {
          f"{CHECK}::test_a_release_that_would_be_a_mistake_is_refused_and_saves_nothing"),
     ],
     "a fall that may be a split must be named": [
-        (FROZEN, "if (far or ahead) and unit is None:", "if False:",
+        (FROZEN, "if unit is None and (moved or nearer_divided):", "if False:",
          f"{CHECK}::test_a_release_that_would_be_a_mistake_is_refused_and_saves_nothing"),
     ],
     "a dry run saves nothing": [
@@ -178,6 +174,54 @@ PRICE_CHECK: dict[str, list[Proof]] = {
     "what cannot be read does not close the alert": [
         (ALERT, 'if [ "$code" -gt 1 ]; then', "if false; then",
          "tests/v2/test_price_alert.py::test_a_record_that_cannot_be_read_neither_files_nor_closes"),
+    ],
+    "a missing day in a history": [
+        (PRICES, "for d in sorted({*days, *closes}):", "for d in sorted(closes):",
+         f"{CHECK}::test_twenty_one_days_are_twenty_one_days_even_when_the_file_skips_some"),
+    ],
+    "a price that has not moved is not a divided one": [
+        (FROZEN, "if unit == DIVIDED and moved_if_divided and not moved:", "if False:",
+         f"{CHECK}::test_a_price_that_has_not_moved_is_never_taken_for_a_divided_one"),
+    ],
+    "a split that did not happen, not counted yet": [
+        (FROZEN, "if missed and not _far(ticker, close, last * late):", "if False:",
+         f"{CHECK}::test_a_split_typed_on_a_day_it_did_not_happen_multiplies_nothing"),
+    ],
+    "a split that did not happen, already counted": [
+        (FROZEN, "if not _far(ticker, close, last * ratio):", "if False:",
+         f"{CHECK}::test_a_split_already_counted_that_did_not_happen_is_cancelled_by_its_inverse"),
+    ],
+    "a date written twice": [
+        (PRICES, "if len(found := dict(pairs)) != len(pairs):", "if len(found := dict(pairs)) < 0:",
+         f"{CHECK}::test_a_split_that_would_be_lost_in_silence_is_an_error"),
+    ],
+    "a split on a closed day, in the file": [
+        (PRICES, "if not SEASON_2.trades(date.fromisoformat(day)):", "if False:",
+         f"{CHECK}::test_a_split_that_would_be_lost_in_silence_is_an_error"),
+    ],
+    "a split on a closed day, in the engine": [
+        (ENGINE, "if lost := [t for t in splits if not is_crypto(t)]:", "if lost := []:",
+         f"{CHECK}::test_the_engine_refuses_a_split_on_a_closed_day"),
+    ],
+    "a damaged line": [
+        (PRICES, "    return row if sound else None", "    return row",
+         f"{CHECK}::test_a_damaged_file_costs_its_own_name_only"),
+    ],
+    "a day worked out before a release": [
+        (ENGINE, "if odd := names ^ {t for t in event[\"closes\"] if is_crypto(t) == crypto}:", "if odd := set():",
+         f"{CHECK}::test_a_day_worked_out_before_a_freeze_or_a_release_is_not_saved_after"),
+    ],
+    "a failing import": [
+        (FROZEN, '    print(f"could not run: {exc!r}")\n    sys.exit(2)\n', "    raise\n",
+         f"{CHECK}::test_a_failing_import_is_could_not_run"),
+    ],
+    "a crash is not a frozen price": [
+        (ALERT, """if [ "$code" -eq 1 ] && ! grep -q '^- ' "$RUNNER_TEMP/frozen.md"; then code=2; fi""", "true",
+         "tests/v2/test_price_alert.py::test_a_program_that_crashed_is_not_a_frozen_price"),
+    ],
+    "one comment per state": [
+        (".github/actions/failure-issue/action.yml", 'if [[ "$said" == *"$mark"* ]]; then', "if false; then",
+         "tests/v2/test_price_alert.py::test_a_comment_only_when_the_state_changed"),
     ],
 }
 

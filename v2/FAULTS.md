@@ -4,10 +4,10 @@ Season 1's post-mortem counts 46 faults. They are the rows marked `incident` in
 [`docs/post-mortem/incidents.csv`](../docs/post-mortem/incidents.csv), where each has its
 dates, its source and a quotation. This page says what became of each in season 2.
 
-- **13 impossible**: what caused it does not exist any more.
-- **19 tested**: a protection exists, and the test named fails when it is removed.
+- **12 impossible**: what caused it does not exist any more.
+- **18 tested**: a protection exists, and the test named fails when it is removed.
 - **3 watched**: it can happen again, and a check reports it.
-- **11 to do in step 6**: it depends on the program that will run the sessions, which is
+- **13 to do in step 6**: it depends on the program that will run the sessions, which is
   not written. These are open.
 
 `tests/v2/test_old_faults.py` holds this table to the list of faults and to the tests it
@@ -18,11 +18,11 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 
 | Fault | What happened in season 1 | Status | Proof, or what is still required |
 |---|---|---|---|
-| `lost-fill` | An order was confirmed and its effect on the book was never saved. | impossible | The trade is the only thing saved. The book is rebuilt from it and is stored nowhere else: `test_the_saved_events_alone_rebuild_the_season`. |
-| `ledger-rewrite-undisclosed` | A book was corrected without telling anyone. | tested | What is published can only grow, checked on every commit: `test_an_altered_fill_price_is_refused`. |
+| `lost-fill` | An order was confirmed and its effect on the book was never saved. | to do in step 6 | In the record the trade and its effect are one line, and the book is rebuilt from it: `test_the_saved_events_alone_rebuild_the_season`. But the program that publishes is not written, and that is where season 1 lost its trade. It must commit all of `v2/data/`, then read `main` back and compare it with what it saved. |
+| `ledger-rewrite-undisclosed` | A book was corrected without telling anyone. | tested | What is published can only grow: `test_an_altered_fill_price_is_refused`. Every commit of a push is checked, but a run started for a bot checks only the commit it names, so a bot must publish one commit per push. |
 | `snapshot-overwrite` | A session rewrote values published the day before. | tested | A day is settled once: `test_a_day_settled_by_two_programs_is_saved_once`. |
 | `stale-capture` | Half the sessions used prices two days old. | tested | Without that very day's prices the engine stops and waits: `test_a_day_whose_prices_have_not_arrived_is_not_a_day_of_frozen_names`. |
-| `frozen-partial-bars` | Prices were saved while the day was still trading. | tested | The engine waits for the close, `test_a_day_still_trading_is_never_settled`, and the collector never asks for a day in progress, `test_the_run_never_asks_the_vendor_for_todays_bar`. |
+| `frozen-partial-bars` | Prices were saved while the day was still trading. | tested | The engine waits for the close: `test_a_day_still_trading_is_never_settled`. The morning collection never asks for the day in progress, `test_the_run_never_asks_the_vendor_for_todays_bar`. The evening one does ask for that day, for the US names alone and after their close: `test_a_close_run_fetches_only_its_own_bucket`. If it started early, nothing would show it. |
 | `foreign-positions-unconverted` | Foreign holdings were added up without conversion. | impossible | One currency: `test_every_name_is_priced_in_dollars`. |
 | `currency-guessed-from-suffix` | The currency was guessed from the ticker. | impossible | One currency, and no code that looks for one: `test_every_name_is_priced_in_dollars`. |
 | `store-in-pence` | Prices in pence stood beside books in pounds. | impossible | No London listing: `test_every_name_is_priced_in_dollars`. |
@@ -34,11 +34,11 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 | `still-forming-bars` | Cryptocurrencies were valued on prices minutes old. | tested | A cryptocurrency's day counts after midnight UTC: `test_a_day_still_trading_is_never_settled`. |
 | `inert-currency-pairs` | A currency pair could neither gain nor lose. | impossible | No currency on the lists: `test_every_name_is_priced_in_dollars`. |
 | `watcher-outage` | The program watching orders was blocked; ten were lost. | tested | Nothing watches. Each complete day is looked at once, even late, with the same result: `test_waiting_orders_are_checked_on_every_day_however_late_the_program_runs`. |
-| `untradable-names` | 118 names did not exist at the supplier. | tested | `test_every_name_has_the_prices_the_machines_need`, on the real files. |
+| `untradable-names` | 118 names did not exist at the supplier. | tested | On the real files, each name has the history the machines need and a price less than a week behind the others: `test_every_name_has_the_prices_the_machines_need`. |
 | `manager-exits-dropped` | Some orders to close were dropped in silence. | tested | Every order given is saved, or refused with its reason: `test_every_order_given_is_saved_or_refused_never_lost`. |
 | `missing-session-09-09` | The model account was at its limit. | to do in step 6 | A session that fails is tried again until 13:30 UTC, and each failure is recorded with its cause. |
 | `late-funds` | Eighteen funds were always a day behind. | tested | None is on the lists, and a price that is not there freezes the name: `test_a_missing_price_freezes_that_name_alone_until_released`. |
-| `store-gaps` | Whole days of prices were missing and the alert closed itself. | tested | A missing day no longer shifts "21 trading days ago": `test_twenty_one_days_are_twenty_one_days_even_when_the_file_skips_some`. The alert on a frozen price closes only when nothing is frozen. |
+| `store-gaps` | Whole days of prices were missing and the alert closed itself. | to do in step 6 | A day missing for one name freezes it, with an alert, and no longer shifts "21 trading days ago": `test_twenty_one_days_are_twenty_one_days_even_when_the_file_skips_some`. But a whole day that never arrives stops the engine, and nobody is told. The session must say so, naming the day, if it is still missing at the deadline. |
 | `prices-a-day-old-by-design` | Each session used the day before's prices. | tested | No session without that day's US close: `test_a_character_plays_a_session_once_and_only_on_settled_prices`. |
 | `missing-session-10-02` | The timer was set to the wrong days. | to do in step 6 | A test compares the timer that is really installed with the 30 sessions of `v2/duel/calendar.py`, in UTC. |
 | `close-runs-never-deployed` | The evening price runs were never put in service. | watched | `session-watchdog` looks each night for the day's two price commits: `test_close_run_check_is_red_on_a_day_without_close_commits`. It opens a GitHub issue. |
@@ -77,6 +77,16 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 - **A frozen name is said in the prompt** of whoever holds it.
 - **Known splits** (`v2/splits.json`) are given to `Prices`, `settle_for_session` and
   `release`.
+
+## Known limits
+
+- A split under 1.4 for one freezes nothing. Written in `v2/splits.json` after its day, it
+  can no longer be counted, and the shares stay wrong. Announced splits must be written
+  before.
+- Momentum-3's history: if the file is already divided and the name really moves by about
+  the split's size within ten days of it, the move is taken for the split. That can invent
+  a rise.
+- A rehearsal whose dates run later than the season's hides the season from the alert.
 
 ## What step 7 owes
 
