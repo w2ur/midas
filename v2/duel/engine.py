@@ -54,6 +54,15 @@ FORFEIT_SEED = "midas-season-2-week-{week}-{place}"
 #: More absent prices than this among the names still trading, and the day has
 #: not fully arrived. One is always allowed: there are only 8 cryptocurrencies.
 MOST_ABSENT = 0.10
+#: How many times its last sound close, up or down, one of a day's four prices may
+#: reach. At or beyond it the name is frozen until a person has checked. Between
+#: 2024 and 2026 our 61 stocks did it on 7 days, by honest news every time, and our
+#: 8 cryptocurrencies on one, 10 October 2025. A split of 3 for 2 or more does it.
+LIMIT_STOCK, LIMIT_CRYPTO = 1.4, 2.0
+#: The supplier takes the opening and the day's lowest and highest prices from
+#: different counts, so an opening can sit just outside them: 33 times among our names
+#: from April to August 2026, by 0.44% at most. Up to this share, it is not wrong.
+SLIGHT = 0.01
 #: A refused order is kept whole up to this length, once written as JSON.
 LONGEST_ORDER = 4000
 #: Rounding slack, relative to the amounts compared. Never a tolerance on a rule.
@@ -145,6 +154,7 @@ class Season:
     frozen: dict[str, date] = field(default_factory=dict)
     #: Checked by hand and not priced since, with the unit stated then, if any.
     released: dict[str, str | None] = field(default_factory=dict)
+    splits: set[tuple[str, str]] = field(default_factory=set)  # (ticker, day), done
     settled: Step | None = None
     scores: list[Event] = field(default_factory=list)
     ids: set[str] = field(default_factory=set)
@@ -189,12 +199,19 @@ def apply(season: Season, event: Event) -> None:
             for a in event["accounts"]
         }
     elif kind == "split":
+        done = (event["ticker"], event["day"])
+        if done in season.splits:
+            raise LedgerError(f"the split of {done[0]} on {done[1]} is counted twice")
+        season.splits.add(done)
         _apply_split(season, event["ticker"], event["ratio"])
     elif kind == "freeze":
         season.frozen[event["ticker"]] = date.fromisoformat(event["day"])
     elif kind == "release":
         del season.frozen[event["ticker"]]
         season.released[event["ticker"]] = event.get("unit")
+        if "price" in event:
+            season.closes[event["ticker"]] = event["price"]
+            season.close_day[event["ticker"]] = date.fromisoformat(event["priced"])
     elif kind == "session":
         session = date.fromisoformat(event["day"])
         if book.session and session <= book.session:
@@ -366,8 +383,17 @@ def release(
     why: str,
     splits: Mapping[date, Mapping[str, float]] | None = None,
     unit: str | None = None,
+    checked: tuple[date, float] | None = None,
 ) -> tuple[Season, list[Event]]:
     """Let a checked name trade again, from the next step to settle.
+
+    `day` is the last day settled. `checked` is the day and the close a person
+    confirmed, in the unit of the books: it becomes the name's last sound price.
+    Without it the next price is compared with the old one, and freezes the name
+    again if it is still far away.
+
+    A split already past that nobody knew of is counted here, once, if `splits`
+    now holds it: the shares are multiplied before the price is looked at.
 
     While one of the `splits` is ahead for it, say what its price is: "already
     divided", or a "real move" in the old unit. Forgetting `splits` loses nothing:
@@ -378,9 +404,27 @@ def release(
     ahead = any(d > day and ticker in s for d, s in (splits or {}).items())
     if unit not in (DIVIDED, REAL_MOVE) and (ahead or unit is not None):
         raise ValueError(f"{ticker}: is its price {DIVIDED!r} or a {REAL_MOVE!r}?")
+    if checked and (_number(checked[1]) is None or checked[0] > day):
+        raise ValueError(f"{ticker}: {checked[1]} on {checked[0]} is not a checked price")
     work = _Work(season)
-    work.emit("release", day=str(day), ticker=ticker, why=why, **({"unit": unit} if unit else {}))
+    for d, ratio in missed_splits(season, ticker, day, splits or {}):
+        work.emit("split", day=str(d), ticker=ticker, ratio=ratio)
+    more: Event = {"unit": unit} if unit else {}
+    if checked:
+        more |= {"price": float(checked[1]), "priced": str(checked[0])}
+    work.emit("release", day=str(day), ticker=ticker, why=why, **more)
     return work.result
+
+
+def missed_splits(
+    season: Season, ticker: str, day: date, splits: Mapping[date, Mapping[str, float]]
+) -> list[tuple[date, float]]:
+    """The splits of `ticker` up to `day`, since its last sound price, not counted."""
+    since = season.close_day.get(ticker, day)
+    return [
+        (d, splits[d][ticker]) for d in sorted(splits)
+        if since < d <= day and ticker in splits[d] and (ticker, str(d)) not in season.splits
+    ]
 
 
 # --- settling days ------------------------------------------------------------
@@ -389,8 +433,7 @@ def release(
 def sound(bar: Mapping[str, float] | None) -> bool:
     """A complete bar that does not contradict itself.
 
-    It cannot see a plausible but wrong price: that is the price check's job,
-    which freezes the name with `freeze` before the day is settled.
+    It cannot see a price that is only far from the day before: `far_off` does.
     """
     if bar is None:
         return False
@@ -400,8 +443,21 @@ def sound(bar: Mapping[str, float] | None) -> bool:
         return False
     if not all(math.isfinite(x) and x > 0 for x in (o, h, low, c)):
         return False
-    slack = h * 1e-6  # the supplier rounds each field separately
+    slack = h * SLIGHT
     return low <= min(o, c) + slack and h >= max(o, c) - slack
+
+
+def far_off(t: str, bar: Mapping[str, float], last: float | None) -> str | None:
+    """Why this day's prices look wrong beside the last sound close, or None.
+
+    All four are looked at: a false lowest price would set off a protective sale.
+    """
+    limit = LIMIT_CRYPTO if is_crypto(t) else LIMIT_STOCK
+    for name in ("open", "high", "low", "close") if last else ():
+        times = bar[name] / last
+        if max(times, 1 / times) >= limit * (1 - EPS):
+            return f"{name} {bar[name]:.6g} is {times:.3g} times the last sound close, {last:.6g}"
+    return None
 
 
 def pending_steps(season: Season, cal: Calendar) -> list[Step]:
@@ -450,6 +506,13 @@ def settle_for_session(
     return settle(season, cal, bars, min(now, evening), splits)
 
 
+def _close_before(bars: Bars, t: str, day: date) -> float | None:
+    """The supplier's own last close before a name's first day in the season, when
+    there is nothing of ours to compare with."""
+    before = (bars(t, day - timedelta(days=n)) for n in range(1, 8))
+    return next((float(b["close"]) for b in before if sound(b)), None)
+
+
 def _in_our_unit(
     season: Season, bars: Bars, t: str, day: date, bar: Mapping[str, float],
     ahead: Sequence[float],
@@ -468,9 +531,8 @@ def _in_our_unit(
         return min(ratios, key=lambda r: abs(math.log(x * r)))
 
     unit, saved = 1.0, season.closes.get(t)
-    if saved is None:  # its first day: nothing of ours to compare with
-        before = (bars(t, day - timedelta(days=n)) for n in range(1, 8))
-        saved = next((float(b["close"]) for b in before if sound(b)), None)
+    if saved is None:
+        saved = _close_before(bars, t, day)
     elif sound(b := bars(t, season.close_day[t])):
         unit = nearest(b["close"] / saved)
     if saved and (seen := nearest(bar["close"] / saved)) != unit:
@@ -501,7 +563,7 @@ def _settle_step(
         if len(absent) > max(1, MOST_ABSENT * len(trading)):
             raise PricesNotReady(f"{part} of {day}: {len(absent)} prices absent, {absent[:3]}...")
         for t in names:
-            if t in splits:
+            if t in splits and (t, str(day)) not in season.splits:
                 work.emit("split", day=str(day), ticker=t, ratio=splits[t])
             if t in season.frozen:
                 continue
@@ -511,6 +573,11 @@ def _settle_step(
                 bar = _in_our_unit(season, bars, t, day, bar, ahead)
                 why = "a split is coming and the price may already be divided"
             if sound(bar):
+                bar = {k: float(bar[k]) for k in ("open", "high", "low", "close")}
+                bar["low"], bar["high"] = min(bar.values()), max(bar.values())
+                last = season.closes.get(t) or _close_before(bars, t, day)
+                why = far_off(t, bar, last)
+            if sound(bar) and why is None:
                 today[t] = bar
             else:
                 work.emit("freeze", day=str(day), ticker=t, why=why)

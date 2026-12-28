@@ -623,7 +623,9 @@ def test_a_release_holds(world):
     world.level("NVDA", "02-04", 65.0)
     world.evening("02-05")
     assert set(world.season.frozen) == {"NVDA"}
-    world.keep(release(world.season, "NVDA", day("02-05"), "checked", world.splits, "real move"))
+    friday = day("02-05")
+    world.keep(release(
+        world.season, "NVDA", friday, "checked", world.splits, "real move", (friday, 65.0)))
     world.evening("02-12")
     assert world.season.frozen == {} and world.season.closes["NVDA"] == 65
     # The doubt is back for the next surprise: a release is not a pass for ever.

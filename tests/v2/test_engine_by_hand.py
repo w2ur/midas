@@ -139,9 +139,9 @@ def test_a_stock_waited_for_on_the_friday_before_a_holiday_expires_unchecked(wor
 
 def test_good_friday_s_week_is_scored_on_thursday_s_close(world):
     world.level("NVDA", "03-25", 105)  # Thursday
-    world.level("NVDA", "03-29", 200)  # Monday: too late for that week
+    world.level("NVDA", "03-29", 130)  # Monday: too late for that week
     world.level("BTC-USD", "03-25", 110)  # Thursday, its last complete day
-    world.level("BTC-USD", "03-26", 300)  # Friday, not complete at the session
+    world.level("BTC-USD", "03-26", 200)  # Friday, not complete at the session
     world.play("frenchie", "03-22", buy("NVDA", 2000, 80), buy("BTC-USD", 2000, 80))
     world.evening("03-26")
     # 20 shares and 20 coins. Fees 1 and 8. Cash 10000 - 4000 - 9 = 5991.
@@ -153,7 +153,7 @@ def test_good_friday_s_week_is_scored_on_thursday_s_close(world):
     # An order of Good Friday evening fills on Monday.
     world.play("frenchie", "03-26", sell("NVDA"))
     world.evening("03-29")
-    assert world.fills("frenchie")[-1] == ("03-29", "SELL", "NVDA", 200, "order")
+    assert world.fills("frenchie")[-1] == ("03-29", "SELL", "NVDA", 130, "order")
 
 
 # --- rules 2 and 3: the protective sale ---------------------------------------
@@ -179,7 +179,7 @@ def test_an_opening_below_the_protective_price_sells_at_the_opening(world):
 
 
 def test_a_purchase_that_opens_below_its_own_protection_is_sold_at_once(world):
-    world.price("NVDA", "02-02", open=88, low=70, high=120, close=120)
+    world.price("NVDA", "02-02", open=88, low=75, high=120, close=120)
     world.play("yolo", "02-01", buy("NVDA", 4000, 90))
     world.evening("02-03")
     # Bought and sold at 88, two fees of 2 dollars and nothing else.
@@ -399,11 +399,11 @@ def test_a_sale_overtaken_by_the_protective_sale_is_refused_not_repeated(world):
 
 def test_the_last_session_takes_no_orders_and_sells_nothing(world):
     world.play("yolo", "04-07", buy("NVDA", 1000, 90))
-    world.level("NVDA", "04-09", 150)
+    world.level("NVDA", "04-09", 139)
     world.play("yolo", "04-09", sell("NVDA"))
     assert world.refusals("yolo") == ["the last session takes no new orders"]
-    # 10 shares at 150, cash 10000 - 1001 = 8999: 10499.
-    assert world.season.scores[-1]["season_score"]["yolo"] == 4.99
+    # 10 shares at 139, cash 10000 - 1001 = 8999: 10389.
+    assert world.season.scores[-1]["season_score"]["yolo"] == 3.89
     assert len(world.season.scores) == 10
     world.midnight("04-12")
     assert world.season.settled.key == "2027-04-09 stocks"
@@ -583,9 +583,9 @@ def test_a_missing_price_freezes_that_name_alone_until_released(world):
     assert set(world.book("yolo").positions) == {"NVDA"}
     assert world.worth("yolo") == near(9996 + 1000 - 1000 + 1)  # NVDA still at 100
     world.keep(release(world.season, "NVDA", day("02-05"), "checked"))
-    world.level("NVDA", "02-08", 60)
+    world.level("NVDA", "02-08", 75)
     world.evening("02-08")
-    assert world.fills("yolo")[-1] == ("02-08", "SELL", "NVDA", 60, "protective-opening")
+    assert world.fills("yolo")[-1] == ("02-08", "SELL", "NVDA", 75, "protective-opening")
 
 
 @pytest.mark.parametrize("bad", [

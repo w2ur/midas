@@ -22,7 +22,9 @@ DAYS = [SEASON_2.eve + timedelta(days=n) for n in range(15)]  # two weeks
 SESSIONS = [s for s in SEASON_2.sessions if s <= DAYS[-1]]
 LATE = timedelta(hours=5)  # 02:50 the next morning
 
-moves = st.floats(0.6, 1.5, allow_nan=False, allow_infinity=False)
+# Wide, but short of what freezes a stock (0.714 and 1.4): a name frozen on the second
+# day would leave little to add up. Freezes still come from absent prices.
+moves = st.floats(0.72, 1.39, allow_nan=False, allow_infinity=False)
 bar = st.none() | st.tuples(moves, moves, moves, moves)
 order = st.fixed_dictionaries(
     dict(
@@ -64,7 +66,7 @@ def play(plot):
 
     def bars(t, d):
         if t in NAMES:
-            return level[t, d]
+            return level.get((t, d), dict.fromkeys(("open", "high", "low", "close"), 100.0))
         return dict(open=100.0, high=100.0, low=100.0, close=100.0)
 
     def history(t, d):
