@@ -1,0 +1,25 @@
+{
+  "services": {
+    "mistral": {"url": "https://api.mistral.ai/v1/chat/completions", "models": ["mistral-small-latest"]},
+    "groq": {"url": "https://api.groq.com/openai/v1/chat/completions", "models": ["openai/gpt-oss-120b"]},
+    "openrouter": {
+      "url": "https://openrouter.ai/api/v1/chat/completions",
+      "listing": "https://openrouter.ai/api/v1/models",
+      "preferred": ["nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free"],
+      "fallback": [
+        "nvidia/nemotron-3.5-super-vl:free",
+        "recursive/flint-v1.1:free",
+        "z-ai/glm-5.3:free",
+        "google/gemma-4-31b-it:free",
+        "prime-intellect/intellect-4:free",
+        "particle-ai/particle-1:free"
+      ]
+    }
+  },
+  "brains": {"frenchie": ["mistral"], "pincher": ["groq", "openrouter"]},
+  "max_models_per_service": 6,
+  "second_pass_after_seconds": 600,
+  "timeout_seconds": 60,
+  "max_tokens": 2500,
+  "real_people_policy": "Characters may name public figures and tease them gently about their known public role. Forbidden: invented facts or quotes about them, their private life, their physical appearance, insults."
+}
