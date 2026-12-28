@@ -11,7 +11,8 @@ What it cannot catch:
   wrong meaning ("+7.24%" said of the wrong character);
 - advice by hint or irony ("I know what I would buy if I were you");
 - a real person known only by a nickname, a role ("the boss of Tesla"), a first
-  name nobody listed, or a surname that opens a sentence and is not listed.
+  name nobody listed, or, when it is not listed, a surname that opens a sentence
+  or is written without a capital.
 
 `people_in` leans towards suspicion: a capital letter it cannot explain sends the
 post to the second model, which costs a call and, if that model is silent, a post.
@@ -29,16 +30,28 @@ from v2.duel.cast import CHARACTERS, COMPANIES, MACHINES
 
 # --- links ----------------------------------------------------------------------
 
+_ENDINGS = (
+    "com|org|net|io|ai|co|fr|eu|uk|de|be|tv|app|dev|gg|me|ly|xyz|fun|finance|info|shop|site|link|"
+    "online|store|news|club|live"
+)
 _LINK = re.compile(
-    r"https?:|www\.|\b[\w-]+\.(?:com|org|net|io|ai|co|fr|eu|app|dev|gg|me|ly|xyz|finance|info)\b",
-    re.I,
+    rf"https?:|www\.|(?<![\w/])//\w|\b[\w-]+\.(?:(?:{_ENDINGS})\b|[a-z]{{2,12}}/)", re.I
 )
 
 # --- figures --------------------------------------------------------------------
 
 _SPACE = r"[ \u00a0\u202f]"  # French groups thousands with any of these
-_FIGURE = re.compile(rf"\d(?:[\d.,]|{_SPACE}(?=\d{{3}}(?!\d)))*(?:\s?[kKmM]\b)?")
-_ZEROS = {"k": 3, "m": 6}
+#: How many zeros a letter or a word after a figure stands for.
+_ZEROS = {
+    **dict.fromkeys(("k", "thousand", "thousands", "mille"), 3),
+    **dict.fromkeys(("m", "mn", "million", "millions"), 6),
+    **dict.fromkeys(("b", "bn", "billion", "billions", "milliard", "milliards"), 9),
+    **dict.fromkeys(("trillion", "trillions"), 12),
+}
+_SCALE = "|".join(sorted(_ZEROS, key=len, reverse=True))
+_FIGURE = re.compile(
+    rf"(?:(?<![\w.,])[.,](?=\d))?\d(?:[\d.,]|{_SPACE}(?=\d{{3}}(?!\d)))*(?:[\s-]?(?:{_SCALE})\b)?", re.I
+)
 _CAST_NAMES = (*CHARACTERS.values(), *MACHINES.values(), "La Pince")
 _NAMES_WITH_DIGITS = re.compile(
     "|".join(re.escape(n) for n in _CAST_NAMES if any(c.isdigit() for c in n)), re.I
@@ -51,8 +64,10 @@ def _readings(token: str) -> list[tuple[float, int]]:
     "1,234" is a thousand in English and a decimal in French: both are kept.
     "4.5k" is read as 4500 to the nearest hundred: minus two decimals.
     """
-    zeros = _ZEROS.get(token[-1].lower(), 0)
-    body = re.sub(rf"{_SPACE}|[kKmM]$", "", token).rstrip(".,")
+    scale = re.search(rf"[\s-]?({_SCALE})$", token, re.I)
+    zeros = _ZEROS[scale[1].lower()] if scale else 0
+    body = re.sub(_SPACE, "", token[: scale.start()] if scale else token).rstrip(".,")
+    body = "0" + body if body[0] in ".," else body
     readings = []
     for decimal, group in (".,", ",."):
         whole, _, decimals = body.partition(decimal)
@@ -77,6 +92,11 @@ def unknown_figures(text: str, known: Iterable[float]) -> list[str]:
         )
         if not ok:
             missing.append(token)
+    for c in text:  # one half written as a single character, and the like
+        if unicodedata.category(c) == "No" and not any(
+            abs(k - unicodedata.numeric(c)) <= 0.005 for k in known
+        ):
+            missing.append(c)
     return missing
 
 
@@ -101,19 +121,27 @@ def figures_of(*data: Any) -> list[float]:
 
 _NAMED = "|".join(re.escape(x) for x in (*COMPANIES, *COMPANIES.values()))
 #: Names keep their capitals, or "buy a cat" would be advice about Caterpillar.
-_ASSET = rf"(?:(?-i:{_NAMED})|gold|silver|oil|crypto|stocks|shares|l'or|argent|actions)"
+_ASSET = rf"\$?(?:(?-i:{_NAMED})|gold|silver|oil|crypto|stocks|shares|l'or|argent|actions)\b"
+_TRADE = r"(?:buy|sell|short|dump|hold|load up on|invest in)"
+_FEW = r"(?:[\w']+ ){0,2}"  # "really", "the whole", "some more"
+_CROWD = r"(?:everyone|everybody|folks|guys|people|friends|readers|investors)"
+#: Words that may stand before an order without changing it.
+_LEAD = r"(?:(?:so|now|just|go|ok|okay|and|then|please|today)\b,? )*"
 _ADVICE = [
     re.compile(p, re.I)
     for p in (
-        r"\b(?:you|everyone|everybody|readers?|folks) (?:should|must|ought to|need to|had better)"
-        r" (?:all )?(?:buy|sell|hold|invest|short|own)\b",
-        r"\b(?:i|we) (?:recommend|advise)\b|\bmy advice\b|\bfinancial advice\b",
-        rf"(?:^|[.!?:;]\s*)(?:go |just |now )?(?:buy|sell|short|load up on|invest in|dump) (?:\w+ )?{_ASSET}\b",
-        r"\b(?:guaranteed|risk-free|can't lose|sans risque|garanti)\b",
-        r"\b(?:vous devriez|tu devrais|il faut|vous devez|tu dois) (?:tous )?"
+        rf"\b(?:you|{_CROWD}) {_FEW}(?:should|must|ought to|need to|had better)"
+        rf" {_FEW}(?:(?:buy|sell|invest)\b|(?:hold|short|own) {_FEW}{_ASSET})",
+        r"\b(?:i|we) (?:\w+ )?(?:recommend|advise)\b|\bmy advice\b|\b(?:financial|investment) advice\b",
+        rf"(?:(?:^|[.!?:;(\"“])\s*|\b{_CROWD}, |\bplease,? ){_LEAD}{_TRADE} {_FEW}{_ASSET}",
+        r"\b(?:guaranteed|risk-free|can't lose|cannot lose|sans risque|garantie?s?)\b",
+        r"\b(?:vous devriez|tu devrais|il faut|vous devez|tu dois) (?:[\w']+ ){0,2}"
         r"(?:acheter|vendre|investir|garder)\b",
         r"\b(?:je (?:vous |te )?(?:recommande|conseille)|mon conseil)\b",
-        rf"(?:^|[.!?:;]\s*)(?:achetez|vendez|investissez|achète|vends)\s(?:\w+\s|l')?{_ASSET}\b",
+        # Said to the readers: nobody calls one rival "vous" here, save to mock him
+        # ("achetez-vous un chapeau"), and "vous achetez" states a fact.
+        r"(?<!vous )\b(?:achetez|vendez|investissez)\b(?!-vous)",
+        rf"(?:^|[.!?:;]\s*)(?:achète|vends) {_FEW}(?:l')?{_ASSET}",
     )
 ]
 
@@ -126,11 +154,47 @@ _SURNAMES = set(
     "ackman dalio cramer soros icahn burry druckenmiller tenev lutke sarandos khosrowshahi "
     "jassy ellison benioff iger ortberg bankman arnault hassett warsh bessent".split()
 )
+#: First names that are nothing else, whatever their case.
 _FIRST_NAMES = set(
-    "elon michael jensen warren jeff mark tim sam satya sundar larry jamie jerome janet donald "
-    "joe emmanuel christine vitalik cathie bill ray jim george carl alex lisa brian peter reed "
-    "tobi andy marc bob kelly david john james robert mary emma paul pierre jean marie bernard "
-    "gary steve stephen kevin scott charlie nancy".split()
+    "elon michael jensen warren jeff tim sam satya sundar larry jamie jerome janet donald joe "
+    "emmanuel christine vitalik cathie jim george carl alex lisa brian peter reed tobi andy marc "
+    "bob kelly david john james robert mary emma paul pierre jean marie bernard gary steve stephen "
+    "kevin scott charlie nancy ken kenneth walt walter roy thomas william richard joseph charles "
+    "daniel matthew anthony steven andrew joshua timothy ronald edward jason jeffrey ryan jacob "
+    "nicholas eric jonathan justin brandon samuel benjamin gregory frank alexander patrick dennis "
+    "jerry tyler aaron nathan henry douglas zachary kyle ethan jeremy keith roger terry sean arthur "
+    "noah jesse bryan jordan dylan bruce albert willie gabriel logan alan juan ralph eugene russell "
+    "louis philip johnny patricia jennifer linda elizabeth barbara susan jessica sarah karen margaret "
+    "sandra ashley emily donna michelle carol amanda melissa deborah stephanie rebecca sharon laura "
+    "cynthia kathleen amy angela anna brenda pamela nicole samantha katherine helen debra rachel "
+    "carolyn catherine maria heather diane julie joyce victoria martha andrea hannah jacqueline "
+    "francois nicolas jacques olivier philippe xavier vincent bruno ursula angela vladimir".split()
+)
+#: First names that are also ordinary words: only with a capital, before a name.
+_AMBIGUOUS = set("mark bill ray grant jack will rob art gene dean chase drew rose grace joy hope".split())
+#: Companies named after people: "Walt Disney" is a man, "Disney" a holding.
+_FAMILIES = "Disney|Boeing|Merck|Abbott|Chubb|McDonald's|Goldman Sachs|JPMorgan Chase|Eli Lilly"
+#: What a character may shout. Two other words in capitals side by side are suspect.
+_SHOUTED = set(
+    "a about after again against all alone always am an and another any are as at away back bad be "
+    "because been before best better big bigger both but buy buying by came can cash cheap class come "
+    "crash cut day did do does done down each ever every everyone fall falling fee fees fell few fine "
+    "first five for forever forget four free from fun get go going good got great had has have he "
+    "hello her here him his hold holding hot how if in is it its joke just keep know last laugh learn "
+    "less like list lose loser losers losing loss lost love luck lucky machine made make man many me "
+    "mine money more most moving much my name need never next no nobody none not nothing now of off oh "
+    "okay old on once one only opinion or other our out over own pay please plus point position price "
+    "profit prove ready really red right rise risk rocket rule rules run said sale same say see sell "
+    "selling seven she should show sit sleep slow so sold some stand start stay still stop such take "
+    "talk talking ten than thank thanks that the their them then there these they thing this those "
+    "three time to today together told too top trade trades two under up us wait want was watch way we "
+    "week went were what when where who why win winner winners winning wins with without won word work "
+    "wow wrong year yes you young your "
+    "ai aux avec avoir bien bon ca ce ces cette chute chez comme contre dans de des dernier deux du "
+    "elle en encore est et etre faire faut fini gagne gagner il ils jamais je jour la le les leur lui "
+    "ma mais mes moi moins mon ne non nos notre nous nul on ont ou oui par pas perdu perte plus pour "
+    "premier prix quand que qui rien sa sans se semaine ses si son sont suis sur ta te tes toi ton "
+    "toujours tous tout tres trois tu un une vendre vendu vie vite voila vos votre vous vrai".split()
 )
 _ORDINARY = set(
     "i i'm i've i'll i'd us usa uk eu ceo cfo etf ai ok tv wall street new york america american "
@@ -140,7 +204,7 @@ _ORDINARY = set(
     "greek roman god sir madam mr mrs dr monsieur madame bitcoin ethereum ether btc eth sol gold "
     "silver oil frenchie sharp shooter penny pincher pince yolo eddie goldfinger satoshi coin "
     "momentum buy forget equal parts google facebook instagram iphone windows word excel "
-    "american-made big mac python francais francaise anglais anglaise bourse piece noel".split()
+    "american-made big mac python lol omg wtf fyi ipo hodl fomo ath francais francaise anglais anglaise bourse piece noel".split()
 )
 _KNOWN = _ORDINARY | {
     w.lower()
@@ -156,28 +220,56 @@ def _plain(text: str) -> str:
     return "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
 
 
+def _ordinary(word: str) -> bool:
+    return word in _KNOWN or word in _SHOUTED
+
+
+def _hidden_name(token: str) -> bool:
+    """A listed name inside a hashtag or a run of words: #elonmusk, ElonMusk."""
+    pieces = {p.lower() for p in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", token)}
+    low = token.lower().lstrip("#")
+    return bool(pieces & (_SURNAMES | _FIRST_NAMES)) or any(
+        name in low if len(name) > 4 else low.endswith(name) and low[: -len(name)] in _FIRST_NAMES
+        for name in _SURNAMES
+    )
+
+
 def people_in(text: str) -> list[str]:
     """Words that look like a real person's name. Too many rather than too few."""
-    text, found = _plain(text), []
+    text = _plain(text)
+    found = re.findall(r"(?<!\w)@\w+", text)  # an account belongs to somebody
+    found += [t for t in re.findall(r"#\w+", text) if _hidden_name(t)]
+    text = re.sub(r"(?<!\w)[@#]\w+", " ", text)
+    for m in re.finditer(rf"([A-Z][\w-]+) (?:{_FAMILIES})\b", text):
+        if m[1].lower() in _FIRST_NAMES:
+            found.append(m.group())
     known_names = "|".join(re.escape(_plain(n)) for n in (*COMPANIES.values(), *_CAST_NAMES))
     # A cast or company name is blanked, unless another name follows it:
     # "Satoshi Nakamoto" is a person, "Satoshi" is a character.
     text = re.sub(rf"\b(?:{known_names})\b", lambda m: "_" * len(m.group()), text)
-    previous_end, opens = 0, True
+
+    previous_end, opens, before = 0, True, ""
     for m in _WORD.finditer(text):
         between = text[previous_end : m.start()]
         if previous_end and re.search(r"[.!?:;\n\"“”«»()…—–]|^\s*[-*]", between):
             opens = True
         word = re.sub(r"['’]s?$", "", m.group())
         word = re.sub(r"^(?:[dlnmtscj]|qu)['’]", "", word, flags=re.I)
+        low = word.lower()
         parts = {p.lower() for p in re.split(r"['’.&-]", word)}
-        capital = word[:1].isupper() and not (word.isupper() and len(word) > 1)
-        if parts & _SURNAMES:
+        shouted = word.isupper() and len(word) > 1
+        capital = word[:1].isupper() and not shouted
+        strange = not _ordinary(low) and not parts <= _KNOWN
+        if parts & _SURNAMES or parts & _FIRST_NAMES:
             found.append(word)
-        elif capital and word.lower() not in _KNOWN and not parts <= _KNOWN:
-            if not opens or word.lower() in _FIRST_NAMES:
-                found.append(word)
-        previous_end, opens = m.end(), False
+        elif re.search(r"[a-z][A-Z]", word) and strange and _hidden_name(word):
+            found.append(word)
+        elif capital and low not in _KNOWN and not parts <= _KNOWN and not opens:
+            found.append(word)
+        elif shouted and strange and between == " " and before.isupper():
+            if not _ordinary(before.lower()) or before.lower() in _AMBIGUOUS:
+                found.append(f"{before} {word}")
+        previous_end, opens, before = m.end(), False, word
     return found
 
 
@@ -209,12 +301,13 @@ class Verdict:
 
 def check_post(text: str, known: Iterable[float], judge: Judge, policy: str) -> Verdict:
     """Everything the rules ask of one post, or of its translation."""
+    straight = re.sub("[\u2018\u2019\u02bc\u2032]", "'", text)  # curly apostrophes
     reasons = []
     if _LINK.search(text):
         reasons.append("contains a link")
     if missing := unknown_figures(text, known):
         reasons.append(f"figure not in the data: {', '.join(missing)}")
-    if any(p.search(text) for p in _ADVICE):
+    if any(p.search(straight) for p in _ADVICE):
         reasons.append("reads as investment advice")
     people = people_in(text)
     if reasons or not people:
