@@ -1,5 +1,8 @@
 # trigger-gate
 
+**The hourly gate is unscheduled since 2026-12-28: the desk is closed. Only the two
+close runs below still fire.** The gate sections describe code that is kept, not run.
+
 A Cloudflare Worker that decides, hourly, whether `check-triggers-crypto.yml` is
 worth a GitHub Actions run. It reads every pending conditional order in one
 GraphQL call, prices the crypto ones off Coinbase's public spot endpoint, and

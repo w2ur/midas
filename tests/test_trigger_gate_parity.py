@@ -178,15 +178,6 @@ def _close_runs() -> dict[str, str]:
     return dict(re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', match.group(1)))
 
 
-def _cron_hours(cron: str) -> set[int]:
-    """The hours a 5-field cron's hour field names (lists and ranges only)."""
-    hours: set[int] = set()
-    for part in cron.split()[1].split(","):
-        lo, _, hi = part.partition("-")
-        hours.update(range(int(lo), int(hi or lo) + 1))
-    return hours
-
-
 def _cron_time(cron: str) -> tuple[int, int]:
     minute, hour = cron.split()[:2]
     return int(hour), int(minute)
@@ -203,27 +194,16 @@ class TestCloseRunCronParity:
     the session — the morning-only regime back, with nothing red.
     """
 
-    GATE_CRON = "0 0-21,23 * * *"
-
     def test_every_close_run_cron_is_scheduled(self):
         assert set(_close_runs()) <= set(_wrangler_crons())
 
-    def test_every_scheduled_cron_is_the_gate_or_a_close_run(self):
-        """The other direction: a cron added to wrangler.toml and mapped to
-        nothing would run the gate at an hour nobody chose for it."""
-        assert set(_wrangler_crons()) - set(_close_runs()) == {self.GATE_CRON}
+    def test_every_scheduled_cron_is_a_close_run(self):
+        """The other direction: any other cron would run the hourly gate, which is
+        unscheduled since the desk closed (2026-12-28)."""
+        assert set(_wrangler_crons()) - set(_close_runs()) == set()
 
     def test_the_two_buckets_are_the_scripts(self):
         assert sorted(_close_runs().values()) == ["eu", "us"]
-
-    def test_the_gate_skips_the_session_hour_and_only_that_hour(self):
-        from scripts import check_triggers as ct
-
-        hours = _cron_hours(self.GATE_CRON)
-        assert ct.SESSION_START.hour not in hours, (
-            "the gate cron runs in the session hour, inside the watcher blackout"
-        )
-        assert hours | {ct.SESSION_START.hour} == set(range(24))
 
     def test_the_european_run_sits_inside_the_measured_window(self):
         """eu-close-probe.yml (2026-08-14..17): populated from ~17:00 UTC, still
