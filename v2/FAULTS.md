@@ -91,7 +91,10 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
   each reading does to the books, and a person chooses. A wrong choice, once typed, stays
   in the record.
 - One unreadable line in a name's file keeps every machine that needs it out, on record,
-  until the file is repaired.
+  until the file is repaired. A row with a good close but no opening price counts as
+  unreadable.
+- A name released as already divided for a split to come can freeze again the next day, if
+  the released day's bar contradicts itself. No figure is wrong; a second release holds.
 - A rehearsal whose dates run later than the season's hides the season from the alert.
 
 ## What step 7 owes
