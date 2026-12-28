@@ -12,6 +12,7 @@
 - What is under `v2/data/` never changes: `.jsonl` files only grow, others are final. `v2/check_published.py` enforces it in `session-integrity`, and `[restate]` does not apply there. A push is checked commit by commit; a run dispatched by a bot checks only the commit it names, so a bot publishes Season 2 in one commit per push. Rehearsals go in their own season folder.
 - An absurd or refused order is part of the show: recorded with its reason, never corrected, retried or coached.
 - Outside models (`v2/duel/brains.py`, `v2/config.json`): no key and no Authorization header in this repository, the cloud proxy adds it. The Penny-Pincher may only use free models.
+- `v2/FAULTS.md` holds season 1's 46 faults against Season 2, and what the session program and the pages still owe. A test compares it with `docs/post-mortem/incidents.csv`; `python -m tests.v2.prove_faults` checks that each named test fails without its protection. Rerun it after moving a line it names.
 - Tests are in `tests/v2/`, which `sync_core.py` does not send to midas-core.
 
 Personal AI fund manager that autonomously analyzes markets, makes investment decisions, and manages portfolios. Two execution engines: bt (Python) for deterministic strategies, Claude agents for analytical ones. Public narrative at `midas.revah.paris` (Astro site, Ring 3a). Streamlit dashboard for local exploration. Backtester API on Google Cloud Run.
