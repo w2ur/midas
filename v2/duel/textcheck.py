@@ -11,8 +11,9 @@ What it cannot catch:
   wrong meaning ("+7.24%" said of the wrong character);
 - advice by hint or irony ("I know what I would buy if I were you");
 - a real person known only by a nickname, a role ("the boss of Tesla"), a first
-  name nobody listed, or, when it is not listed, a surname that opens a sentence
-  or is written without a capital.
+  name nobody listed, or, when it is not listed, a surname without its capital;
+- advice phrased without the usual verbs, a link with a rare ending, and whether what
+  is said is true.
 
 `people_in` leans towards suspicion: a capital letter it cannot explain sends the
 post to the second model, which costs a call and, if that model is silent, a post.
@@ -32,7 +33,8 @@ from v2.duel.cast import CHARACTERS, COMPANIES, MACHINES
 
 _ENDINGS = (
     "com|org|net|io|ai|co|fr|eu|uk|de|be|tv|app|dev|gg|me|ly|xyz|fun|finance|info|shop|site|link|"
-    "online|store|news|club|live"
+    "online|store|news|club|live|ru|cn|nl|ch|pl|jp|br|biz|vip|cc|blog|page|tech|cloud|casino|"
+    "crypto|exchange|nft|eth"
 )
 _LINK = re.compile(
     rf"https?:|www\.|(?<![\w/])//\w|\b[\w-]+\.(?:(?:{_ENDINGS})\b|[a-z]{{2,12}}/)", re.I
@@ -52,6 +54,8 @@ _SCALE = "|".join(sorted(_ZEROS, key=len, reverse=True))
 _FIGURE = re.compile(
     rf"(?:(?<![\w.,])[.,](?=\d))?\d(?:[\d.,]|{_SPACE}(?=\d{{3}}(?!\d)))*(?:[\s-]?(?:{_SCALE})\b)?", re.I
 )
+#: True whatever the prices are, and Goldfinger's favourite argument.
+_AGE_OF_GOLD = re.compile(rf"\b4(?:[,.]|{_SPACE})?000[ -](?:years?|ans)\b", re.I)
 _CAST_NAMES = (*CHARACTERS.values(), *MACHINES.values(), "La Pince")
 _NAMES_WITH_DIGITS = re.compile(
     "|".join(re.escape(n) for n in _CAST_NAMES if any(c.isdigit() for c in n)), re.I
@@ -83,7 +87,7 @@ def unknown_figures(text: str, known: Iterable[float]) -> list[str]:
     "down 3%" is written about -3."""
     known = [abs(k) for k in known]
     missing = []
-    for m in _FIGURE.finditer(_NAMES_WITH_DIGITS.sub(" ", text)):
+    for m in _FIGURE.finditer(_AGE_OF_GOLD.sub(" ", _NAMES_WITH_DIGITS.sub(" ", text))):
         token = m.group().strip()
         ok = any(
             abs(k - v) <= 0.5 * 10.0**-decimals * (1 + 1e-9)
@@ -153,6 +157,14 @@ _ADVICE = [
     )
 ]
 
+#: How a model declines to answer. "I'm sorry, Eddie" is a character's own.
+_DECLINES = re.compile(
+    r"\bas an ai (?:language )?(?:model|assistant)\b"
+    r"|\bi (?:can't|cannot|won't|am unable to|am not able to) (?:assist|comply|fulfil|help with (?:that|this)"
+    r"|(?:create|generate|produce) (?:that|this|such|any|content|a post)|write (?:such|content|a post))\b"
+    r"|\bje ne (?:peux|suis) pas (?:en mesure de |)(?:vous aider|(?:générer|créer|rédiger|produire) (?:ce|cela|ça|un|de))"
+    r"|\ben tant qu'(?:ia|intelligence artificielle|assistant)\b", re.I)
+
 # --- real people ----------------------------------------------------------------
 
 #: Surnames that mean one person in this contest, in any case.
@@ -160,7 +172,15 @@ _SURNAMES = set(
     "musk saylor buffett buffet munger bezos zuckerberg altman nadella pichai huang karp "
     "dimon armstrong powell yellen trump biden macron lagarde nakamoto buterin gensler "
     "ackman dalio cramer soros icahn burry druckenmiller tenev lutke sarandos khosrowshahi "
-    "jassy ellison benioff iger ortberg bankman arnault hassett warsh bessent".split()
+    "jassy ellison benioff iger ortberg bankman arnault hassett warsh bessent "
+    # People a joke reaches for, whatever the subject.
+    "obama clinton putin poutine merkel sarkozy hollande zelensky netanyahu erdogan starmer sunak farage "
+    "kamala newsom desantis pelosi mcconnell sanders kennedy reagan nixon thatcher churchill napoleon "
+    "einstein hitler stalin lenin gandhi mandela madoff greenspan bernanke krugman keynes rockefeller "
+    "rothschild epstein weinstein bardella melenchon zemmour lecornu bollore pinault drahi "
+    "oprah winfrey kardashian kanye rihanna beyonce bieber madonna messi ronaldo mbappe zidane federer "
+    "nadal djokovic depardieu deneuve delon belmondo gainsbourg hallyday griffin thiel andreessen "
+    "schwab fink catz kurian dorsey spiegel zuckerman lutnick navarro".split()
 )
 #: First names that are nothing else, whatever their case.
 _FIRST_NAMES = set(
@@ -214,13 +234,61 @@ _ORDINARY = set(
     "greek roman god sir madam mr mrs dr monsieur madame bitcoin ethereum ether btc eth sol gold "
     "silver oil frenchie sharp shooter penny pincher pince yolo eddie goldfinger satoshi coin "
     "momentum buy forget equal parts google facebook instagram iphone windows word excel "
-    "american-made big mac python lol omg wtf fyi ipo hodl fomo ath francais francaise anglais anglaise bourse piece noel".split()
+    "american-made big mac python lol omg wtf fyi ipo hodl fomo ath francais francaise anglais anglaise "
+    "bourse piece noel".split()
 )
 _KNOWN = _ORDINARY | {
     w.lower()
     for name in (*COMPANIES.values(), *_CAST_NAMES)
     for w in re.findall(r"[^\W\d_]+", name)
 }
+#: Surnames that are also words: suspect when they open a sentence.
+_ALSO_SURNAMES = set("cook gates bush swift jobs ford wood page brown fox small".split())
+#: Words that open a sentence here without being anybody. Another one, with its capital,
+#: is read by the second model: a call, never a refusal.
+_OPENINGS = set(
+    "absolutely actually admittedly advice almost already also although among anyway apparently because "
+    "behold besides between beyond boring brave bravo breaking bring brilliant broken business careful "
+    "certainly charming cheers children clearly congratulations consider courage cowards curious cute "
+    "dead dear despite dignity diversification dividends doing don't dreadful during easy eighteen "
+    "eleven elsewhere enough even everything exactly exactly excellent excuse explain failure fair faith "
+    "fascinating fifteen fifty finally fire following fortunately forty four funny further gentlemen "
+    "given goodbye grandpa gravity greed greetings guess half hardly hey history honest honestly honor "
+    "honour however hunger hurry imagine incredible indeed inflation instead interesting is it's kids "
+    "ladies lately lately lesson let let's listen lovely maybe meanwhile method miracles moreover "
+    "mostly naturally neither nice nineteen nobody's normal note nothing's notice obviously observe "
+    "often one's ordinary otherwise ouch outside patience perfect perhaps picture poetry poor precisely "
+    "pride probably progress proof question quiet quite rather reality really remember report respect "
+    "restraint rich rumour rumor sad salute seriously seventeen seventy shame shall shares shopping "
+    "silence simple since sir sixteen six sixty somebody someone something sometimes somewhere soon "
+    "sorry soup splendid steady strange strategy stunning success sun suddenly sure surely surprise "
+    "tears technically tell terrible thirteen thirty though thousand thunder thus tough traditionally "
+    "tragic translation true truly truth try twelve twenty twice typical unfortunately unless until "
+    "people mark mind move meet trade traders markets stocks diamonds call check "
+    "count drop eat enjoy forgive hope leave long lots open pass read relax rest save send smile speak "
+    "spare stupid thieves trust turn use walk wear welcome usually very victory volatility waiting wake "
+    "warning well wealth whatever whenever whether while "
+    "whoever whose wisdom within wonderful yesterday yet zero "
+    "achetez achete vendez vends investissez gardez garde attendez attends ecoutez ecoute admirable "
+    "admirons ah ainsi allez allons alors apparemment apprenez aucun aucune aujourd'hui "
+    "auparavant aussi autant autrefois autrement avant beau beaucoup belle bienvenue bientot bonjour "
+    "bonsoir bravo car cela celle celui cent cependant certains certes chacun chapeau chaque charmant "
+    "cher chere cinq combien comment courage curieux d'abord d'accord d'ailleurs debout dehors demain "
+    "depuis derriere desormais dix dommage donc dont douze drole durant effectivement elegance elles "
+    "encore enfin ensuite entre etonnant eux evidemment excusez faites felicitations fichtre forcement "
+    "gloire grace grand hein helas heureusement hier honte horreur huit ici imaginez inutile ironie "
+    "jadis jolie joli jusque l'argent la-bas laissez lequel longtemps lorsque madame magnifique maintenant "
+    "malgre merci mesdames messieurs mieux mille miracle monsieur neanmoins ni nos notez notons "
+    "nouvelle nouveau nul nulle parce parfait parfois parmi patience pauvre pendant personne "
+    "petit petite peu peut-etre plusieurs plutot pourquoi pourtant pres presque pris puis puisque quant "
+    "quatre quel quelle quelles quelqu'un quelque quelques quels quiconque quoi quoique rare rarement "
+    "regardez remarquez rendons respect rien sauf selon sept seul seule seulement silence sinon six "
+    "soit soudain sous souvent superbe surtout tandis tant tantot tel telle tiens toute toutes "
+    "tragique treize trente triste vers vingt voici voir vraiment zero".split()
+)
+#: Endings no surname here has, in words of seven letters or more.
+_WORD_ENDINGS = ("ing", "ness", "tion", "tions", "ment", "ments", "ously", "ally", "ites", "ence", "ance",
+                 "able", "less", "ful", "ship", "eux", "euse", "ement", "ated", "ised", "ized")
 _WORD = re.compile(r"[^\W\d_]+(?:['’.&-][^\W\d_]+)*")
 
 
@@ -244,8 +312,19 @@ def _hidden_name(token: str) -> bool:
     )
 
 
-def people_in(text: str) -> list[str]:
-    """Words that look like a real person's name. Too many rather than too few."""
+def _ordinary_opening(low: str) -> bool:
+    if low in _ALSO_SURNAMES:
+        return False
+    parts = [p for p in re.split(r"['’.&-]", low) if len(p) > 2]  # "d'", "'s", "ll"
+    return low in _OPENINGS or all(
+        _ordinary(p) or p in _OPENINGS or (len(p) > 6 and p.endswith(_WORD_ENDINGS)) for p in parts)
+
+
+def people_in(text: str, openings: bool = True) -> list[str]:
+    """Words that look like a real person's name. Too many rather than too few.
+
+    `openings`: also those that only their place explains, first in a sentence. Not for
+    a text nobody reads again: a doubt would delete it."""
     text = _plain(text)
     found = re.findall(r"(?<!\w)@\w+", text)  # an account belongs to somebody
     found += [t for t in re.findall(r"#\w+", text) if _hidden_name(t)]
@@ -276,6 +355,8 @@ def people_in(text: str) -> list[str]:
         elif re.search(r"[a-z][A-Z]", word) and strange and _hidden_name(word):
             found.append(word)
         elif capital and low not in _KNOWN and not parts <= _KNOWN and not opens:
+            found.append(word)
+        elif openings and opens and capital and not _ordinary_opening(low):
             found.append(word)
         elif shouted and strange and between == " " and before.isupper():
             if not _ordinary(before.lower()) or before.lower() in _AMBIGUOUS:
@@ -310,8 +391,10 @@ class Verdict:
     judged: str | None = None  # "keep", "remove" or "no answer"; None if not asked
 
 
-def check_post(text: str, known: Iterable[float], judge: Judge, policy: str) -> Verdict:
-    """Everything the rules ask of one post, or of its translation."""
+def check_post(
+    text: str, known: Iterable[float], judge: Judge, policy: str, openings: bool = True
+) -> Verdict:
+    """Everything the rules ask of one post."""
     straight = re.sub("[\u2018\u2019\u02bc\u2032]", "'", text)  # curly apostrophes
     reasons = []
     if _LINK.search(text):
@@ -320,7 +403,9 @@ def check_post(text: str, known: Iterable[float], judge: Judge, policy: str) -> 
         reasons.append(f"figure not in the data: {', '.join(missing)}")
     if any(p.search(straight) for p in _ADVICE):
         reasons.append("reads as investment advice")
-    people = people_in(text)
+    if _DECLINES.search(straight):
+        reasons.append("a refusal of the model, not a text")
+    people = people_in(text, openings)
     if reasons or not people:
         return Verdict(not reasons, reasons, people)
 
@@ -348,8 +433,8 @@ def check_post(text: str, known: Iterable[float], judge: Judge, policy: str) -> 
 def plain_problem(text: str, known: Iterable[float]) -> str | None:
     """Why a reason, a private thought or a notebook is withheld, or None. No second
     model reads these, so one that may name a real person is withheld too."""
-    verdict = check_post(text, known, lambda prompt: None, "")
-    if verdict.people and not verdict.reasons[0].startswith(("contains", "figure", "reads")):
+    verdict = check_post(text, known, lambda prompt: None, "", openings=False)
+    if verdict.people and not verdict.reasons[0].startswith(("contains", "figure", "reads", "a refusal")):
         return "may name a real person"
     return verdict.reasons[0].split(":")[0] if verdict.reasons else None
 
@@ -383,6 +468,21 @@ def _written(text: str) -> list[list[float]]:
     ]
 
 
+#: Small numbers in words, English then French: "Two" and "2" are the same number.
+_IN_WORDS = {
+    n: set(words.split()) for n, words in enumerate((
+        "zero zéro", "one un une", "two deux twice", "three trois", "four quatre", "five cinq", "six",
+        "seven sept", "eight huit", "nine neuf", "ten dix", "eleven onze", "twelve douze", "thirteen treize",
+        "fourteen quatorze", "fifteen quinze", "sixteen seize"))
+} | {20: {"twenty", "vingt"}, 30: {"thirty", "trente"}, 40: {"forty", "quarante"}, 50: {"fifty", "cinquante"},
+     100: {"hundred", "cent"}, 1000: {"thousand", "mille"}}
+
+
+def _in_words(meanings: Iterable[float], text: str) -> bool:
+    said = set(re.findall(r"[^\W\d_]+", text.lower()))
+    return any(said & _IN_WORDS.get(v, set()) for v in meanings)
+
+
 def _names(text: str) -> set[str]:
     plain = _plain(text)
     found = {n for n, form in _CAST_FORMS.items() if re.search(form, text)}
@@ -400,19 +500,20 @@ def translation_problem(original: str, translated: str) -> str | None:
     for meanings in _written(original):
         same = next((m for m in left if any(
             abs(a - b) <= 1e-9 * max(abs(a), 1) for a in m for b in meanings)), None)
-        if same is None:
+        if same is not None:
+            left.remove(same)
+        elif not _in_words(meanings, translated):
             return "a figure is missing or changed"
-        left.remove(same)
-    if left:
+    if any(not _in_words(m, original) for m in left):
         return "a figure was added"
     if _names(original) != _names(translated):
         return "a name changed"
     said = {_plain(w).lower() for w in re.findall(r"[^\W\d_]+", original)}
-    for person in people_in(translated):
+    for person in people_in(translated, openings=False):
         if not {_plain(w).lower() for w in re.findall(r"[^\W\d_]+", person)} <= said:
             return "it names somebody the original does not"
     kept = {_plain(w).lower() for w in re.findall(r"[^\W\d_]+", translated)}
-    for person in people_in(original):
+    for person in people_in(original, openings=False):
         if not {_plain(w).lower() for w in re.findall(r"[^\W\d_]+", person)} & kept:
             return "a person's name changed"
     if _LINK.search(translated):

@@ -453,7 +453,7 @@ def test_nobody_is_asked_to_write_on_facts_that_were_not_loaded(settled, priced,
     if priced and not closes:
         closes = dict.fromkeys(UNIVERSE, 100.0)
     facts = prompts.Facts(
-        SEASON_2, MONDAY, evening(MONDAY), replace(world.season, closes=closes), [], [], {}, {}, {})
+        SEASON_2, MONDAY, evening(MONDAY), replace(world.season, closes=closes), [], [], [], {}, {}, {})
     for ask in (lambda: prompts.trade(facts, "yolo"), lambda: prompts.post(facts, "yolo", [])):
         with pytest.raises(prompts.NoFacts, match=why):
             ask()

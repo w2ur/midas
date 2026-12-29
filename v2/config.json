@@ -1,10 +1,11 @@
 {
   "services": {
-    "mistral": {"url": "https://api.mistral.ai/v1/chat/completions", "models": ["mistral-medium-latest"]},
-    "groq": {"url": "https://api.groq.com/openai/v1/chat/completions", "models": ["qwen/qwen3.8-27b"], "max_tokens": 3000},
+    "mistral": {"url": "https://api.mistral.ai/v1/chat/completions", "models": ["mistral-medium-latest"], "gap_seconds": 5},
+    "groq": {"url": "https://api.groq.com/openai/v1/chat/completions", "models": ["qwen/qwen3.8-27b"], "max_tokens": 3000, "gap_seconds": 40},
     "openrouter": {
       "url": "https://openrouter.ai/api/v1/chat/completions",
       "listing": "https://openrouter.ai/api/v1/models",
+      "gap_seconds": 5,
       "preferred": ["nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free"],
       "fallback": [
         "nvidia/nemotron-3.5-super-vl:free",

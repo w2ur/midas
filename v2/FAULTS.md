@@ -106,7 +106,15 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
   already saved for that name; nothing refuses the second.
 - A character whose translation fails twice is shown in its own language only.
 - The checks of a text know figures, links, advice and names. They do not know whether a
-  joke is true to the facts.
+  joke is true to the facts. They miss advice phrased without the usual verbs, a link with
+  a rare ending, a surname without its capital, and a refusal of the model in words other
+  than the usual ones.
+- A translation is held to its numbers and names. One that keeps them and says the opposite
+  is published.
+- A third attack on one trade is seen when the post declares its trade, under any spelling.
+  A post that attacks it and declares none is not counted.
+- What a character wrote in an order, apart from its reason, is published as given, on one
+  line and shortened to 80 characters. It is data and may hold anything.
 - If a run and its retries are all cut before they save anything, the missed session has no
   cause on record, only the three things it can be.
 - A collection started again in the night probably finds nothing more: the supplier either
@@ -123,5 +131,7 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 
 ## What step 7 owes
 
+- Every text of the record is escaped for HTML: names, orders, posts, reasons. Nothing here
+  does it, and an order may hold a tag or a link.
 - A frozen price, a missed session and an absent character are shown on the page.
 - The admission about the lists is on the page of the rules.

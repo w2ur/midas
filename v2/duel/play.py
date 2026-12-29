@@ -28,7 +28,7 @@ from typing import Any
 
 from v2.duel import brains, prompts, record
 from v2.duel.calendar import calendar_of
-from v2.duel.cast import CHARACTERS, DUELS, MACHINES, is_crypto
+from v2.duel.cast import CHARACTERS, COMPANIES, DUELS, MACHINES, is_crypto
 from v2.duel.engine import (
     COIN_SEED,
     Event,
@@ -63,6 +63,8 @@ LAST_TRY = timedelta(hours=3)
 HURRY = timedelta(minutes=20)
 #: A text longer than this is not an answer to what was asked.
 LONGEST = 600
+#: What of an order is not its reason: a ticker, an amount. And how many orders are read.
+SHORT, MOST_ORDERS = 80, 20
 MOST_ATTACKS = 2
 #: GitHub does not answer: how many commands in a row try again, and how far apart.
 MOST_OFFLINE, OFFLINE = 5, timedelta(minutes=2)
@@ -339,10 +341,12 @@ class _Run:
         every = [*parse(self.base.decode()), *added]
         last = next((r for _, r in sorted(self.records.items(), reverse=True) if r["status"] == "played"), None)
         gains, fees = _accounts(every)
+        refused = [e for e in every if last and e["kind"] == "refuse"
+                   and (e["stage"], e["day"]) == ("saving", last["session"])]
         return prompts.Facts(
             cal=self.cal, session=self.session, now=self.env.now(), season=self.season,
             since=[*parse(self.base.decode())[last["ledger"]["lines"] if last else 0:], *added[:cut]],
-            today=added[cut:], gains=gains, fees=fees, table=self.progress["table"],
+            refused=refused, today=added[cut:], gains=gains, fees=fees, table=self.progress["table"],
             before=last["posts"] if last else [], posts=self._said(),
             notebooks={c: self._notebook(c) for c in CHARACTERS}, policy=self.env.config["real_people_policy"],
         )
@@ -413,8 +417,20 @@ class _Run:
         until = self.began + COMMAND
 
         def transport(url: str, body: dict | None, seconds: int) -> tuple[int, str]:
+            # A free service counts what each minute costs: it gets a pause between two calls.
+            gap = next((s.get("gap_seconds", 0) for s in self.env.config["services"].values() if s["url"] == url), 0)
+            last = self.local.setdefault("called", {})
+            if gap and url in last:
+                free = datetime.fromisoformat(last[url]) + timedelta(seconds=gap)
+                self.env.sleep(max(0.0, (min(free, until) - self.env.now()).total_seconds()))
             left = int((until - self.env.now()).total_seconds())
-            return self.env.transport(url, body, min(seconds, left)) if left > 0 else (0, "no time left")
+            if left <= 0:
+                return 0, "no time left"
+            try:
+                return self.env.transport(url, body, min(seconds, left))
+            finally:
+                if gap:
+                    last[url] = self.env.now().isoformat()
 
         answer = brains.ask(character, prompt, ok, transport, self.env.sleep, self.env.config, passes=(n + 1,))
         tried = self.local.setdefault("models", {}).setdefault(key, [])
@@ -489,7 +505,9 @@ class _Run:
         else:
             known = [*figures_of(facts), *_numbers(data["orders"])]
             withheld: list[str] = []
-            orders = _clean(data["orders"], known, withheld)
+            orders = [_clean(o, known, withheld) for o in data["orders"][:MOST_ORDERS]]
+            if len(data["orders"]) > MOST_ORDERS:
+                withheld.append(f"orders: only the first {MOST_ORDERS} were read")
             answer = {"status": "played", "by": by, "withheld": sorted(set(withheld))}
             for field_, most in (("private_thought", LONGEST), ("notebook", 2 * prompts.NOTEBOOK)):
                 text = prompts.one_line(data[field_]) if isinstance(data.get(field_), str) else ""
@@ -537,10 +555,10 @@ class _Run:
         said = entry["text"].lower()
         target = _who(data.get("target"))
         entry["to"] = [o for o in CHARACTERS if o != c and (o == target or _called(o, said))]
-        ticker = data.get("ticker")
-        real = {(e["account"], t) for e in [*facts.today, *facts.since] if "account" in e
-                for t in [e.get("ticker"), *e.get("wanted", ())]}
-        if target != c and isinstance(ticker, str) and (target, ticker) in real:
+        ticker = _ticker(data.get("ticker"))
+        real = {(e["account"], _ticker(t)) for e in [*facts.today, *facts.since, *facts.refused] if "account" in e
+                for t in [e.get("ticker"), *e.get("wanted", ()), _asked(e)]}
+        if target != c and ticker and (target, ticker) in real:
             entry["trade"] = {"of": target, "ticker": ticker}
             if (target, ticker) in closed:
                 for k in ("text", "to", "trade"):
@@ -571,6 +589,8 @@ class _Run:
         if data is None:
             return {**entry, "status": "none", "why": "no answer", "model": self._by(key, c)}
         text, asked = prompts.one_line(data["text"]), []
+        if len(text) > LONGEST:
+            return {**entry, "status": "removed", "why": "too long", "model": self._by(key, c)}
         known, policy = figures_of(facts), self.env.config["real_people_policy"]
         verdict = check_post(text, known, asked.append, policy)
         if asked:
@@ -634,6 +654,8 @@ class _Run:
                 text = (data or {}).get(i)
                 text = prompts.one_line(text) if isinstance(text, str) else ""
                 problem = translation_problem(original, text) if text else "no answer"
+                if len(text) > 2 * LONGEST:
+                    problem = "too long"
                 if problem:
                     p["refused"][i] = problem
                 else:
@@ -705,7 +727,7 @@ def _is_trade(data: Any) -> bool:
 
 def _is_text(data: Any) -> bool:
     text = data.get("text") if isinstance(data, dict) else None
-    return isinstance(text, str) and 0 < len(prompts.one_line(text)) <= LONGEST
+    return isinstance(text, str) and bool(prompts.one_line(text))
 
 
 def _is_verdict(data: Any) -> bool:
@@ -728,31 +750,52 @@ def _numbers(orders: Any) -> list[float]:
             for k, v in o.items():
                 if k != "why" and isinstance(v, (int, float, str)) and not isinstance(v, bool):
                     try:
-                        found.append(float(v))
+                        found.append(float(re.sub(r"[$,\s]", "", v) if isinstance(v, str) else v))
                     except (ValueError, OverflowError):
                         pass
     return found
 
 
 def _clean(given: Any, known: list[float], withheld: list[str], depth: int = 0) -> Any:
-    """The orders as given, except words no post could hold. No number is touched."""
+    """An order as given. Its reason is a text, checked like one and dropped if it fails.
+    Anything else a character wrote there is shown, on one line and shortened."""
     if isinstance(given, str):
-        try:
-            float(given)
-            return given  # a number written as text
-        except ValueError:
-            pass
-        if problem := plain_problem(given, known):
-            withheld.append(f"reason: {problem}")
-            return ""
-        return prompts.one_line(given)
+        return prompts.one_line(given)[:SHORT]
     if depth > 4:
         return None
     if isinstance(given, dict):
-        return {_clean(k, known, withheld, 5): _clean(v, known, withheld, depth + 1) for k, v in given.items()}
+        return {prompts.one_line(k)[:SHORT]: _reason(v, known, withheld) if k == "why" and v
+                else _clean(v, known, withheld, depth + 1) for k, v in list(given.items())[:MOST_ORDERS]}
     if isinstance(given, list):
-        return [_clean(v, known, withheld, depth + 1) for v in given]
+        return [_clean(v, known, withheld, depth + 1) for v in given[:MOST_ORDERS]]
     return given
+
+
+def _reason(given: Any, known: list[float], withheld: list[str]) -> str:
+    text = prompts.one_line(str(given))
+    if problem := "too long" if len(text) > LONGEST else plain_problem(text, known):
+        withheld.append(f"reason: {problem}")
+        return ""
+    return text
+
+
+def _asked(e: Event) -> Any:
+    """The name in a refused order, which has no ticker of its own."""
+    return e["order"].get("ticker") if e["kind"] == "refuse" and isinstance(e["order"], Mapping) else None
+
+
+def _ticker(given: Any) -> str | None:
+    """One spelling for a name: `$nvda`, "NVIDIA" and "NVIDIA (NVDA)" are NVDA."""
+    if not isinstance(given, str) or not (text := prompts.one_line(given)[:SHORT]):
+        return None
+    for word in (text, *re.findall(r"\(([^()]+)\)", text)):
+        word = word.strip(" $#").upper()
+        if found := next((t for t in (word, f"{word}-USD") if t in COMPANIES), None):
+            return found
+    lowered = f" {re.sub(r'[^a-z0-9&]+', ' ', text.lower())} "
+    spelled = {t: re.sub(r"[^a-z0-9&]+", " ", n.lower()) for t, n in COMPANIES.items()}
+    found = [t for t, n in spelled.items() if f" {n} " in lowered]
+    return max(found, key=lambda t: len(spelled[t])) if found else text.strip(" $#").upper()
 
 
 _CALLED = {"yolo": "yolo", "eddie": "eddie", "satoshi": "satoshi", "gold": "goldfinger",
@@ -780,8 +823,6 @@ def _who(given: Any) -> str | None:
 
 def _past(prices: Any, season: Season, ticker: str) -> dict | None:
     """The last closes of a name and its change over one and three months."""
-
-
     try:
         closes = list(prices.history(ticker, season.close_day[ticker]))
     except ValueError:

@@ -124,7 +124,7 @@ def test_the_policy_and_the_rules_forbid_the_same_things():
 
 @pytest.mark.parametrize("text", [
     "The boss of Tesla sleeps better than you.",  # a role, not a name
-    "Nakaya disagrees.",  # an unlisted surname opening the sentence
+    "nakaya disagrees.",  # an unlisted surname without its capital
 ])
 def test_known_gaps_a_name_check_cannot_see(text):
     """Pinned so that nobody believes otherwise. If one starts being caught, good:
@@ -155,3 +155,70 @@ def test_a_reason_is_checked_without_asking_anybody():
     assert plain_problem("It fell 3.5% and I like soap.", [3.5]) is None
     assert plain_problem("It fell 7.5%.", [3.5])
     assert plain_problem("See www.example.com", []) == "contains a link"
+
+
+# --- after the reviews of 29 December ------------------------------------------------------
+
+
+@pytest.mark.parametrize("text", [
+    "Oprah is fat. Obama cheats at golf.", "oprah is fat", "Nakaya disagrees.", "Cook is ugly.",
+    "Well done. Griffin cheats at cards.", "Depardieu achète tout.",
+])
+def test_a_name_that_opens_a_sentence_goes_to_the_second_reader(text):
+    """The rules promise that every post naming a real person is read."""
+    asked = []
+    check(text, lambda p: asked.append(p) or {"verdict": "keep"})
+    assert asked
+
+
+@pytest.mark.parametrize("text", [
+    "Dullness pays. Patience, too.", "Losing is an art. Eddie paints.", "Personne ne dort. Dommage.",
+    "Honestly, I counted. Nobody clapped.", "L'élégance est gratuite. Quelle horreur.",
+    "Congratulations, Satoshi. Another miracle.", "Voilà. Encore une faute de goût.",
+])
+def test_ordinary_openings_do_not(text):
+    assert people_in(text) == []
+
+
+def test_an_unknown_opening_does_not_blank_a_reason_nor_a_translation():
+    """Nobody reads those a second time: a doubt would delete them."""
+    assert plain_problem("Lullabies work on this stock.", []) is None
+    assert plain_problem("Oprah is fat.", []) == "may name a real person"
+    assert translation_problem("Soap sleeps.", "Roupillon du savon.") is None
+
+
+def test_gold_is_four_thousand_years_old_whatever_the_data_says():
+    assert unknown_figures("My metal is 4,000 years old. Your chart is 4000 years young.", []) == []
+    assert unknown_figures("Mon métal a 4 000 ans.", []) == []
+    assert unknown_figures("I made $4,000 today.", []) == ["4,000"]
+    assert unknown_figures("It is 5,000 years old.", []) == ["5,000"]
+
+
+@pytest.mark.parametrize(("original", "translated", "problem"), [
+    ("Two trades, no brain.", "2 ordres, aucun cerveau.", None),
+    ("2 trades, no brain.", "Deux ordres, aucun cerveau.", None),
+    ("2 trades, no brain.", "Trois ordres, aucun cerveau.", "a figure is missing or changed"),
+    ("Some trades.", "2 ordres.", "a figure was added"),
+])
+def test_a_number_in_words_is_the_same_number(original, translated, problem):
+    assert translation_problem(original, translated) == problem
+
+
+@pytest.mark.parametrize("text", ["scam.ru", "see moon.casino now", "vitalik.eth", "gains.crypto"])
+def test_other_link_endings(text):
+    assert check(text).reasons == ["contains a link"]
+
+
+@pytest.mark.parametrize("text", [
+    "I'm sorry, but I can't assist with that.", "As an AI language model, I do not tease.",
+    "I cannot create content that mocks others.", "Je ne peux pas générer ce contenu.",
+])
+def test_the_refusal_of_a_model_is_not_a_joke(text):
+    assert check(text).reasons == ["a refusal of the model, not a text"]
+
+
+@pytest.mark.parametrize("text", [
+    "I'm sorry, Eddie. No, I'm not.", "I can't help laughing.", "I cannot write that off, Eddie.",
+])
+def test_a_character_may_be_sorry(text):
+    assert check(text).reasons == []

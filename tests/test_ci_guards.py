@@ -3763,7 +3763,9 @@ class TestAutoMergeRefusesADispatchOutsideTheFallbackBranches:
         pattern the guard allows but nothing pushes is dead."""
         spec = _auto_merge_spec()
         on = spec[True] if True in spec else spec["on"]
-        pushed = {b.replace("/**", "") for b in on["push"]["branches"]}
+        # What the trigger leaves out is refused by hand too: see the last case of
+        # `test_anything_else_is_refused`.
+        pushed = {b.replace("/**", "") for b in on["push"]["branches"] if not b.startswith("!")}
         script = _auto_merge_step(self.STEP)["run"]
         cased = {
             p.replace("/*", "")
@@ -3788,6 +3790,7 @@ class TestAutoMergeRefusesADispatchOutsideTheFallbackBranches:
             "refs/heads/main",  # the Actions UI's default — the reported case
             "refs/heads/fix/trigger-watcher-resilience",
             "refs/tags/attest/2026-09-05",
+            "refs/heads/claude/midas-v2-progress",  # season 2's, never for main
         ],
     )
     def test_anything_else_is_refused(self, ref, tmp_path):

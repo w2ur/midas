@@ -210,6 +210,10 @@ jobs:
         run: |
           set -euo pipefail
           branch="${REF#refs/heads/}"
+          if [[ "$branch" == claude/midas-v2-* ]]; then
+            echo "::error::$REF belongs to season 2 and is never merged into main."
+            exit 1
+          fi
           case "$branch" in
             claude/*|triggers/*)
               echo "Fallback branch: $branch" ;;

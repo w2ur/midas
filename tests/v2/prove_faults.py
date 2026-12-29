@@ -26,8 +26,9 @@ SPIN = "tests/v2/test_spin_off.py"
 CHECK, OLD = "tests/v2/test_price_check.py", "tests/v2/test_old_faults.py"
 PLAY, PROMPTS, ORIGIN = "v2/duel/play.py", "v2/duel/prompts.py", "v2/duel/origin.py"
 WATCH, WATCHED = "v2/watch.py", "tests/v2/test_watch.py"
+TEXTS, TEXT = "v2/duel/textcheck.py", "tests/v2/test_textcheck.py"
 SESSIONS, ORIGINS = "tests/v2/test_sessions.py", "tests/v2/test_origin.py"
-REVIEWS = "tests/v2/test_session_reviews.py"
+REVIEWS, BY_HAND = "tests/v2/test_session_reviews.py", "tests/v2/test_prompts_by_hand.py"
 
 Proof = tuple[str, str, str, str]  # file, line that protects, what replaces it, test
 
@@ -183,6 +184,62 @@ SESSION: dict[str, list[Proof]] = {
          f"{ORIGINS}::test_progress_passes_from_one_machine_to_the_next"),
         (PLAY, "if key in self.answers:\n                return", "if False:\n                return",
          f"{SESSIONS}::test_cut_at_every_step_then_resumed_gives_the_same_session"),
+    ],
+    "each fact of a prompt": [
+        (PROMPTS, "{percent(s.closes[t], p.cost):+.2f}% since", "{percent(p.cost, s.closes[t]):+.2f}% since",
+         f"{BY_HAND}::test_a_holding_and_its_gain"),
+        (PLAY, 'gains[e["id"]] = percent(e["price"], paid)', 'gains[e["id"]] = -percent(e["price"], paid)',
+         f"{BY_HAND}::test_each_reads_its_own_orders_and_their_gain"),
+        (PLAY, 'cost[a, t] = n * e["ratio"], paid / e["ratio"]', "pass",
+         f"{BY_HAND}::test_each_reads_its_own_orders_and_their_gain"),
+        (PROMPTS, 'happened(f, f.since, "", [me])', 'happened(f, f.since, "")',
+         f"{BY_HAND}::test_each_reads_its_own_orders_and_their_gain"),
+        (PROMPTS, "{MACHINES[DUELS[c]]} {_score(f, DUELS[c]):+.2f}%", "{MACHINES[DUELS[c]]} {_score(f, c):+.2f}%",
+         f"{BY_HAND}::test_each_score_is_beside_the_one_of_its_own_machine"),
+        (PROMPTS, "near, far = 1 - engine.STOP_NEAREST, 1 - engine.STOP_FARTHEST",
+         "far, near = 1 - engine.STOP_NEAREST, 1 - engine.STOP_FARTHEST",
+         f"{BY_HAND}::test_the_distances_of_a_protective_sale"),
+        (PLAY, "(30, 90) if is_crypto(ticker) else (21, 63)", "(21, 63) if is_crypto(ticker) else (30, 90)",
+         f"{BY_HAND}::test_the_changes_over_one_and_three_months"),
+        (PROMPTS, "quoted(f.notebooks[me]) if f.notebooks.get(me)", 'quoted(f.notebooks["yolo"]) if f.notebooks.get("yolo")',
+         f"{BY_HAND}::test_each_reads_its_own_notebook_and_no_other"),
+        (PLAY, "if text and (problem :=", "if (problem := None) and (problem :=",
+         f"{BY_HAND}::test_a_private_text_is_checked_like_a_post"),
+        (PLAY, "loser, week, self._bio_of(loser))", "loser, week, self._bio_of(writer))",
+         f"{BY_HAND}::test_the_winner_rewrites_the_loser_s_own_biography"),
+        (PROMPTS, "{said(attacks, 'Nobody.')}", "{said([], 'Nobody.')}",
+         f"{BY_HAND}::test_a_reply_answers_the_attack_and_sees_no_reply_of_today"),
+        (PLAY, '"to": sorted({p["by"] for p in attacks})}', '"to": []}',
+         f"{BY_HAND}::test_a_reply_answers_the_attack_and_sees_no_reply_of_today"),
+        (PLAY, """facts.posts = [p for p in facts.posts if p["kind"] == "post"]""", "pass",
+         f"{BY_HAND}::test_a_reply_answers_the_attack_and_sees_no_reply_of_today"),
+        (PROMPTS, "happened(f, f.refused, \"\", [me])", '""',
+         f"{REVIEWS}::test_a_character_is_told_its_own_refusals_at_the_next_session"),
+        (PROMPTS, "*to_my_names(f, me)", "", f"{REVIEWS}::test_a_split_and_a_freeze_are_explained_to_their_holder_only"),
+    ],
+    "no text without a limit": [
+        (PLAY, 'if problem := "too long" if len(text) > LONGEST else plain_problem(text, known):',
+         "if problem := plain_problem(text, known):",
+         f"{REVIEWS}::test_no_text_of_a_model_is_saved_without_a_limit"),
+        (PLAY, "[:SHORT]\n    if depth", "\n    if depth", f"{REVIEWS}::test_no_text_of_a_model_is_saved_without_a_limit"),
+        (PLAY, 'data["orders"][:MOST_ORDERS]]', 'data["orders"]]',
+         f"{REVIEWS}::test_no_text_of_a_model_is_saved_without_a_limit"),
+        (PLAY, "if len(text) > 2 * LONGEST:", "if False:",
+         f"{REVIEWS}::test_no_text_of_a_model_is_saved_without_a_limit"),
+    ],
+    "one trade under several spellings": [
+        (PLAY, "        ticker = _ticker(data.get(\"ticker\"))", "        ticker = data.get(\"ticker\")",
+         f"{REVIEWS}::test_the_same_trade_under_three_spellings"),
+        (PLAY, ", _asked(e)]}", "]}", f"{REVIEWS}::test_coins_and_refused_orders_count_as_trades_too"),
+    ],
+    "the pace of a free service": [
+        ("v2/config.json", '"gap_seconds": 40', '"gap_seconds": 0', f"{REVIEWS}::test_calls_to_one_service_are_spaced"),
+    ],
+    "the second reader": [
+        (TEXTS, "elif openings and opens and capital and not _ordinary_opening(low):", "elif False:",
+         f"{TEXT}::test_a_name_that_opens_a_sentence_goes_to_the_second_reader"),
+        (TEXTS, "    if _DECLINES.search(straight):", "    if False:",
+         f"{TEXT}::test_the_refusal_of_a_model_is_not_a_joke"),
     ],
     "a session without posts is said": [
         (PLAY, "                if c in DUELS and self._left() > LAST_TRY:\n                    raise Stop(why)",
