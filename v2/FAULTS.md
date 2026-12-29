@@ -73,7 +73,10 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
   evening, not only wait.
 - **One read by a person.** On 29 December 2026, 50 issues were open in this repository
   and 48 had no answer. The alert on a frozen price and the three watched faults
-  end there. They need a second way to reach the owner.
+  end there. The owner decided that day how they reach him: as tasks in his own task
+  list. A job on his Mac reads the open alerts, adds one task for each, and closes the
+  task when the alert closes. While the Mac is off it says nothing, and the alert stays
+  open here.
 - **A frozen name is said in the prompt** of whoever holds it.
 - **Known splits** (`v2/splits.json`) are given to `Prices`, `settle_for_session` and
   `release`.
