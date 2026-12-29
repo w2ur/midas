@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE, PRICES, LEDGER = "v2/duel/engine.py", "v2/duel/prices.py", "v2/duel/ledger.py"
 GATE, FROZEN, ALERT = "v2/check_published.py", "v2/frozen.py", ".github/workflows/session-integrity.yml"
 HAND, REVIEW = "tests/v2/test_engine_by_hand.py", "tests/v2/test_review_engine.py"
+SPIN = "tests/v2/test_spin_off.py"
 CHECK, OLD = "tests/v2/test_price_check.py", "tests/v2/test_old_faults.py"
 
 Proof = tuple[str, str, str, str]  # file, line that protects, what replaces it, test
@@ -220,6 +221,25 @@ PRICE_CHECK: dict[str, list[Proof]] = {
         (FROZEN, "        if args.counts_as is None:\n",
          "        if args.counts_as is None:\n            path.write_text('')\n",
          f"{CHECK}::test_a_look_changes_no_file"),
+    ],
+    "spin-off credit": [
+        (ENGINE, "season.books[account].cash += credit", "pass",
+         f"{SPIN}::test_the_credit_and_the_fall_leave_the_book_where_it_was"),
+        (ENGINE, "if done in season.spun_off:", "if False:",
+         f"{SPIN}::test_it_is_never_counted_twice"),
+        (ENGINE, "if season.close_day[ticker] < day:", "if False:",
+         f"{SPIN}::test_the_part_that_left_is_never_counted_twice_while_the_name_is_frozen"),
+        (ENGINE, "night = season.nights.get(day - timedelta(days=1), {})",
+         "night = {a: {t: p.shares for t, p in b.positions.items()} for a, b in season.books.items()}",
+         f"{SPIN}::test_whoever_held_it_at_the_opening_is_paid_even_if_it_was_sold_since"),
+        (ENGINE, 'if event != _spin_off(season, done[0], on, event["amount"], event["why"]):', "if False:",
+         f"{SPIN}::test_replaying_the_record_gives_the_same_books_and_checks_the_credit"),
+        (ENGINE, 'shares[event["ticker"]] *= event["ratio"]', "pass",
+         f"{SPIN}::test_a_split_that_day_or_found_late_is_in_the_shares"),
+        (ENGINE, 'if season.settled.part != "stocks":', "if True:",
+         f"{SPIN}::test_the_credit_can_buy_from_the_next_day_and_not_before"),
+        (FROZEN, "if not abs(total - float(due)) < 0.005:", "if False:",
+         f"{SPIN}::test_a_number_that_does_not_agree_saves_nothing"),
     ],
     "no choice from a damaged file": [
         (PRICES, "if lost := self._file(ticker).unreadable:", "if lost := 0:",

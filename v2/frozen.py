@@ -3,6 +3,7 @@
 
     .venv/bin/python v2/frozen.py
     .venv/bin/python v2/frozen.py release NVDA
+    .venv/bin/python v2/frozen.py spin-off NVDA --day 2027-02-04 --amount 65
 
 The engine freezes a name by itself when its price is missing or looks wrong
 (`v2/duel/engine.py`, `far_off` and `sound`). Only a person releases it, once the
@@ -20,8 +21,15 @@ did not happen makes a book jump by its size. If it is not counted yet, take its
 out. If it is, leave the line and add the inverse at the next trading day, so 0.1 for a
 split of 10, and release once that day is settled.
 
-Exit 0: nothing is frozen, or the release is saved. 1: a name is frozen, or the
-release is only shown, or refused. 2: could not run, which is never the same thing as healthy.
+The third is for a company that gave its shareholders a part of itself as a new company.
+It pays in cash whoever held the name at that day's opening: `--amount` is what one
+share received, in dollars, in the shares of that day. It also saves nothing until the
+total it shows is typed back (`--total`), with the source of the amount (`--why`). A
+credit saved cannot be taken back or corrected. If the name froze, release it first.
+Do both before the next score, or that week is published without the credit.
+
+Exit 0: nothing is frozen, or what was asked is saved. 1: a name is frozen, or the
+release or the credit is only shown, or refused. 2: could not run, which is never the same thing as healthy.
 """
 
 from __future__ import annotations
@@ -46,6 +54,7 @@ try:
         Season,
         missed_splits,
         release,
+        spin_off,
         value,
     )
     from v2.duel.ledger import append, parse, replay
@@ -60,7 +69,7 @@ ROUNDING = 1e-5  # prices are shown with six figures
 
 
 class Refused(Exception):
-    """The release is not possible as asked."""
+    """The release or the credit is not possible as asked."""
 
 
 def current_ledger(data: Path) -> tuple[Path, list[Event], Season] | None:
@@ -188,6 +197,8 @@ def show(
         lines.append(f"Split: {ratio:g} for 1 on {d}, {state}.")
     if not near:
         lines.append(f"Split: none near that day in {SPLITS.name}. If there was one, add it first.")
+    lines.append("If the company gave its shareholders a part of itself, release it first, "
+                 "then credit them: `v2/frozen.py spin-off --help`.")
     price = f" --price {new[1]:.6g}" if new else ""
     for n, reading in enumerate(readings(season, splits, ticker, new), 1):
         after, _ = let_go(season, splits, ticker, new, reading.counts, "a look")
@@ -231,12 +242,49 @@ def confirm(
     raise Refused(f"read that way, {ticker} counts at {given}, not {counts:g}")
 
 
+def credit(
+    season: Season, ticker: str, day: date, amount: float, total: float | None, why: str
+) -> tuple[list[Event], str]:
+    """What to save for a spin-off, nothing if `total` is not given, and what to say."""
+    if total is not None and not why.strip():
+        raise Refused("say where the amount comes from, with --why")
+    try:
+        after, events = spin_off(season, ticker, day, amount, why)
+    except ValueError as exc:
+        raise Refused(str(exc)) from exc
+    event = events[0]
+    due = f"{math.fsum(event['credits'].values()):.2f}".removesuffix(".00")
+    lines = [f"{COMPANIES[ticker]} ({ticker}), spin-off of {day}: {amount:.6g} dollars a share, no fee."]
+    for a, paid in event["credits"].items():
+        was, now = (value(s.books[a], s.closes) for s in (season, after))
+        lines.append(f"   {({**CHARACTERS, **MACHINES})[a]}: {event['shares'][a]:.6g} shares x "
+                     f"{amount:.6g} = {paid:,.6g}; book {was:,.6g} -> {now:,.6g}")
+    lines.append(f"It counts {event['counts']}, after {event['after']}. No published week changes.")
+    if total is None:
+        return [], "\n".join([
+            *lines, "", "Nothing is saved, and once saved it cannot be corrected. Check the day and "
+            "the amount elsewhere, then type:",
+            f"   .venv/bin/python v2/frozen.py spin-off {ticker} --day {day} --amount {amount!r}"
+            f' --total {due} --why "..."',
+        ])
+    if not abs(total - float(due)) < 0.005:
+        raise Refused(f"the credits add up to {due}, not {total:g}")
+    return events, "\n".join(["Credited.", *lines])
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, default=DATA, help=argparse.SUPPRESS)
     parser.add_argument("--store", type=Path, default=STORE, help=argparse.SUPPRESS)
     parser.add_argument("--splits", type=Path, default=SPLITS, help=argparse.SUPPRESS)
-    one = parser.add_subparsers(dest="command").add_parser("release")
+    commands = parser.add_subparsers(dest="command")
+    two = commands.add_parser("spin-off")
+    two.add_argument("ticker")
+    two.add_argument("--day", type=date.fromisoformat, required=True, help="the first day without that part")
+    two.add_argument("--amount", type=float, required=True, help="dollars for one share, in the shares of that day")
+    two.add_argument("--why", default="", help="the source of the amount; this is published")
+    two.add_argument("--total", type=float, help="the sum of the credits; saves them")
+    one = commands.add_parser("release")
     one.add_argument("ticker")
     one.add_argument("--price", type=float, help="the close you checked")
     one.add_argument("--why", default="", help="how you checked it; this is published")
@@ -248,11 +296,17 @@ def main(argv: list[str] | None = None) -> int:
         found = current_ledger(args.data)
         if found is None:
             if args.command:
-                raise ValueError("no season to release a name in")
+                raise ValueError("no season is published yet")
             print("season 2: nothing is published yet, so nothing can be frozen.")
             return 0
         path, events, season = found
         prices = Prices(args.store, splits)
+        if args.command == "spin-off":
+            new, said = credit(season, args.ticker, args.day, args.amount, args.total, args.why)
+            if new:
+                append(path, new)
+            print(said)
+            return 0 if new else 1
         if args.command != "release":
             text = report(path, events, season, prices)
             print(text or f"season 2: no price is frozen ({path.parent.name}).")

@@ -33,7 +33,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from v2.duel.calendar import Calendar, Step
+from v2.duel.calendar import SEASON_2, Calendar, Step
 from v2.duel.cast import (
     ACCOUNTS,
     CHARACTERS,
@@ -155,6 +155,10 @@ class Season:
     #: Checked by hand and not priced since, with the unit stated then, if any.
     released: dict[str, str | None] = field(default_factory=dict)
     splits: dict[tuple[str, str], float] = field(default_factory=dict)  # done
+    spun_off: dict[tuple[str, str], float] = field(default_factory=dict)  # credited
+    #: Day settled -> account -> stock -> shares held once it was over, so at the next
+    #: day's opening. A split of that day or before is in them, even if found late.
+    nights: dict[date, dict[str, dict[str, float]]] = field(default_factory=dict)
     settled: Step | None = None
     scores: list[Event] = field(default_factory=list)
     ids: set[str] = field(default_factory=set)
@@ -204,6 +208,25 @@ def apply(season: Season, event: Event) -> None:
             raise LedgerError(f"the split of {done[0]} on {done[1]} is counted twice")
         season.splits[done] = event["ratio"]
         _apply_split(season, event["ticker"], event["ratio"])
+        for night, books in season.nights.items():
+            if night >= date.fromisoformat(event["day"]):
+                for shares in books.values():
+                    if event["ticker"] in shares:
+                        shares[event["ticker"]] *= event["ratio"]
+    elif kind == "spin-off":
+        done = (event["ticker"], event["day"])
+        if done in season.spun_off:
+            raise LedgerError(f"the spin-off of {done[0]} on {done[1]} is counted twice")
+        on = date.fromisoformat(event["day"])
+        if event != _spin_off(season, done[0], on, event["amount"], event["why"]):
+            raise LedgerError(f"the spin-off of {done[0]} on {done[1]} does not add up")
+        season.spun_off[done] = event["amount"]
+        for account, credit in event["credits"].items():
+            season.books[account].cash += credit
+            # On a session evening, that day's midnight is not settled but is not after
+            # this credit either: the cash is there from the next one.
+            if season.settled.part != "stocks":
+                season.books[account].night_cash += credit
     elif kind == "freeze":
         season.frozen[event["ticker"]] = date.fromisoformat(event["day"])
     elif kind == "release":
@@ -275,6 +298,10 @@ def apply(season: Season, event: Event) -> None:
             season.released.pop(t, None)
         season.close_day.update(dict.fromkeys(event["closes"], day))
         season.settled = Step(day, event["part"])
+        season.nights[day] = {
+            a: {t: p.shares for t, p in b.positions.items() if not is_crypto(t)}
+            for a, b in season.books.items()
+        }
         if event["part"] != "stocks":
             for b in season.books.values():
                 b.night_cash = b.cash
@@ -436,6 +463,54 @@ def missed_splits(
         (d, splits[d][ticker]) for d in sorted(splits)
         if since < d <= day and ticker in splits[d] and (ticker, str(d)) not in season.splits
     ]
+
+
+def spin_off(
+    season: Season, ticker: str, day: date, amount: float, why: str, cal: Calendar = SEASON_2
+) -> tuple[Season, list[Event]]:
+    """Pay whoever held `ticker` at the opening of `day`, in cash and without a fee, for
+    the part of the company its shareholders received then: `amount` dollars for each
+    share, in the shares of that day.
+
+    It is worked out from the books as they were that morning, so it reaches a holder
+    who has sold since. It counts from now: no day settled and no score is changed.
+    A second part given the same day must be in the same amount.
+    """
+    if is_crypto(ticker) or ticker not in UNIVERSE:
+        raise ValueError(f"{ticker} is not a stock of the season")
+    if not cal.trades(day):
+        raise ValueError(f"the market is closed on {day}")
+    if (ticker, str(day)) in season.spun_off:
+        raise ValueError(f"the spin-off of {ticker} on {day} is already credited")
+    if season.settled and season.settled.day >= cal.end:
+        raise ValueError("the season is over: no day is left to count it")
+    work = _Work(season)
+    event = _spin_off(season, ticker, day, amount, why)
+    work.emit(event.pop("kind"), **event)
+    return work.result
+
+
+def _spin_off(season: Season, ticker: str, day: date, amount: float, why: str) -> Event:
+    if not season.settled or season.settled.day < day:
+        raise ValueError(f"{day} is not settled yet")
+    if (_number(amount) or 0) <= 0:
+        raise ValueError(f"{amount} is not an amount for one share")
+    split = season.splits.get((ticker, str(day)), 1.0)
+    night = season.nights.get(day - timedelta(days=1), {})
+    shares = {a: held[ticker] * split for a, held in night.items() if ticker in held}
+    if not shares:
+        raise ValueError(f"nobody held {ticker} at the opening of {day}")
+    if season.close_day[ticker] < day:
+        # Its price still holds the part that left: the credit would count it twice.
+        raise ValueError(
+            f"{ticker} still counts at its price of {season.close_day[ticker]}, "
+            "before the spin-off: release it first"
+        )
+    return {
+        "kind": "spin-off", "day": str(day), "ticker": ticker, "amount": float(amount),
+        "why": why, "shares": shares, "credits": {a: n * amount for a, n in shares.items()},
+        "after": season.settled.key, "counts": "on the next day settled",
+    }
 
 
 # --- settling days ------------------------------------------------------------

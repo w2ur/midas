@@ -42,7 +42,7 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 | `prices-a-day-old-by-design` | Each session used the day before's prices. | tested | No session without that day's US close: `test_a_character_plays_a_session_once_and_only_on_settled_prices`. |
 | `missing-session-10-02` | The timer was set to the wrong days. | to do in step 6 | A test compares the timer that is really installed with the 30 sessions of `v2/duel/calendar.py`, in UTC. |
 | `close-runs-never-deployed` | The evening price runs were never put in service. | watched | `session-watchdog` looks each night for the day's two price commits: `test_close_run_check_is_red_on_a_day_without_close_commits`. It opens a GitHub issue. |
-| `spin-off-price` | A company split its business and its price fell by five sixths. | tested | The name is frozen and a person decides: `test_an_odd_price_freezes_that_name_alone_and_moves_no_money`. What the book is then owed is not in the rules. |
+| `spin-off-price` | A company split its business and its price fell by five sixths. | tested | The name is frozen and a person decides: `test_an_odd_price_freezes_that_name_alone_and_moves_no_money`. Whoever held the name that morning is then paid the part that left, once: `test_the_credit_and_the_fall_leave_the_book_where_it_was`, `test_it_is_never_counted_twice`. |
 | `stale-marks` | A holding was valued at an old price and nothing said so. | tested | The freeze is in the public record, and an issue stays open: `test_the_alert_says_what_who_and_what_to_type`, `test_a_frozen_price_files_an_issue_with_its_name`. Step 7 must show it on the page. |
 | `coinflip-unconverted` | The random control added kronor and pounds as euros. | impossible | One currency: `test_every_name_is_priced_in_dollars`. |
 | `coinflip-spliced` | The random control was a patchwork of random paths. | tested | The draw is a printed formula, `test_the_coin_s_draw_is_the_printed_formula`, made once a week and saved, `test_after_a_monday_holiday_or_a_lost_monday_the_machines_act_on_wednesday`. |
@@ -80,6 +80,13 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 
 ## Known limits
 
+- A spin-off credit typed wrong cannot be corrected: the record only grows, and a second
+  credit for the same name and day is refused. The program shows each credit and asks for
+  the total before it saves.
+- A spin-off that takes less than 29% off the price freezes nothing and alerts nobody. It
+  is paid only if someone notices it.
+- When a spin-off froze the name, it is released first and paid second. If a score falls
+  between the two, that week is published without the credit.
 - A split under 1.4 for one freezes nothing. Written in `v2/splits.json` after its day, it
   can no longer be counted, and the shares stay wrong. Announced splits must be written
   before.
