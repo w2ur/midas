@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { REPO_ROOT } from "@/lib/paths";
 import { BIO, CHARACTERS, COMPANIES, DUELS, MACHINES, RULE, SHORT, nameOf, type Lang } from "@/season2/people";
 import { REASONS, reason, span, ty, pct } from "@/season2/words";
-import { DATA, build, calendar, ending, exchange, inLang, lineOf, load, moods, pickOf, tally, winners } from "@/season2/data";
+import { DATA, bioBefore, build, calendar, ending, exchange, inLang, lineOf, load, moods, pickOf, tally, winners } from "@/season2/data";
 import { edition, movers } from "@/season2/news";
-import { asked } from "@/season2/tell";
+import { asked, forced, happened } from "@/season2/tell";
 import { figure } from "@/season2/figures.mjs";
 import { PATHS, link } from "@/season2/links";
 import { contrast } from "./helpers/contrast";
@@ -83,6 +83,60 @@ describe("the trial week", () => {
   it("finds the hand-picked words in the texts they name", () => {
     for (const l of LANGS) expect(lineOf(trial, trial.weeks[0], l)!.by).toBe("satoshi");
     for (const s of trial.sessions) { expect(pickOf(trial, trial.weeks[0]).exchanges?.[s.day]).toBeTruthy(); expect(exchange(trial, trial.weeks[0], s)).toHaveLength(2); }
+  });
+});
+
+// Regression: 9285bb1ce — found by the review of the first version of these pages.
+describe("what the trial week never showed", () => {
+  const raw = () => fs.readFileSync(path.join(REPO_ROOT, "site/src/season2/trial/ledger.jsonl"), "utf-8").trim().split("\n").map((x) => JSON.parse(x));
+  const records = [14, 16, 18].map((d) => JSON.parse(read(`site/src/season2/trial/sessions/2026-12-${d}.json`)));
+  it("an order whose fields are not words breaks nothing", () => {
+    for (const bad of [5, true, [], {}, null, "<b>x</b>", "constructor", ""]) {
+      const events = raw(), refusal = events.find((e) => e.kind === "refuse" && e.stage === "saving");
+      refusal.order = { action: "MOVE_STOP", ticker: bad, why: bad, stop: bad };
+      const s = build("trial", events, records), a = s.weeks[0].acts.find((x) => x.id === refusal.id)!;
+      for (const l of LANGS) {
+        expect(asked(a, l)).toMatch(/unreadable|illisible/);
+        expect(JSON.stringify(edition(s, s.weeks[0], l))).not.toMatch(/undefined|NaN|<b>|function/);
+      }
+    }
+  });
+  it("counts what follows a week’s score in the next week", () => {
+    const events = raw(), last = events.findLast((e) => e.kind === "score"), some = events.find((e) => e.kind === "expire" || e.kind === "fill");
+    const late = { ...some, kind: "expire", day: last.day, id: "late" };
+    const s = build("season-2", [...events, late], []);
+    expect(s.weeks[0].acts.map((a) => a.id)).not.toContain("late");
+    expect(s.weeks[1].acts.map((a) => a.id)).toContain("late");
+  });
+  it("starts week 1 from each name’s first price", () => {
+    const events = raw(), i = events.findIndex((e) => e.kind === "close"), whole = events[i].closes;
+    const crypto = Object.fromEntries(Object.entries(whole).filter(([t]) => t.endsWith("-USD")));
+    events[i] = { ...events[i], closes: crypto };
+    expect(Object.keys(build("trial", events, records).weeks[0].closes.before).length).toBe(Object.keys(whole).length);
+  });
+  it("tells both kinds of forced sale", () => {
+    for (const cause of ["protective", "protective-opening"]) {
+      const a = { kind: "fill", side: "SELL", cause, account: "yolo", id: "x", day: "2027-02-02", ticker: "NVDA", price: 85, gain: -5 } as never;
+      expect(forced(a)).toBe(true);
+      expect(happened(a, "en")).toContain("sold automatically");
+    }
+  });
+  it("lists only rises as rises, and only falls as falls", () => {
+    const w = trial.weeks[0], after = Object.fromEntries(Object.entries(w.closes.before).map(([t, p], i) => [t, p * (i < 2 ? 0.9 : 1.1)]));
+    const e = edition(trial, { ...w, closes: { ...w.closes, after } }, "en");
+    expect(e.down).toHaveLength(2);
+    expect(e.up.every((m) => m.change > 0)).toBe(true);
+  });
+  it("never says a winner lost, whoever wins", () => {
+    const w = trial.weeks[0], week_score = Object.fromEntries([...CHARACTERS.map((c) => [c, 3]), ...MACHINES.map((m) => [m, 1])]);
+    for (const [duels, not] of [[Object.fromEntries(Object.keys(DUELS).map((c) => [c, c])), /loses to|heaviest/], [Object.fromEntries(Object.keys(DUELS).map((c) => [c, null])), /loses to|saves|dominates|heaviest/]] as const)
+      expect(edition(trial, { ...w, score: { ...w.score!, week_score, duels } }, "en").standfirst).not.toMatch(not);
+  });
+  it("shows the biography a character really carried", () => {
+    const s = trial.sessions[2];
+    expect(bioBefore(trial, s, "satoshi", "en")).toBe(BIO.satoshi.en);
+    const later = { ...s, bios: [] };
+    expect(bioBefore({ ...trial, sessions: [...trial.sessions, later] }, later, "satoshi", "en")).toBe(s.bios[0].text);
   });
 });
 

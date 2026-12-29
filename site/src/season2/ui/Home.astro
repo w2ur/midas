@@ -27,8 +27,10 @@ const note = season.trial ? t("Semaine d’essai", "Trial week") : t(`Semaine ${
 const n = score ? tally(winners(score, duels)) : null;
 const sore = score && evening ? Object.entries(DUELS).filter(([c]) => c !== line?.by && thought(evening, c, lang)).sort(([a, x], [b, y]) => score[a] - score[x] - (score[b] - score[y]))[0]?.[0] : undefined;
 const refusal = held(week).flatMap((s) => s.orders.filter((a) => a.kind === "refuse" && a.ticker && why(s, a, lang)).map((a) => ({ s, a }))).at(-1);
-const total = season.board, ranking = season.weeks.map((w) => w.score).filter(Boolean).at(-1)?.ranking ?? (total ? [...CHARACTERS].sort((a, b) => total.score[b] - total.score[a]) : []);
-const bio = week.bio, bioOn = bio && week.sessions.find((s) => s.bios.includes(bio));
+const total = season.board, settled: readonly string[] = season.weeks.map((w) => w.score).filter(Boolean).at(-1)?.ranking ?? CHARACTERS;
+// Tonight's figures in tonight's order; the last saved ranking only decides a tie.
+const ranking = total ? [...settled].sort((a, b) => total.score[b] - total.score[a]) : [];
+const bio = week.bio, bioOn = bio && season.sessions.find((s) => s.bios.includes(bio));
 const over = season.id === "season-2" && !!season.weeks.at(-1)?.score;
 const machinesSay = !n ? "" : n.machines > n.ai
   ? t(`Rien. Aucune opinion. Elles ne parlent jamais, et elles mènent ${n.machines} à ${n.ai}.`, `Nothing. No opinion. They never speak, and they lead ${n.machines} to ${n.ai}.`)

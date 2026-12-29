@@ -22,15 +22,15 @@ const machine = new Set(Object.values(DUELS));
       <div class="top">
         <h1>{ty(e.headline, lang)}</h1>
         <div><p class="std">{ty(e.standfirst, lang)}</p>{e.lead.map((x) => <p>{ty(x, lang)}</p>)}
-          <figure><div><Fig id={e.photo.loser} mood="lose" /><Fig id={e.photo.machine} /></div><figcaption>{ty(e.photo.caption, lang)}</figcaption></figure></div>
+          <figure><div><Fig id={e.photo.loser} mood={e.photo.sad ? "lose" : "calm"} /><Fig id={e.photo.machine} /></div><figcaption>{ty(e.photo.caption, lang)}</figcaption></figure></div>
         <div class="side"><h2>{t("Les résultats", "The results")}</h2>
           <table class="rk"><thead><tr><th scope="col"><span class="vh">{t("Participant", "Player")}</span></th><th scope="col">{t("Semaine", "Week")}</th><th scope="col">{t("Saison", "Season")}</th><th scope="col">{t("Frais", "Fees")}</th></tr></thead>
             <tbody>{e.rows.map((r) => <tr class={machine.has(r.id) ? "mac" : ""}><td>{nameOf(r.id, lang)}</td><td>{pct(r.week, lang)}</td><td>{pct(r.total, lang)}</td><td>{usd(r.fees, lang, 2)}</td></tr>)}</tbody></table>
           <p class="key">{t("En italique, les machines.", "Machines in italics.")}</p></div>
       </div>
       <div class="cols">
-        <article><h2>{t("Ce que les prix ont fait", "What prices did")}</h2><p>{t("Les 69 valeurs de ce monde, d’une semaine à l’autre. Ces prix-là sont vrais.", "The 69 names of this world, from one week to the next. These prices are real.")}</p>
-          {[{ h: t("En hausse", "Up"), rows: e.up }, { h: t("En baisse", "Down"), rows: e.down }].map((g) => <table class="rk mv"><thead><tr><th scope="col">{g.h}</th><th></th></tr></thead><tbody>{g.rows.map((m) => <tr><td>{ty(m.name, lang)}{m.owners.length > 0 && <small>{t(`Détenu par ${m.owners.join(", ")}`, `Held by ${m.owners.join(", ")}`)}</small>}</td><td>{pct(m.change, lang)}</td></tr>)}</tbody></table>)}
+        <article><h2>{t("Ce que les prix ont fait", "What prices did")}</h2><p>{week.n === 1 && !season.trial ? t("Les 69 valeurs de ce monde, de leur premier prix de la semaine à vendredi. Ces prix-là sont vrais.", "The 69 names of this world, from their first price of the week to Friday. These prices are real.") : t("Les 69 valeurs de ce monde, d’une semaine à l’autre. Ces prix-là sont vrais.", "The 69 names of this world, from one week to the next. These prices are real.")}</p>
+          {[{ h: t("En hausse", "Up"), rows: e.up }, { h: t("En baisse", "Down"), rows: e.down }].filter((g) => g.rows.length > 0).map((g) => <table class="rk mv"><thead><tr><th scope="col">{g.h}</th><th></th></tr></thead><tbody>{g.rows.map((m) => <tr><td>{ty(m.name, lang)}{m.owners.length > 0 && <small>{t(`Détenu par ${m.owners.join(", ")}`, `Held by ${m.owners.join(", ")}`)}</small>}</td><td>{pct(m.change, lang)}</td></tr>)}</tbody></table>)}
         </article>
         {e.stories.map((s) => <article><h2>{ty(s.title, lang)}</h2>{s.text.map((x) => <p>{ty(x, lang)}</p>)}</article>)}
         <article class="fix"><h2>{ty(e.interview.title, lang)}</h2>{e.interview.text.map((x) => <p>{ty(x, lang)}</p>)}</article>

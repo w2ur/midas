@@ -3,8 +3,8 @@ import Layout from "./Layout.astro";
 import Fig from "./Fig.astro";
 import Say from "./Say.astro";
 import Duels from "./Duels.astro";
-import { BIO, MACHINES, modelName, nameOf, type Lang } from "../people";
-import { inLang, moods, postText, thought, threads, why, type Season, type Session } from "../data";
+import { MACHINES, modelName, nameOf, type Lang } from "../people";
+import { bioBefore, inLang, moods, postText, thought, threads, why, type Season, type Session } from "../data";
 import { asked, boardOn, happened } from "../tell";
 import { link } from "../links";
 import { longDay, reason, ty, weekday } from "../words";
@@ -17,18 +17,17 @@ const title = `${weekday(s.day, lang)} ${longDay(s.day, lang)}`;
 const where = season.trial ? t("Semaine d’essai", "Trial week") : t(`Semaine ${s.week} sur ${season.weeks.length}`, `Week ${s.week} of ${season.weeks.length}`);
 const absent = s.order.filter((c) => s.characters[c]?.status === "absent");
 const talk = threads(s), quiet = s.posts.length === 0;
-const bio = s.bios.at(-1);
 // A new brain is announced: the model that plays a character differs from its last session.
 const swaps = s.order.flatMap((c) => {
   const now = s.characters[c]?.by, was = [...all.slice(0, i)].reverse().map((x) => x.characters[c]?.by).find((b) => b?.model);
   return now?.model && was?.model && now.model !== was.model ? [{ c, was, now }] : [];
 });
 const thoughts = s.order.map((c) => ({ c, text: thought(s, c, lang) })).filter((x) => x.text);
-const did = s.order.filter((c) => s.characters[c]?.status === "played").map((c) => ({
-  c,
+const did = s.order.map((c) => ({
+  c, played: s.characters[c]?.status === "played",
   since: s.since.filter((a) => a.account === c).map((a) => happened(a, lang)).filter(Boolean) as string[],
   orders: s.orders.filter((a) => a.account === c),
-}));
+})).filter((d) => d.played || d.since.length > 0 || d.orders.length > 0);
 const first = talk.flat().find((p) => p.status === "published");
 const lead = s.status === "missed" ? t("La séance n’a pas eu lieu.", "The session did not take place.") : first ? postText(s, first, lang)!.text : t("Personne n’a rien dit.", "Nobody said a word.");
 ---
@@ -38,12 +37,12 @@ const lead = s.status === "missed" ? t("La séance n’a pas eu lieu.", "The ses
       <h1>{title}</h1>
       <p class="sub">{t("Cinq IA et cinq machines sans cervelle jouent en Bourse, avec 10 000 $ fictifs chacune. Trois soirs par semaine, les IA achètent, vendent et se disputent.", "Five AIs and five brainless machines play the stock market, with 10,000 pretend dollars each. Three evenings a week, the AIs buy, sell and quarrel.")} <a href={link("season", lang)}>{t("Qui est qui", "Who is who")}</a></p>
       {board && <p class="sub">{board.duels ? t("C’est vendredi : la semaine est jugée. Le meilleur résultat remporte le duel.", "It is Friday: the week is judged. The better return wins the duel.") : t("Les duels sont jugés le vendredi. D’ici là, rien n’est joué.", "Duels are judged on Friday. Until then, nothing is settled.")}</p>}
-      {absent.map((c) => <p class="sub"><strong>{t(`${nameOf(c, lang)} est absent`, `${nameOf(c, lang)} is absent`)}</strong>{ty(fr ? ` : ${reason(s.characters[c].why, lang)}. Il garde ce qu’il a.` : `: ${reason(s.characters[c].why, lang)}. It keeps what it holds.`, lang)}</p>)}
+      {absent.map((c) => <p class="sub"><strong>{t(`${nameOf(c, lang)} est absent`, `${nameOf(c, lang)} is absent`)}</strong>{ty(fr ? ` : ${reason(s.characters[c].why, lang)}. Aucun ordre de sa part ce soir.` : `: ${reason(s.characters[c].why, lang)}. It gives no order tonight.`, lang)}</p>)}
       {swaps.map((x) => <p class="sub"><strong>{t(`${nameOf(x.c, lang)} change de cerveau`, `${nameOf(x.c, lang)} has a new brain`)}</strong>{ty(fr ? ` : ${modelName(x.now, lang)} remplace ${modelName(x.was, lang)}.` : `: ${modelName(x.now, lang)} replaces ${modelName(x.was, lang)}.`, lang)}</p>)}
     </div>
     {s.status === "missed" && (
       <div class="p">
-        <div class="cap"><h2>{t("Pas de séance ce soir-là", "No session that evening")}</h2><p>{ty(fr ? `La raison : ${reason(s.why, lang)}. Personne n’a rien acheté, et chacun garde ce qu’il avait.` : `The reason: ${reason(s.why, lang)}. Nobody bought anything, and everyone keeps what they had.`, lang)}</p></div>
+        <div class="cap"><h2>{t("Pas de séance ce soir-là", "No session that evening")}</h2><p>{ty(fr ? `La raison : ${reason(s.why, lang)}. Aucun nouvel ordre : ce que chacun possède reste sous la garde de sa vente automatique.` : `The reason: ${reason(s.why, lang)}. No new orders: what everyone holds stays under its automatic sale.`, lang)}</p></div>
         <div class="mute">{MACHINES.map((m) => <Fig id={m} />)}</div>
         <p>{t("Les machines n’ont rien remarqué.", "The machines did not notice.")}</p>
       </div>
@@ -62,19 +61,19 @@ const lead = s.status === "missed" ? t("La séance n’a pas eu lieu.", "The ses
           </div>
         ))}</div>
 
-        {bio && <div class="head"><h2>{t("Le gage du dernier", "The loser’s forfeit")}</h2><p>{t(`Le premier de la semaine, ${nameOf(bio.by, lang)}, réécrit la biographie du dernier, ${nameOf(bio.of, lang)}.`, `The week’s first, ${nameOf(bio.by, lang)}, rewrites the biography of the week’s last, ${nameOf(bio.of, lang)}.`)}</p></div>}
-        {bio && (
+        {s.bios.map((bio) => <>
+        <div class="head"><h2>{t("Le gage du dernier", "The loser’s forfeit")}</h2><p>{t(`Le premier de la semaine, ${nameOf(bio.by, lang)}, réécrit la biographie du dernier, ${nameOf(bio.of, lang)}.`, `The week’s first, ${nameOf(bio.by, lang)}, rewrites the biography of the week’s last, ${nameOf(bio.of, lang)}.`)}</p></div>
           <div class="p">
             {bio.status === "published"
               ? <div class="id"><div class="fig"><Fig id={bio.of} mood="lose" /></div><p>{ty(inLang(s, `bio:${bio.week}`, bio.text, bio.lang ?? "en", lang)!.text, lang)}</p></div>
-              : <p>{ty(fr ? `Pas de gage : ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} garde sa biographie : ${BIO[bio.of][lang]}` : `No forfeit: ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} keeps its biography: ${BIO[bio.of][lang]}`, lang)}</p>}
+              : <p>{ty(fr ? `Pas de gage : ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} garde sa biographie : ${bioBefore(season, s, bio.of, lang)}` : `No forfeit: ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} keeps its biography: ${bioBefore(season, s, bio.of, lang)}`, lang)}</p>}
           </div>
-        )}
+        </>)}
 
         {thoughts.length > 0 && <div class="head"><h2>{t("Ce qu’ils n’ont pas dit", "What they did not say")}</h2><p>{t("Leurs pensées du soir, que les autres ne voient pas.", "Tonight’s private thoughts, which the others do not see.")}</p></div>}
         <div class="flow">{thoughts.map((x) => <div class="p"><Say who={x.c} text={x.text!} lang={lang} mood={mood[x.c]} think /></div>)}</div>
 
-        <div class="head"><h2>{t("Ce qu’ils ont fait", "What they did")}</h2><p>{t("Leurs ordres du soir, exécutés à la prochaine ouverture des marchés.", "Tonight’s orders, carried out when the markets next open.")}</p></div>
+        {did.length > 0 && <div class="head"><h2>{t("Ce qu’ils ont fait", "What they did")}</h2><p>{s.orders.length > 0 ? t("Leurs ordres du soir, exécutés à la prochaine ouverture des marchés.", "Tonight’s orders, carried out when the markets next open.") : t("Aucun ordre ce soir. Voici ce qui s’est passé depuis la dernière séance.", "No orders tonight. This is what happened since the last session.")}</p></div>}
         <div class="flow">{did.map((d) => (
           <div class="p did">
             <Fig id={d.c} mood={mood[d.c]} />
@@ -90,7 +89,7 @@ const lead = s.status === "missed" ? t("La séance n’a pas eu lieu.", "The ses
                     {text && <em lang={text.lang === lang ? undefined : text.lang}>{ty(text.text, text.lang)}</em>}
                   </li>;
                 })}
-                {d.orders.length === 0 && <li>{t("Rien ce soir.", "Nothing tonight.")}</li>}
+                {d.played && d.orders.length === 0 && <li>{t("Rien ce soir.", "Nothing tonight.")}</li>}
               </ul>
             </div>
           </div>

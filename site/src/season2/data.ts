@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "@/lib/paths";
-import { CHARACTERS, DUELS, type Lang } from "./people";
+import { BIO, CHARACTERS, DUELS, type Lang } from "./people";
 import picksFile from "./picks.json";
 
 export interface Model { service?: string; model?: string }
@@ -91,13 +91,19 @@ export function build(id: string, events: Event[], records: Event[]): Season {
   // A session's own lines end where the ledger it was published with ended.
   const ends = records.map((r) => (r.status === "played" ? r.ledger.lines as number : -1));
 
+  // The score of a week closes it: what is settled afterwards, from Friday's crypto to the
+  // next Friday, counts in the next one. An issue of the paper never changes once printed.
+  const counted = () => Math.min(scores.length + 1, count);
+  // An order is saved as the model gave it, whatever its type: only words stay words.
+  const word = (x: unknown): string | undefined => (typeof x === "string" && x ? x : undefined);
+  const name = (x: unknown): string | undefined => (word(x) && /^[A-Z0-9.-]{1,10}$/.test(x as string) ? (x as string) : undefined);
   let from = 0;
   events.forEach((e, i) => {
     const act = (more: Partial<Act> = {}): void => {
       const o = typeof e.order === "object" && e.order ? e.order : {};
-      acts.push({ kind: e.kind, account: e.account, id: e.id, day: e.day, ticker: e.ticker ?? o.ticker, action: e.action ?? o.action,
-        usd: num(e.usd ?? o.usd), stop: num(e.stop ?? o.stop ?? o.new_stop), limit: num(e.limit ?? o.limit), why: e.why ?? o.why, reason: e.reason, stage: e.stage,
-        side: e.side, cause: e.cause, price: e.price, amount: e.amount, fee: e.fee, week: weekOf(e.day), ...more });
+      acts.push({ kind: e.kind, account: e.account, id: e.id, day: e.day, ticker: name(e.ticker ?? o.ticker), action: word(e.action ?? o.action),
+        usd: num(e.usd ?? o.usd), stop: num(e.stop ?? o.stop ?? o.new_stop), limit: num(e.limit ?? o.limit), why: word(e.why ?? o.why), reason: e.reason, stage: e.stage,
+        side: e.side, cause: e.cause, price: e.price, amount: e.amount, fee: e.fee, week: e.kind === "order" || e.stage === "saving" ? weekOf(e.day) : counted(), ...more });
     };
     if (e.kind === "fill") {
       const b = book[e.account], had = b.held[e.ticker];
@@ -113,12 +119,16 @@ export function build(id: string, events: Event[], records: Event[]): Season {
         if (e.partial) had.n -= e.shares; else delete b.held[e.ticker];
       }
     } else if (e.kind === "split") {
-      divided.push({ t: e.ticker, week: weekOf(e.day) });
+      divided.push({ t: e.ticker, week: counted() });
       if (closes[e.ticker]) closes = { ...closes, [e.ticker]: closes[e.ticker] / e.ratio };
       for (const b of Object.values(book)) if (b.held[e.ticker]) { b.held[e.ticker].n *= e.ratio; b.held[e.ticker].cost /= e.ratio; }
     } else if (e.kind === "spin-off") {
       for (const [a, credit] of Object.entries(e.credits as Record<string, number>)) book[a].cash += credit;
-    } else if (e.kind === "close") closes = { ...closes, ...e.closes };
+    } else if (e.kind === "close") {
+      closes = { ...closes, ...e.closes };
+      // Week 1 starts from the first price each name has: stocks have none the day before.
+      if (scores.length === 0) closesAt[0] = { ...e.closes, ...closesAt[0] };
+    }
     else if (e.kind === "release") { if ("price" in e) closes = { ...closes, [e.ticker]: e.price }; }
     else if (e.kind === "freeze") freezes.push({ ticker: e.ticker, day: e.day });
     else if (e.kind === "score") {
@@ -130,7 +140,6 @@ export function build(id: string, events: Event[], records: Event[]): Season {
       scores.push(e as unknown as Score);
     } else if (["order", "refuse", "expire", "stop"].includes(e.kind)) act();
 
-    if (i === 0 || (e.kind === "close" && !closesAt[0])) { if (e.kind === "close") closesAt[0] = closes; }
     const s = ends.indexOf(i + 1);
     if (s >= 0) {
       const lines = acts.slice(from);
@@ -156,6 +165,12 @@ export function build(id: string, events: Event[], records: Event[]): Season {
     };
   });
   return { id, trial: id === "trial", start, end: addDays(start, 7 * (count - 1) + 4), weeks, sessions, board: board(), sound, freezes };
+}
+/** The biography a character carries when a session opens: the last one published before it. */
+export function bioBefore(s: Season, on: Session, c: string, l: Lang): string {
+  for (const x of s.sessions.slice(0, s.sessions.indexOf(on)).reverse()) for (const b of [...x.bios].reverse())
+    if (b.of === c && b.status === "published") return inLang(x, `bio:${b.week}`, b.text, b.lang ?? "en", l)!.text;
+  return BIO[c][l];
 }
 const num = (x: unknown): number | undefined => (x === null || x === undefined || x === "" || !Number.isFinite(Number(x)) ? undefined : Number(x));
 

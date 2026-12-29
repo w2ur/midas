@@ -3,11 +3,13 @@ import type { Act, Session, Week } from "./data";
 import { pct, price, reason, usd } from "./words";
 
 const cap = (s: string): string => s[0].toUpperCase() + s.slice(1);
+/** The engine sells by itself at the protective price, or at the opening when it is already below. */
+export const forced = (a: Act): boolean => a.kind === "fill" && a.side === "SELL" && !!a.cause?.startsWith("protective");
 /** What an order asks for, in one plain sentence. */
 export function asked(a: Act, l: Lang): string {
   const fr = l === "fr", name = a.ticker ? company(a.ticker, l) : fr ? "un nom illisible" : "an unreadable name";
   if (a.action === "SELL") return fr ? `Vente : ${name}, en totalité` : `Sells all its ${name}`;
-  if (a.action === "MOVE_STOP") return a.stop ? (fr ? `${cap(name)} : sera vendu d’office à ${price(a.stop, l)}` : `${cap(name)}: now sold automatically at ${price(a.stop, l)}`) : name;
+  if (a.action === "MOVE_STOP") return a.stop ? (fr ? `${cap(name)} : sera vendu d’office à ${price(a.stop, l)}` : `${cap(name)}: now sold automatically at ${price(a.stop, l)}`) : fr ? `${cap(name)} : nouveau prix de vente illisible` : `${cap(name)}: unreadable new price`;
   if (a.action !== "BUY") return fr ? "Quelque chose qui n’est pas un ordre" : "Something that is not an order";
   const sum = a.usd === undefined ? "" : fr ? `, ${usd(a.usd, l)}` : `${usd(a.usd, l)} of `;
   const wait = a.limit ? (fr ? `, si le prix descend à ${price(a.limit, l)}` : `, if the price falls to ${price(a.limit, l)}`) : "";
@@ -17,8 +19,8 @@ export function asked(a: Act, l: Lang): string {
 /** What happened by itself since the last session. Purchases that simply went through are not news. */
 export function happened(a: Act, l: Lang): string | null {
   const fr = l === "fr", name = a.ticker ? cap(company(a.ticker, l)) : "";
-  if (a.kind === "fill" && a.side === "SELL" && a.cause === "protective") return fr ? `${name} : vendu d’office à ${price(a.price!, l)}, ${pct(a.gain ?? 0, l)}` : `${name}: sold automatically at ${price(a.price!, l)}, ${pct(a.gain ?? 0, l)}`;
-  if (a.kind === "expire") return fr ? `${name} : n’est jamais descendu à ${price(a.limit!, l)}, achat oublié` : `${name}: never fell to ${price(a.limit!, l)}, purchase forgotten`;
+  if (forced(a)) return fr ? `${name} : vendu d’office à ${price(a.price!, l)}, ${pct(a.gain ?? 0, l)}` : `${name}: sold automatically at ${price(a.price!, l)}, ${pct(a.gain ?? 0, l)}`;
+  if (a.kind === "expire") return fr ? `${name} : le délai pour acheter à ${price(a.limit!, l)} est passé, achat oublié` : `${name}: time ran out to buy at ${price(a.limit!, l)}, purchase forgotten`;
   if (a.kind === "refuse") return fr ? `${name} : annulé à l’ouverture, ${reason(a.reason, l)}` : `${name}: cancelled at the opening, ${reason(a.reason, l)}`;
   return null;
 }
