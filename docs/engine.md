@@ -135,5 +135,6 @@ against a new one reintroducing the old idiom.
   runnable `examples/demo-desk`), kept in sync from this repository by
   `scripts/sync_core.py`. `midas-core` is the packaged framework
   (`pip install midas-core`); this repository is the desk that runs on it.
-- **The backtester** is a FastAPI service on Google Cloud Run wrapping
+- **The backtester** is a FastAPI service for Google Cloud Run (not deployed since
+  2026-12-28) wrapping
   `engine.backtest.run_backtest` (`backtester/`).
