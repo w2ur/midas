@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -38,8 +39,8 @@ class Offline(RuntimeError):
 
 
 class Origin:
-    def __init__(self, repo: Path, scratch: Path) -> None:
-        self.repo, self.scratch = repo, scratch
+    def __init__(self, repo: Path, scratch: Path, sleep: Callable[[float], None] = time.sleep) -> None:
+        self.repo, self.scratch, self.sleep = repo, scratch, sleep
 
     def _git(self, *args: str, data: bytes | None = None, index: str | None = None) -> bytes:
         env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
@@ -103,9 +104,12 @@ class Origin:
         """Land the files `build` gives in one commit on `main`, then read them back.
 
         `build` is called again each time `main` moved, with the new `main` already
-        fetched: it decides whether the files still fit.
+        fetched: it decides whether the files still fit. Season 1's programs push there
+        too, so there is a pause between two tries.
         """
-        for _ in range(TRIES):
+        for n in range(TRIES):
+            if n:
+                self.sleep(5 * 2 ** (n - 1))  # 75 seconds in all
             tip = self.refresh()
             files = build()
             if all(self.read(p) == b for p, b in files.items()):
@@ -133,19 +137,29 @@ class Origin:
         tip = self._fetch(WORK, _WORK)
         return tip, json.loads(self._git("show", f"{_WORK}:progress.json")) if tip else None
 
-    def save(self, progress: Mapping, tip: str | None) -> str:
+    def save(self, progress: Mapping, tip: str | None, sent: list[str], keep: Callable[[], None]) -> str:
         """Push `progress` on top of `tip`, and give the new tip. Its commit holds that
-        one file, so no workflow starts on it."""
+        one file, so no workflow starts on it.
+
+        `sent` lists the commits pushed whose arrival is not known. `keep` writes it to
+        disk before each push: a run that is cut, or gets no answer, then knows its own
+        commit when it finds it there."""
         raw = (json.dumps(progress, allow_nan=False) + "\n").encode()
-        commit = self._commit(None, {"progress.json": raw}, f"progress: {progress['session']}",
-                              [tip] if tip else [])
-        if self._push(commit, WORK):
-            return commit
-        there = self._fetch(WORK, _WORK)  # raises Offline when that is the reason
-        if there == commit:
-            return commit
-        if there != tip:
-            raise Taken("another run is playing this session")
+        for _ in range(2):
+            commit = self._commit(None, {"progress.json": raw}, f"progress: {progress['session']}",
+                                  [tip] if tip else [])
+            sent.append(commit)
+            keep()
+            landed = self._push(commit, WORK)
+            there = commit if landed else self._fetch(WORK, _WORK)  # raises Offline when that is why
+            if there == commit:
+                sent.clear()
+                return commit
+            if there != tip and there not in sent:
+                raise Taken("another run is playing this session")
+            if there == tip:
+                break
+            tip = there  # an earlier push of ours had landed: build on it
         raise Offline("the work branch refused the progress")
 
     def ask_prices(self, what: str) -> None:

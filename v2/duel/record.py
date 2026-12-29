@@ -47,7 +47,8 @@ def missed(season: str, session: date, progress: Mapping | None) -> Record:
     why = (
         failures[-1]["why"] if failures
         else "it was cut short and nothing says by what" if mine
-        else "no run left a trace: the timer did not start one, or the account was at its limit"
+        else "no run left a trace: the timer did not start one, the account was at its limit, "
+        "or it stopped before it could save anything"
     )
     return {
         "season": season, "session": str(session), "status": "missed", "why": why,

@@ -108,7 +108,16 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 - The checks of a text know figures, links, advice and names. They do not know whether a
   joke is true to the facts.
 - If a run and its retries are all cut before they save anything, the missed session has no
-  cause on record, only "no run left a trace".
+  cause on record, only the three things it can be.
+- A collection started again in the night probably finds nothing more: the supplier either
+  had the US close by 21:20 UTC or publishes it in the morning.
+- Up to six of our names can be missing on a day without a new collection: past that share
+  the session waits, under it they are frozen one by one until a person looks.
+- The watch and a session can both push to `main` just before 13:30 UTC. Each tries again
+  after a pause; a session whose last tries all lose is missed.
+- If 9 April is lost, the last days are settled and scored by the next timer (Monday 12
+  April, 21:50 UTC), without any character: no post, and no biography rewritten for week
+  10. The session timer must therefore stay on for a week after the season.
 - A split that did not happen, written for the very day of a spin-off, gives a wrong number of
   shares. The look shows that number before anything is saved.
 

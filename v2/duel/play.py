@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -34,6 +35,7 @@ from v2.duel.engine import (
     PricesNotReady,
     Season,
     open_season,
+    pending_steps,
     percent,
     run_machines,
     settle_for_session,
@@ -62,6 +64,8 @@ HURRY = timedelta(minutes=20)
 #: A text longer than this is not an answer to what was asked.
 LONGEST = 600
 MOST_ATTACKS = 2
+#: GitHub does not answer: how many commands in a row try again, and how far apart.
+MOST_OFFLINE, OFFLINE = 5, timedelta(minutes=2)
 
 
 class Pending(Exception):
@@ -89,8 +93,13 @@ class Env:
 
 def advance(env: Env) -> list[str]:
     run = _Run(env)
+    offline = env.scratch / "offline"  # how many commands in a row found GitHub down
     try:
-        return run.go()
+        try:
+            return run.go()
+        finally:
+            if not isinstance(sys.exception(), Offline):
+                offline.unlink(missing_ok=True)
     except Pending:
         return run.dispatches
     except Wait as wait:
@@ -99,7 +108,18 @@ def advance(env: Env) -> list[str]:
         return ["CONTINUE"]
     except Taken as exc:
         return [f"STOP: {exc}"]
-    except (Stop, Offline) as exc:
+    except Offline as exc:
+        tries = int(offline.read_text("utf-8")) if offline.exists() else 0
+        late = run.session is not None and run._left() <= 2 * OFFLINE
+        if tries >= MOST_OFFLINE or late:
+            offline.unlink(missing_ok=True)
+            run.fail(str(exc))
+            return [f"STOP: {exc}"]
+        offline.write_text(str(tries + 1), "utf-8")
+        run.remember(str(exc))
+        env.sleep(OFFLINE.total_seconds())
+        return ["CONTINUE"]
+    except Stop as exc:
         run.fail(str(exc))
         return [f"STOP: {exc}"]
     except Exception as exc:  # noqa: BLE001 - whatever broke, the next run must know
@@ -130,7 +150,7 @@ class _Run:
         found = [(name, cal, s) for name in self.env.config["seasons"]
                  if (s := record.due(cal := calendar_of(name), now))]
         if not found:
-            return ["DONE: no session is due."]
+            return self._final_score(now)
         self.season_name, self.cal, self.session = found[0]
         self.origin.refresh()
         self._read_main()
@@ -145,6 +165,40 @@ class _Run:
         self._translate()
         self._publish()
         return [f"DONE: the session of {self.session} is published."]
+
+    def _final_score(self, now: datetime) -> list[str]:
+        """No session is due. If the season's last one was lost, its last days are not
+        settled and its final score does not exist: settle them, alone."""
+        for name in self.env.config["seasons"]:
+            cal = calendar_of(name)
+            if now < cal.deadline(cal.end):
+                continue
+            self.season_name, self.cal = name, cal
+            self.origin.refresh()
+            self._read_main()
+            season = replay(parse(self.base.decode()))
+            if not season.books or not pending_steps(season, cal):
+                continue
+            prices = self.origin.prices()
+            try:
+                _, events = settle_for_session(season, cal, prices.bar, cal.end, now, prices.splits)
+            except PricesNotReady as exc:
+                self.origin.ask_prices("everything")
+                raise Stop(f"prices missing: {exc}") from exc
+            before = self.base
+
+            def build() -> dict[str, bytes]:
+                self._read_main()
+                ledger = before + dump(events).encode()
+                if self.base == ledger:
+                    raise Taken("the season is settled already")
+                if self.base != before:
+                    raise Stop("the ledger changed on main while the season was being settled")
+                return self._checked_files(ledger, {})
+
+            self.origin.publish(build, f"chore(v2): settle {name} to its last day")
+            return ["DONE: the season is settled to its last day."]
+        return ["DONE: no session is due."]
 
     def _read_main(self) -> None:
         self.base = self.origin.read(record.ledger_path(self.season_name)) or b""
@@ -163,11 +217,13 @@ class _Run:
         path = self.folder / "local.json"
         if path.exists():
             self.local = json.loads(path.read_text("utf-8"))
-            if self.local["tip"] != tip:
+            if tip not in (self.local["tip"], *self.local["sent"]):
                 raise Taken("another run is playing this session")
+            self.local["tip"] = tip
             self.progress = json.loads((self.folder / "progress.json").read_text("utf-8"))
         else:
-            self.local = {"tip": tip, "began": self.began.isoformat(), "tries": {}, "again": {}, "asked": None}
+            self.local = {"tip": tip, "began": self.began.isoformat(), "tries": {}, "again": {}, "asked": None,
+                          "sent": []}
             fresh = {
                 "season": self.season_name, "session": str(self.session), "runs": [], "failures": [],
                 "base": record.fingerprint(self.base), "events": [], "settled": None, "answers": {},
@@ -185,7 +241,8 @@ class _Run:
         run goes on: the next save carries everything."""
         self._keep()
         try:
-            self.local["tip"] = self.origin.save(self.progress, self.local["tip"])
+            self.local["tip"] = self.origin.save(
+                self.progress, self.local["tip"], self.local["sent"], self._keep)
         except Offline as exc:
             self._note(str(exc))
         self._keep()
@@ -200,6 +257,12 @@ class _Run:
         failures = self.progress["failures"]
         if not failures or failures[-1]["why"] != why:
             failures.append({"at": self.env.now().isoformat(), "why": why})
+
+    def remember(self, why: str) -> None:
+        """Keep a failure for the next save: this one cannot leave the machine."""
+        if self.progress is not None:
+            self._note(why)
+            self._keep()
 
     def fail(self, why: str) -> None:
         if self.progress is not None:
@@ -454,6 +517,11 @@ class _Run:
             facts = self._facts()
             closed = self._attacked_twice()
             data = self._ask(key, c, prompts.post(facts, c, closed), _is_text)
+            if data is None:
+                why = f"no post from {CHARACTERS[c]}"
+                if c in DUELS and self._left() > LAST_TRY:
+                    raise Stop(why)
+                self._note(why)
             entry = self._checked(key, c, "post", data, prompts.talk_facts(facts, c))
             if entry["status"] == "published":
                 self._aim(c, entry, data, facts, closed)
@@ -572,6 +640,8 @@ class _Run:
                     good[i] = text
                     p["refused"].pop(i, None)
             p["passes"] += 1
+            if p["passes"] == 2 and not good:
+                self._note("no translation was accepted")
             self._save()
 
     # -- 7. publication --
@@ -603,22 +673,27 @@ class _Run:
                 raise Taken("the session is on main already")
             if self.progress["base"] != record.fingerprint(self.base):
                 raise Stop("the ledger changed on main while this session was being played")
-            files = {record.ledger_path(self.season_name): ledger, mine: record.dump(self._record(ledger))}
-            for s in record.lost(self.cal, self.records, self.env.now()):
-                files[record.record_path(self.season_name, s)] = record.dump(
-                    record.missed(self.season_name, s, None))
-            together = {k: record.dump(r) for k, r in self.records.items()}
-            together |= {p.rsplit("/", 1)[1].removesuffix(".json"): b for p, b in files.items() if "/sessions/" in p}
-            try:
-                replay(parse(ledger.decode()))
-                problems = record.disagreements(ledger, together)
-            except LedgerError:
-                problems = ["the ledger does not add up"]
-            if problems:
-                raise Stop(problems[0])
-            return files
+            return self._checked_files(ledger, {mine: record.dump(self._record(ledger))})
 
         self.origin.publish(build, f"chore(v2): session {self.session}")
+
+    def _checked_files(self, ledger: bytes, told: Mapping[str, bytes]) -> dict[str, bytes]:
+        """The ledger, the file of the session if any, and those of the sessions lost,
+        once they agree with each other and with what is on `main`."""
+        files = {record.ledger_path(self.season_name): ledger, **told}
+        for s in record.lost(self.cal, self.records, self.env.now()):
+            files[record.record_path(self.season_name, s)] = record.dump(
+                record.missed(self.season_name, s, None))
+        together = {k: record.dump(r) for k, r in self.records.items()}
+        together |= {p.rsplit("/", 1)[1].removesuffix(".json"): b for p, b in files.items() if "/sessions/" in p}
+        try:
+            replay(parse(ledger.decode()))
+            problems = record.disagreements(ledger, together)
+        except LedgerError:
+            problems = ["the ledger does not add up"]
+        if problems:
+            raise Stop(problems[0])
+        return files
 
 
 # --- reading answers -------------------------------------------------------------------

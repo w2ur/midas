@@ -43,7 +43,7 @@ def machine(tmp_path, github):
         git(tmp_path, "clone", "-q", "--depth", "1", f"file://{github}", str(repo))
         scratch = repo / "scratch"
         scratch.mkdir()
-        return Origin(repo, scratch)
+        return Origin(repo, scratch, lambda seconds: None)
 
     return new
 
@@ -97,20 +97,20 @@ def test_a_refused_push_is_a_failure_never_a_silence(machine, github):
     with pytest.raises(Offline, match="main refused the session"):
         a.publish(files((LEDGER, b"one\n")), "m")
     with pytest.raises(Offline) as why:
-        a.save({"session": "s"}, None)
+        a.save({"session": "s"}, None, [], lambda: None)
     assert "secret" not in str(why.value)
 
 
 def test_progress_passes_from_one_machine_to_the_next(machine, github):
     a, b = machine("a"), machine("b")
     assert a.progress() == (None, None)
-    tip = a.save({"session": "s", "n": 1}, None)
-    tip = a.save({"session": "s", "n": 2}, tip)
+    tip = a.save({"session": "s", "n": 1}, None, [], lambda: None)
+    tip = a.save({"session": "s", "n": 2}, tip, [], lambda: None)
     assert b.progress() == (tip, {"session": "s", "n": 2})
     assert git(github, "ls-tree", "-r", "--name-only", WORK) == "progress.json"
-    b.save({"session": "s", "n": 3}, tip)
+    b.save({"session": "s", "n": 3}, tip, [], lambda: None)
     with pytest.raises(Taken):
-        a.save({"session": "s", "n": 4}, tip)
+        a.save({"session": "s", "n": 4}, tip, [], lambda: None)
     assert b.progress()[1]["n"] == 3
 
 
@@ -118,7 +118,7 @@ def test_a_push_that_landed_but_was_reported_as_failed_is_ours(machine, monkeypa
     a = machine("a")
     push = a._push
     monkeypatch.setattr(a, "_push", lambda commit, branch: push(commit, branch) and False)
-    tip = a.save({"session": "s"}, None)
+    tip = a.save({"session": "s"}, None, [], lambda: None)
     assert a.progress()[0] == tip
     a.publish(files((LEDGER, b"one\n")), "m")
     assert a.read(LEDGER) == b"one\n"
@@ -127,7 +127,7 @@ def test_a_push_that_landed_but_was_reported_as_failed_is_ours(machine, monkeypa
 def test_no_network_is_not_mistaken_for_no_branch(machine, github):
     """Taken for an empty branch, a cut of the network would start the session again."""
     a = machine("a")
-    a.save({"session": "s"}, None)
+    a.save({"session": "s"}, None, [], lambda: None)
     github.rename(github.with_name("gone.git"))
     with pytest.raises(Offline):
         a.progress()
@@ -167,3 +167,42 @@ def test_the_scratch_folder_is_ignored_by_git():
     from v2.session import ROOT, SCRATCH
 
     assert subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", str(SCRATCH / "x")]).returncode == 0
+
+
+# --- its own push, whatever happened to the answer. Regression: 13fe3f24d ---------------------
+
+
+def test_the_id_is_on_disk_before_the_push(machine, monkeypatch):
+    a, sent, kept = machine("a"), [], []
+    push = a._push
+    monkeypatch.setattr(a, "_push", lambda c, b: (kept[-1] == [c]) and push(c, b))
+    tip = a.save({"session": "s"}, None, sent, lambda: kept.append(list(sent)))
+    assert a.progress()[0] == tip and sent == []
+
+
+def test_a_push_whose_answer_was_lost_is_built_upon(machine, monkeypatch):
+    a, sent = machine("a"), []
+    push, fetch = a._push, a._fetch
+
+    def cut(*args):
+        raise Offline("git ls-remote failed")
+
+    monkeypatch.setattr(a, "_push", lambda c, b: push(c, b) and False)
+    monkeypatch.setattr(a, "_fetch", cut)
+    with pytest.raises(Offline):
+        a.save({"session": "s", "n": 1}, None, sent, lambda: None)
+    monkeypatch.setattr(a, "_push", push)
+    monkeypatch.setattr(a, "_fetch", fetch)
+    tip = a.save({"session": "s", "n": 2}, None, sent, lambda: None)
+    assert a.progress() == (tip, {"session": "s", "n": 2})
+
+
+def test_publication_waits_between_two_tries(machine, github):
+    hook = github / "hooks/pre-receive"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+    a, waits = machine("a"), []
+    a.sleep = waits.append
+    with pytest.raises(Offline):
+        a.publish(files((LEDGER, b"one\n")), "m")
+    assert len(waits) == 4 and min(waits) >= 5

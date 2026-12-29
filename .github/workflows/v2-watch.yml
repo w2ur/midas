@@ -139,6 +139,19 @@ jobs:
             `v2/config.json`: a model withdrawn there is replaced by changing that file.
             This issue closes by itself when it plays again.
 
+      - name: Sessions without a single post
+        if: always() && steps.look.outputs.mute != ''
+        uses: ./.github/actions/failure-issue
+        with:
+          outcome: ${{ steps.look.outputs.mute }}
+          state: ${{ steps.look.outputs.mute_state }}
+          title: "season 2: a session was published without any post"
+          details: ${{ steps.look.outputs.mute_details }}
+          body: |
+            The orders were played and saved. No character's post was published, and a
+            published session is never played again. What failed is given below. This
+            issue closes by itself after a session with at least one post.
+
       - name: Report outcome
         if: always()
         uses: ./.github/actions/failure-issue

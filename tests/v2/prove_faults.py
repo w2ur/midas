@@ -27,6 +27,7 @@ CHECK, OLD = "tests/v2/test_price_check.py", "tests/v2/test_old_faults.py"
 PLAY, PROMPTS, ORIGIN = "v2/duel/play.py", "v2/duel/prompts.py", "v2/duel/origin.py"
 WATCH, WATCHED = "v2/watch.py", "tests/v2/test_watch.py"
 SESSIONS, ORIGINS = "tests/v2/test_sessions.py", "tests/v2/test_origin.py"
+REVIEWS = "tests/v2/test_session_reviews.py"
 
 Proof = tuple[str, str, str, str]  # file, line that protects, what replaces it, test
 
@@ -35,7 +36,7 @@ PROOFS: dict[str, list[Proof]] = {
     "lost-fill": [
         (GATE, "for problem in disagreements(ledger, told)]", "for problem in ()]",
          "tests/v2/test_published.py::test_orders_without_their_session_are_refused"),
-        (PLAY, "files = {record.ledger_path(self.season_name): ledger, mine:", "files = {mine:",
+        (PLAY, "files = {record.ledger_path(self.season_name): ledger, **told}", "files = {**told}",
          f"{SESSIONS}::test_a_season_of_ten_weeks_played_end_to_end"),
         (ORIGIN, 'raise Offline("main refused the session")', "return",
          f"{ORIGINS}::test_a_refused_push_is_a_failure_never_a_silence"),
@@ -166,7 +167,7 @@ SESSION: dict[str, list[Proof]] = {
     "a missed session is said": [
         (WATCH, "for s in record.lost(cal, records, now)}", "for s in ()}",
          f"{WATCHED}::test_a_missed_session_alerts_once_and_closes_when_one_is_played"),
-        (WATCH, 'if last and last["status"] == "missed":', "if lost:",
+        (WATCH, 'if last and last["status"] == "missed" and pending_steps(state, cal):', "if lost:",
          f"{WATCHED}::test_a_missed_session_alerts_once_and_closes_when_one_is_played"),
     ],
     "the timers": [
@@ -176,12 +177,49 @@ SESSION: dict[str, list[Proof]] = {
     "a session is played once": [
         (PLAY, "if self.origin.read(mine) is not None:", "if False:",
          f"{SESSIONS}::test_a_session_published_while_this_one_was_ending"),
-        (PLAY, 'if self.local["tip"] != tip:', "if False:",
+        (PLAY, 'if tip not in (self.local["tip"], *self.local["sent"]):', "if False:",
          f"{SESSIONS}::test_a_run_that_lost_the_session_does_not_ask_anybody_else"),
-        (ORIGIN, "        if there != tip:\n            raise Taken", "        if False:\n            raise Taken",
+        (ORIGIN, "if there != tip and there not in sent:", "if False:",
          f"{ORIGINS}::test_progress_passes_from_one_machine_to_the_next"),
         (PLAY, "if key in self.answers:\n                return", "if False:\n                return",
          f"{SESSIONS}::test_cut_at_every_step_then_resumed_gives_the_same_session"),
+    ],
+    "a session without posts is said": [
+        (PLAY, "                if c in DUELS and self._left() > LAST_TRY:\n                    raise Stop(why)",
+         "                if False:\n                    raise Stop(why)",
+         f"{REVIEWS}::test_a_duel_character_without_a_post_is_asked_again_by_the_next_run"),
+        (PLAY, "                    raise Stop(why)\n                self._note(why)", "                    raise Stop(why)",
+         f"{REVIEWS}::test_posts_missing_until_the_last_try_are_a_failure_on_record"),
+        (PLAY, 'self._note("no translation was accepted")', "pass",
+         f"{REVIEWS}::test_translations_that_all_fail_are_a_failure_on_record"),
+        (WATCH, '("mute", mute)', '("mute", [])',
+         f"{WATCHED}::test_a_session_played_without_a_single_post_is_reported"),
+    ],
+    "a moment without GitHub": [
+        (PLAY, "if tries >= MOST_OFFLINE or late:", "if True:",
+         f"{REVIEWS}::test_a_moment_without_github_does_not_end_the_last_run"),
+        (PLAY, "if tries >= MOST_OFFLINE or late:", "if False:",
+         f"{REVIEWS}::test_no_github_at_all_ends_the_run_in_time"),
+        (ORIGIN, "                self.sleep(5 * 2 ** (n - 1))", "                pass",
+         f"{ORIGINS}::test_publication_waits_between_two_tries"),
+    ],
+    "a run knows its own push": [
+        (PLAY, 'if tip not in (self.local["tip"], *self.local["sent"]):', 'if tip != self.local["tip"]:',
+         f"{REVIEWS}::test_killed_just_after_a_push_the_same_machine_goes_on"),
+        (ORIGIN, "            sent.append(commit)\n            keep()\n", "            keep()\n            sent.append(commit)\n",
+         f"{ORIGINS}::test_the_id_is_on_disk_before_the_push"),
+        (ORIGIN, "if there != tip and there not in sent:", "if there != tip:",
+         f"{ORIGINS}::test_a_push_whose_answer_was_lost_is_built_upon"),
+    ],
+    "the last session lost": [
+        (PLAY, "return self._final_score(now)", 'return ["DONE: no session is due."]',
+         f"{REVIEWS}::test_the_last_session_lost_still_gives_a_final_score"),
+        (WATCH, ' and pending_steps(state, cal):', ":",
+         f"{WATCHED}::test_the_final_score_closes_the_alert_of_the_last_session"),
+    ],
+    "the branches of season 2 stay out of main": [
+        (".github/workflows/auto-merge-session.yml", "      - '!claude/midas-v2-*'\n", "",
+         f"{WATCHED}::test_the_sessions_own_branches_are_never_merged_into_main"),
     ],
     "no network is not no branch": [
         (ORIGIN, "        if not self._git(\"ls-remote\", \"origin\", f\"refs/heads/{branch}\").strip():\n            return None\n"

@@ -18,7 +18,8 @@ from v2 import watch
 from v2.duel import record
 from v2.duel.brains import CONFIG
 from v2.duel.calendar import SEASON_2, calendar_of
-from v2.duel.cast import UNIVERSE, is_crypto
+from v2.duel.cast import CHARACTERS, UNIVERSE, is_crypto
+from v2.duel.origin import ASK_PRICES, WORK
 
 ROOT = Path(__file__).parents[2]
 MONDAY, WEDNESDAY = date(2027, 2, 1), date(2027, 2, 3)
@@ -133,7 +134,7 @@ def test_what_cannot_be_read_is_never_healthy(tmp_path, capsys):
 def test_before_the_season_the_real_store_raises_nothing(tmp_path, capsys):
     assert watch.main(["--data", str(tmp_path), "--now", "2027-01-20T23:00+00:00", "--record"]) == 0
     lines = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
-    assert [(c["cause"], c["open"]) for c in lines] == [("prices", False), ("missed", False), ("silent", False)]
+    assert [(c["cause"], c["open"]) for c in lines] == [("prices", False), ("missed", False), ("silent", False), ("mute", False)]
     assert list(tmp_path.iterdir()) == []
 
 
@@ -195,14 +196,14 @@ def test_the_triggers_are_right_once_uncommented():
 def test_each_cause_has_its_own_issue_which_closes_by_itself():
     steps = spec("v2-watch.yml")["jobs"]["watch"]["steps"]
     issues = [s for s in steps if s.get("uses") == "./.github/actions/failure-issue"]
-    assert len({s["with"]["title"] for s in issues}) == len(issues) == 4
+    assert len({s["with"]["title"] for s in issues}) == len(issues) == 5
     assert all(s["with"]["title"].startswith("season 2: ") for s in issues)
-    for cause, step in zip(("prices", "missed", "silent"), issues, strict=False):
+    for cause, step in zip(("prices", "missed", "silent", "mute"), issues, strict=False):
         assert step["with"]["outcome"] == f"${{{{ steps.look.outputs.{cause} }}}}"
         # When it could not look, it neither opens nor closes.
         assert step["if"] == f"always() && steps.look.outputs.{cause} != ''"
     # That it could not look is said by the job's own state, whatever step failed.
-    assert (issues[3]["if"], issues[3]["with"]["outcome"]) == ("always()", "${{ job.status }}")
+    assert (issues[4]["if"], issues[4]["with"]["outcome"]) == ("always()", "${{ job.status }}")
 
 
 def test_the_look_step_hands_each_cause_on(tmp_path):
@@ -244,3 +245,36 @@ def test_the_calendar_of_a_rehearsal():
         with pytest.raises(ValueError):
             calendar_of(bad)
     assert not [t for t in UNIVERSE if is_crypto(t) and World(cal).bars(t, date(2027, 1, 16)) is None]
+
+
+# --- after the reviews of 29 December ------------------------------------------------------
+
+
+def test_a_session_played_without_a_single_post_is_reported(look):
+    look.stage.down |= {f"{c}:post" for c in CHARACTERS}
+    look.stage.night(MONDAY)
+    told = look(at(date(2027, 2, 2), 14))
+    assert set(told) == {"mute"} and "**2027-02-01**" in told["mute"] and "no post from" in told["mute"]
+    look.stage.down.clear()
+    look.stage.play(evening(WEDNESDAY))
+    assert look(at(WEDNESDAY, 23)) == {}
+
+
+def test_the_final_score_closes_the_alert_of_the_last_session(look):
+    look.stage.play(evening(SEASON_2.sessions[-2]))
+    assert "2027-04-09" in look(at(date(2027, 4, 10), 14))["missed"]
+    assert look.stage.play(at(date(2027, 4, 12), 21, 50)).startswith("DONE: the season is settled")
+    assert look(at(date(2027, 4, 12), 23)) == {}
+
+
+def test_no_trace_says_the_three_things_it_can_be(look):
+    told = look(at(date(2027, 2, 2), 14))["missed"]
+    assert "the timer did not start one" in told and "the account was at its limit" in told
+    assert "it stopped before it could save anything" in told
+
+
+def test_the_sessions_own_branches_are_never_merged_into_main():
+    """They hold a progress file, or a request for prices: not a session of season 1."""
+    listed = spec("auto-merge-session.yml")[True]["push"]["branches"]
+    assert listed == ["claude/**", "triggers/**", "!claude/midas-v2-*"]
+    assert all(b.startswith("claude/midas-v2-") for b in (ASK_PRICES, WORK))

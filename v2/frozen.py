@@ -134,7 +134,9 @@ def report(ledger: Path, events: list[Event], season: Season, prices: Prices) ->
             f"  Held by: {', '.join(holders) or 'nobody'}.\n"
             f"  See what a release would do ({ledger.parent.name}): "
             f"`git pull --ff-only && .venv/bin/python v2/frozen.py release {ticker}`\n"
-            f"  Once released: `git commit -m \"chore(v2): release {ticker}\" v2/data v2/splits.json && git push`"
+            f"  Once released: `git commit -m \"chore(v2): release {ticker}\" v2/data v2/splits.json && git push`\n"
+            "  Push it before the next US close (16:00 in New York): a session that has begun cannot be "
+            "published once the ledger has changed."
         )
     return "\n".join(lines)
 

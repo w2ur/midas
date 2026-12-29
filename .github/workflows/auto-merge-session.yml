@@ -165,6 +165,8 @@ on:
     branches:
       - 'claude/**'
       - 'triggers/**'
+      # Season 2's own branches: a progress file, a request for prices. Never for main.
+      - '!claude/midas-v2-*'
   workflow_dispatch:
 
 permissions:

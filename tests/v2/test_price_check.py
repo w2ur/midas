@@ -313,7 +313,7 @@ def test_the_alert_says_what_who_and_what_to_type(desk, capsys):
     said = capsys.readouterr().out
     for part in (
         "NVIDIA (`NVDA`)", "frozen since 2027-02-04", "0.125 times", "100 on 2027-02-03",
-        "12.5 for 2027-02-05", "YOLO Sapiens",
+        "12.5 for 2027-02-05", "YOLO Sapiens", "before the next US close",
     ):
         assert part in said
     assert said.count("- **") == 1

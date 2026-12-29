@@ -434,7 +434,7 @@ def test_empty_facts_are_stated_as_empty(stage):
     """Season 1's narrator was given a blank and invented a week."""
     stage.says["trade"] = {"orders": [], "private_thought": "", "notebook": ""}
     stage.says["post"] = {"text": "", "target": None}
-    stage.play()
+    stage.play(evening(MONDAY) + timedelta(hours=13))  # the last try, which goes on without posts
     trade, post = stage.prompts["yolo", "trade"], stage.prompts["pincher", "post"]
     for said in ("You hold nothing.", "since the last session\nNothing.", "Nobody had said anything.", "It is empty."):
         assert said in trade
@@ -495,12 +495,12 @@ def test_a_broken_program_stops_says_where_and_quotes_nobody(stage):
 def test_github_down_for_a_moment_loses_nothing(stage):
     real = stage.github.save
 
-    def flaky(progress, tip, calls=[]):  # noqa: B006
+    def flaky(*args, calls=[]):  # noqa: B006
         calls.append(1)
         if len(calls) in (5, 6, 7):
             from v2.duel.origin import Offline
             raise Offline("git push failed")
-        return real(progress, tip)
+        return real(*args)
 
     stage.github.save = flaky
     assert stage.play().startswith("DONE")

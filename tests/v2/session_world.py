@@ -85,14 +85,17 @@ class GitHub:
         self._up()
         return (str(len(self.work)), deepcopy(self.work[-1])) if self.work else (None, None)
 
-    def save(self, progress, tip):
+    def save(self, progress, tip, sent, keep):
         self._up()
+        sent.append(str(len(self.work) + 1))
+        keep()
         if tip != (str(len(self.work)) if self.work else None):
             raise Taken("another run is playing this session")
         self.on_save(len(self.work) + 1, False)
         self.work.append(json.loads(json.dumps(progress)))
         mine = len(self.work)
         self.on_save(mine, True)
+        sent.clear()
         return str(mine)
 
     def ask_prices(self, what):

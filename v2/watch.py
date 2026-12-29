@@ -4,11 +4,12 @@
     python3 v2/watch.py [--progress progress.json] [--record]
 
 It believes nothing a session says of itself. It reads what is on `main`, and what is not
-there. One line of JSON per cause of alert, in this order, always all three:
+there. One line of JSON per cause of alert, in this order, always all four:
 
 - `prices`: a day's prices of our names have not arrived, though they should have;
 - `missed`: the last session whose time has passed did not take place;
-- `silent`: a character has been absent from the last two sessions.
+- `silent`: a character has been absent from the last two sessions;
+- `mute`: the last session was played and published without a single post.
 
 `open` says whether the cause exists now. The workflow opens, updates or closes one issue
 for each. A name frozen alone is not here: `v2/frozen.py` reports it.
@@ -36,7 +37,7 @@ try:
     from v2.duel.brains import CONFIG
     from v2.duel.calendar import Calendar, calendar_of
     from v2.duel.cast import CHARACTERS, UNIVERSE, is_crypto
-    from v2.duel.engine import MOST_ABSENT
+    from v2.duel.engine import MOST_ABSENT, pending_steps
     from v2.duel.ledger import load
     from v2.duel.prices import STORE, Prices
 except Exception as exc:  # noqa: BLE001 - Python's own exit code would be 1
@@ -71,7 +72,7 @@ def late_prices(cal: Calendar, prices: Prices, settled: date | None, now: dateti
 def look(
     season: str, folder: Path, prices: Prices, now: datetime, progress: Mapping | None = None
 ) -> tuple[list[dict], dict[str, bytes]]:
-    """The three causes, and the files to write for the sessions missed."""
+    """The four causes, and the files to write for the sessions missed."""
     cal = calendar_of(season)
     records = {p.stem: json.loads(p.read_bytes()) for p in sorted((folder / "sessions").glob("*.json"))}
     new = {str(s): record.missed(season, s, progress) for s in record.lost(cal, records, now)}
@@ -82,7 +83,8 @@ def look(
     last = next(reversed(records.values()), None)
     lost = [r for r in records.values() if r["status"] == "missed"]
     lines = []
-    if last and last["status"] == "missed":
+    # A season settled to its last day has its final score, whatever its last session was.
+    if last and last["status"] == "missed" and pending_steps(state, cal):
         for r in lost[-3:]:
             lines.append(f"- **{r['session']}**: {r['why']}.")
     played = [r for r in records.values() if r["status"] == "played" and r["characters"]][-2:]
@@ -90,9 +92,16 @@ def look(
         f"- **{CHARACTERS[c]}**: {played[-1]['characters'][c]['why']}" for c in CHARACTERS
         if len(played) == 2 and all(r["characters"].get(c, {}).get("status") == "absent" for r in played)
     ]
+    mute = []
+    if held := [r for r in records.values() if r["status"] == "played"]:
+        r = held[-1]
+        if not any(p["status"] == "published" for p in r["posts"]):
+            why = "; ".join(f["why"] for f in r["failures"][-9:]) or "every post was removed"
+            mute = [f"- **{r['session']}**: {why}."]
     causes = [
         {"cause": name, "open": bool(found), "details": "\n".join(found)}
-        for name, found in (("prices", prices_late), ("missed", lines), ("silent", silent))
+        for name, found in (("prices", prices_late), ("missed", lines), ("silent", silent),
+                            ("mute", mute))
     ]
     return causes, {f"sessions/{d}.json": record.dump(r) for d, r in new.items()}
 
