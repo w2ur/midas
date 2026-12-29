@@ -9,8 +9,10 @@ from tests.v2.helpers import World, buy
 from v2.check_published import main
 from v2.duel.engine import LedgerError
 from v2.duel.ledger import append, dump, load, parse
+from v2.duel.record import fingerprint
 
 LEDGER = "v2/data/season-2/ledger.jsonl"
+TOLD = "v2/data/season-2/sessions/2027-02-01.json"
 
 
 @pytest.fixture
@@ -23,6 +25,10 @@ def repo(tmp_path):
     git(tmp_path, "init", "-q")
     append(tmp_path / LEDGER, world.events)
     (tmp_path / "v2/data/season-2/posts.json").write_text("[]")
+    told = {"session": "2027-02-01", "status": "played",
+            "ledger": fingerprint((tmp_path / LEDGER).read_bytes())}
+    (tmp_path / TOLD).parent.mkdir()
+    (tmp_path / TOLD).write_text(json.dumps(told))
     commit(tmp_path)
     more = world.evening("02-08")
     append(tmp_path / LEDGER, more)
@@ -46,7 +52,7 @@ def check(repo, base="HEAD^", head="HEAD"):
 
 def test_adding_a_day_is_allowed(repo, capsys):
     assert check(repo) == 0
-    assert "2 published file(s) unchanged" in capsys.readouterr().out
+    assert "3 published file(s) unchanged" in capsys.readouterr().out
 
 
 def test_an_altered_fill_price_is_refused(repo, capsys):
@@ -155,3 +161,30 @@ def test_the_gate_runs_on_every_commit_that_reaches_main():
     )
     steps = [s.get("run", "") for s in flow["jobs"]["append-only"]["steps"]]
     assert 'python v2/check_published.py --base "$before" --head "$after"' in "\n".join(steps)
+
+
+# --- the ledger and the session files, together or not at all -------------------------------
+
+
+def test_orders_without_their_session_are_refused(repo, capsys):
+    """Season 1 confirmed an order and never saved what it did."""
+    world = World()
+    world.play("yolo", "02-01", buy("NVDA", 4000, 90))
+    world.price("NVDA", "02-02", open=102)
+    world.play("yolo", "02-03")
+    (repo / LEDGER).write_text(dump(world.events))
+    commit(repo)
+    assert check(repo, base="HEAD") == 1
+    assert "a session of 2027-02-03 and no file tells it" in capsys.readouterr().out
+
+
+def test_a_session_published_with_another_ledger_is_refused(repo, capsys):
+    told = json.loads((repo / TOLD).read_text())
+    (repo / TOLD.replace("02-01", "02-03")).write_text(
+        json.dumps({**told, "session": "2027-02-03", "ledger": {**told["ledger"], "lines": 3}}))
+    (repo / TOLD.replace("02-01", "02-05")).write_text("{}")
+    commit(repo)
+    assert check(repo) == 1
+    out = capsys.readouterr().out
+    assert "the session of 2027-02-03 was published with another ledger" in out
+    assert "the file of the session of 2027-02-05 is not one" in out

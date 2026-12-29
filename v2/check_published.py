@@ -12,7 +12,9 @@ Between the two commits, under `v2/data/`:
 A `.tmp` file is a draft that a crash left behind, not something published.
 
 At `--head`, every `ledger.jsonl` must also replay: each amount, fee, balance
-and score is checked again from the saved events alone, with no price file.
+and score is checked again from the saved events alone, with no price file. And it must
+agree with the session files beside it (`v2/duel/record.py`): orders published without
+their session, or a session without its orders, are refused.
 
 There is no way to declare an exception: the rules say a fill price is saved
 once and never recalculated. It compares two commits, so a line altered and put
@@ -33,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from v2.duel.engine import LedgerError  # noqa: E402
 from v2.duel.ledger import parse, replay  # noqa: E402
+from v2.duel.record import disagreements  # noqa: E402
 
 PUBLISHED = "v2/data"
 
@@ -72,12 +75,18 @@ def problems(repo: Path, base: str, head: str) -> tuple[list[str], int]:
                     len(new.splitlines()) + 1,
                 )
                 found.append(f"{path}: line {line} was published, then changed")
-    for path, blob in after.items():
-        if path.endswith("/ledger.jsonl"):
-            try:
-                replay(parse(_git(repo, "cat-file", "blob", blob).decode("utf-8")))
-            except (LedgerError, UnicodeDecodeError) as exc:
-                found.append(f"{path}: does not add up: {exc}")
+    for season in sorted({"/".join(p.split("/")[:3]) for p in after if p.count("/") > 2}):
+        path = f"{season}/ledger.jsonl"
+        ledger = _git(repo, "cat-file", "blob", after[path]) if path in after else b""
+        told = {
+            p.rsplit("/", 1)[1].removesuffix(".json"): _git(repo, "cat-file", "blob", blob)
+            for p, blob in after.items() if p.startswith(f"{season}/sessions/")
+        }
+        try:
+            replay(parse(ledger.decode("utf-8")))
+            found += [f"{season}: {problem}" for problem in disagreements(ledger, told)]
+        except (LedgerError, UnicodeDecodeError) as exc:
+            found.append(f"{path}: does not add up: {exc}")
     return found, len(before)
 
 

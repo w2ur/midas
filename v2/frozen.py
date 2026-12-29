@@ -37,7 +37,7 @@ from __future__ import annotations
 import argparse
 import math
 import sys
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 try:
-    from v2.duel.calendar import SEASON_2
+    from v2.duel.calendar import SEASON_2, Calendar, calendar_of
     from v2.duel.cast import ACCOUNTS, CHARACTERS, COMPANIES, MACHINES, is_crypto
     from v2.duel.engine import (
         DIVIDED,
@@ -59,6 +59,7 @@ try:
     )
     from v2.duel.ledger import append, parse, replay
     from v2.duel.prices import SPLITS, STORE, Prices, Splits, known_splits
+    from v2.duel.record import due
 except Exception as exc:  # noqa: BLE001 - Python's own exit code would be 1: "a name is frozen"
     print(f"could not run: {exc!r}")
     sys.exit(2)
@@ -102,13 +103,20 @@ def latest(prices: Prices, season: Season, ticker: str) -> tuple[date, float] | 
     return None
 
 
+def _calendar(ledger: Path) -> Calendar:
+    try:
+        return calendar_of(ledger.parent.name)
+    except ValueError:  # a folder named otherwise must not silence the season's alert
+        return SEASON_2
+
+
 def _why(events: list[Event], ticker: str) -> str:
     return next(e["why"] for e in reversed(events) if e["kind"] == "freeze" and e["ticker"] == ticker)
 
 
 def report(ledger: Path, events: list[Event], season: Season, prices: Prices) -> str:
     """One paragraph per frozen name, for the alert. Empty when there is none."""
-    over = season.settled and season.settled.day >= SEASON_2.end
+    over = season.settled and season.settled.day >= _calendar(ledger).end
     lines = []
     for ticker, since in {} if over else season.frozen.items():
         holders = [
@@ -274,6 +282,16 @@ def credit(
     return events, "\n".join(["Credited.", *lines])
 
 
+def not_during_a_session(path: Path, now: datetime) -> None:
+    """A session works on the ledger as it was when it began, and publishes hours later if
+    it needs its retries. A release saved in between would make it impossible to publish."""
+    session = due(_calendar(path), now)
+    if session and not (path.parent / "sessions" / f"{session}.json").exists():
+        raise Refused(
+            f"the session of {session} is being played, or will be. Try again once it is published "
+            "(git pull), or after 13:30 UTC the next day")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, default=DATA, help=argparse.SUPPRESS)
@@ -303,6 +321,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         path, events, season = found
         prices = Prices(args.store, splits)
+        if args.command:
+            not_during_a_session(path, datetime.now(UTC))
         if args.command == "spin-off":
             new, said = credit(season, args.ticker, args.day, args.amount, args.total, args.why)
             if new:
