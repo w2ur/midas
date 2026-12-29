@@ -16,7 +16,7 @@ const machine = new Set(Object.values(DUELS));
 ---
 <Layout lang={lang} page="paper" of={latest ? undefined : week?.slug} paper title={e ? `${e.headline}, ${PAPER_NAME}` : PAPER_NAME} description={e ? ty(e.standfirst, lang) : t("La presse financière d’un monde où tout est faux, sauf les prix.", "The financial press of a world where everything is fake except the prices.")}>
   <main id="main">
-    <div class="title"><p class="name">{PAPER_NAME}</p><p>{t("La presse financière d’un monde où tout est faux, sauf les prix.", "The financial press of a world where everything is fake except the prices.")}</p>{when && <p>{when}</p>}</div>
+    <div class="title"><p class="name">{PAPER_NAME}</p><p>{t("La presse financière d’un monde où cinq IA jouent en Bourse contre cinq machines sans cervelle. Tout y est faux, sauf les prix.", "The financial press of a world where five AIs play the stock market against five brainless machines. Everything in it is fake, except the prices.")}</p>{when && <p>{when}</p>}</div>
     {!e && <article><h1>{t("Première édition le 5 février", "First issue on 5 February")}</h1></article>}
     {e && week && <>
       <div class="top">

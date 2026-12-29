@@ -107,6 +107,7 @@ describe("words", () => {
     expect(pct(-0.001, "en")).toBe("0.00%");
     expect(pct(-2.5, "fr")).toBe("−2,50\u00a0%");
     expect(ty("l'or : 10 000 $ ?", "fr")).toBe("l’or\u00a0: 10\u202f000\u00a0$\u00a0?");
+    expect(ty("à -1.90% et -2.5 %", "fr")).toBe("à −1,90\u00a0% et −2,5\u00a0%");
     expect(span("2027-02-01", "2027-02-05", "fr")).toBe("du 1er au 5 février");
     expect(span("2027-03-29", "2027-04-02", "en")).toBe("29 March to 2 April");
   });

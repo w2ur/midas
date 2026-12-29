@@ -5,6 +5,10 @@ export function ty(s: string, l: Lang): string {
   const curly = s.replace(/(\p{L})'(?=\p{L})/gu, "$1’");
   if (l === "en") return curly;
   return curly
+    // A translation sometimes keeps the English way of writing a figure.
+    .replace(/(\d)\.(\d+)(?=[ \u00a0]?[%$])/g, "$1,$2")
+    .replace(/(^|[\s(«])-(?=\d)/g, "$1−")
+    .replace(/(\d)%/g, "$1\u00a0%")
     .replace(/[ \u00a0]?([;!?%»]|:(?!\/\/|\d))(?=\s|$|[).,…»])/g, (_, p) => `\u00a0${p}`)
     .replace(/ \$/g, "\u00a0$")
     .replace(/« ?/g, "«\u00a0")

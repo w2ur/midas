@@ -65,7 +65,7 @@ export function edition(season: Season, w: Week, l: Lang): Edition {
   const falls = fills.filter((a) => a.side === "SELL" && a.cause === "protective").sort((a, b) => (a.gain ?? 0) - (b.gain ?? 0));
   if (falls.length) stories.push({
     title: say(falls.length === 1 ? "Une vente d’office" : `${NUM.fr[falls.length] ?? falls.length} ventes d’office`, falls.length === 1 ? "One forced sale" : `${NUM.en[falls.length] ?? falls.length} forced sales`),
-    text: [falls.map((a) => say(`${N(a.account)} : ${company(a.ticker!, l)}, vendu à ${price(a.price!, l)} (${pct(a.gain ?? 0, l)}).`, `${N(a.account)}: ${company(a.ticker!, l)}, sold at ${price(a.price!, l)} (${pct(a.gain ?? 0, l)}).`)).join(" "), say("Chaque achat est vendu automatiquement si son prix tombe trop bas. C’est la règle, et la seule chose ici qui agisse sans discuter, avec les machines.", "Every purchase is sold automatically if its price falls too low. That is the rule, and, machines aside, the only thing here that acts without arguing.")],
+    text: [falls.map((a) => say(`${N(a.account)} : ${company(a.ticker!, l)}, vendu à ${price(a.price!, l)} (${pct(a.gain ?? 0, l)}).`, `${N(a.account)}: ${company(a.ticker!, l)}, sold at ${price(a.price!, l)} (${pct(a.gain ?? 0, l)}).`)).join(" "), say("Tout titre acheté est revendu automatiquement si son prix tombe trop bas. C’est la règle, et la seule chose ici qui agisse sans discuter, avec les machines.", "Every purchase is sold automatically if its price falls too low. That is the rule, and, machines aside, the only thing here that acts without arguing.")],
   });
   if (bought.length) {
     const big = [...bought].sort((a, b) => b.amount! - a.amount!)[0];

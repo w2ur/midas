@@ -57,3 +57,4 @@ html.comic{-webkit-text-size-adjust:100%;color-scheme:light dark}
 .ahead{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 28px;margin-top:8px}@media(min-width:820px){.ahead{grid-template-columns:repeat(2,minmax(0,1fr))}.weeks li:only-child{grid-column:1/-1}}
 .won>li{display:grid;gap:4px;padding:6px 0;border-top:2px solid #111}.won>li:first-child{border:0}.won strong span{font-weight:400;color:var(--m)}.won ul{display:flex;flex-wrap:wrap;gap:4px 8px}.won ul li{width:34px}.won ul li:has(>span){width:auto}
 @media(min-width:820px){.won>li{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+.weeks li{align-content:start}@media(min-width:820px){.comic main>.t:not(:has(~.fight)){grid-column:1/-1;padding:32px 20px}}

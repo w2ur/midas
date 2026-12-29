@@ -21,12 +21,12 @@ const bios = CHARACTERS.map((c) => {
 });
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
 const judged = season.weeks.filter((w) => w.score);
-const title = season.trial ? t("La saison 2 commence le 1er février", "Season 2 starts on 1 February") : t("La saison 2, semaine par semaine", "Season 2, week by week");
+const title = season.trial ? t("La saison 2 commence le 1er février", "Season 2 starts on 1 February") : t("La saison 2, semaine par semaine", "Season 2, week by week");
 ---
 <Layout lang={lang} page="season" title={`${title}, Midas`} description={t("Dix semaines, cinq duels, deux trouble-fête : le calendrier, les résultats et les personnages.", "Ten weeks, five duels, two troublemakers: the calendar, the results and the cast.")} note={over ? t("Terminée", "Finished") : undefined}>
   <main id="main">
     <div class:list={["p", total ? "t" : ""]}><h1>{title}</h1>
-      <p class="sub">{t(`Du ${dayMonth(START, lang)} au ${longDay(END, lang)}, trois séances par semaine. Chaque vendredi, le meilleur gain de la semaine remporte le duel. À la fin, c’est le gain de toute la saison qui compte.`, `From ${dayMonth(START, lang)} to ${longDay(END, lang)}, three sessions a week. Every Friday, the better return of the week wins the duel. At the end, the return over the whole season decides.`)}</p></div>
+      <p class="sub">{t(`Du ${dayMonth(START, lang)} au ${longDay(END, lang)}, trois séances par semaine. Cinq IA et cinq machines sans cervelle jouent en Bourse, avec 10 000 $ fictifs chacune. Chaque vendredi, le meilleur résultat de la semaine remporte le duel. À la fin, celui de toute la saison décide.`, `From ${dayMonth(START, lang)} to ${longDay(END, lang)}, three sessions a week. Five AIs and five brainless machines play the stock market, with 10,000 pretend dollars each. Every Friday, the better return of the week wins the duel. At the end, the return over the whole season decides.`)}</p></div>
     {total && <Duels score={total.season_score} lang={lang} label={season.trial ? t("semaine d’essai", "trial week") : t("depuis le début", "since the start")} />}
     {total && <div class="p c5">
       <div class="cap"><h2>{t("Le classement", "The ranking")}</h2><p>{t("Gain depuis le début ; à droite, les frais payés.", "Return since the start; on the right, fees paid.")}</p></div>

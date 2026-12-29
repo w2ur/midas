@@ -36,8 +36,8 @@ const lead = s.status === "missed" ? t("La séance n’a pas eu lieu.", "The ses
   <main id="main">
     <div class:list={["p", board ? "t" : ""]}>
       <h1>{title}</h1>
-      {s.status === "played" && <p class="sub">{t(`${nameOf(s.order[0], lang)} parle en premier ce soir, ${nameOf(s.order.at(-1)!, lang)} en dernier. La prochaine fois, l’ordre avance d’un cran.`, `${nameOf(s.order[0], lang)} speaks first tonight, ${nameOf(s.order.at(-1)!, lang)} last. Next time the order moves up by one.`)}</p>}
-      {board && <p class="sub">{board.duels ? t("C’est vendredi : la semaine est jugée. Le meilleur gain remporte le duel.", "It is Friday: the week is judged. The better return wins the duel.") : t("Les duels sont jugés le vendredi. D’ici là, rien n’est joué.", "Duels are judged on Friday. Until then, nothing is settled.")}</p>}
+      <p class="sub">{t("Cinq IA et cinq machines sans cervelle jouent en Bourse, avec 10 000 $ fictifs chacune. Trois soirs par semaine, les IA achètent, vendent et se disputent.", "Five AIs and five brainless machines play the stock market, with 10,000 pretend dollars each. Three evenings a week, the AIs buy, sell and quarrel.")} <a href={link("season", lang)}>{t("Qui est qui", "Who is who")}</a></p>
+      {board && <p class="sub">{board.duels ? t("C’est vendredi : la semaine est jugée. Le meilleur résultat remporte le duel.", "It is Friday: the week is judged. The better return wins the duel.") : t("Les duels sont jugés le vendredi. D’ici là, rien n’est joué.", "Duels are judged on Friday. Until then, nothing is settled.")}</p>}
       {absent.map((c) => <p class="sub"><strong>{t(`${nameOf(c, lang)} est absent`, `${nameOf(c, lang)} is absent`)}</strong>{ty(fr ? ` : ${reason(s.characters[c].why, lang)}. Il garde ce qu’il a.` : `: ${reason(s.characters[c].why, lang)}. It keeps what it holds.`, lang)}</p>)}
       {swaps.map((x) => <p class="sub"><strong>{t(`${nameOf(x.c, lang)} change de cerveau`, `${nameOf(x.c, lang)} has a new brain`)}</strong>{ty(fr ? ` : ${modelName(x.now, lang)} remplace ${modelName(x.was, lang)}.` : `: ${modelName(x.now, lang)} replaces ${modelName(x.was, lang)}.`, lang)}</p>)}
     </div>
@@ -48,7 +48,7 @@ const lead = s.status === "missed" ? t("La séance n’a pas eu lieu.", "The ses
         <p>{t("Les machines n’ont rien remarqué.", "The machines did not notice.")}</p>
       </div>
     )}
-    {board && <Duels score={board.score} duels={board.duels} lang={lang} label={board.duels ? t("gain de la semaine", "this week’s return") : t("depuis le dernier vendredi compté", "since the last Friday counted")} />}
+    {board && <Duels score={board.score} duels={board.duels} lang={lang} label={board.duels ? t("gain de la semaine", "this week’s return") : t("semaine en cours", "week in progress")} />}
 
     {s.status === "played" && (
       <>
