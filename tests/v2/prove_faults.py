@@ -61,7 +61,7 @@ PROOFS: dict[str, list[Proof]] = {
     "store-gaps": [
         (WATCH, '("prices", prices_late)', '("prices", [])',
          f"{WATCHED}::test_a_day_of_prices_that_never_came_is_named"),
-        (PLAY, "                self.origin.ask_prices(", "                str(",
+        (PLAY, 'self.origin.ask_prices("us close" if', 'str("us close" if',
          f"{SESSIONS}::test_prices_late_then_arriving_the_same_evening"),
     ],
     "journal-shows-cash": [
@@ -271,6 +271,8 @@ SESSION: dict[str, list[Proof]] = {
     "the last session lost": [
         (PLAY, "return self._final_score(now)", 'return ["DONE: no session is due."]',
          f"{REVIEWS}::test_the_last_session_lost_still_gives_a_final_score"),
+        (PLAY, '                self.origin.ask_prices("everything")\n', "",
+         f"{REVIEWS}::test_the_final_score_waits_for_its_prices"),
         (WATCH, ' and pending_steps(state, cal):', ":",
          f"{WATCHED}::test_the_final_score_closes_the_alert_of_the_last_session"),
     ],
