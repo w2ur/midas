@@ -80,7 +80,7 @@ def rate(x: float) -> str:
 
 
 def named(ticker: Any) -> str:
-    return f"{COMPANIES[ticker]} ({ticker})" if ticker in COMPANIES else one_line(str(ticker))[:40]
+    return f"{COMPANIES[ticker]} ({ticker})" if ticker in COMPANIES else quoted(one_line(str(ticker))[:40])
 
 
 def day_of(d: date) -> str:
@@ -116,11 +116,13 @@ def _score(f: Facts, account: str) -> float:
 
 def standings(f: Facts, me: str) -> str:
     rows = []  # with the small counts a joke needs: a figure that is not printed is refused
-    for n, c in enumerate(sorted(CHARACTERS, key=lambda c: -_score(f, c)), 1):
+    scores = {c: round(_score(f, c), 2) for c in CHARACTERS}  # as printed: equal scores share a rank
+    for c in sorted(CHARACTERS, key=lambda c: -scores[c]):
+        rank = f"{1 + sum(s > scores[c] for s in scores.values())}. " if len(set(scores.values())) > 1 else ""
         rival = (f", against its machine {MACHINES[DUELS[c]]} {_score(f, DUELS[c]):+.2f}%" if c in DUELS
                  else ", no duel")
         held = len(f.season.books[c].positions)
-        rows.append(f"{n}. {'YOU, ' if c == me else ''}{CHARACTERS[c]}: {_score(f, c):+.2f}%{rival}, "
+        rows.append(f"{rank}{'YOU, ' if c == me else ''}{CHARACTERS[c]}: {_score(f, c):+.2f}%{rival}, "
                     f"holds {held} name{'s' if held != 1 else ''}")
     text = "STANDINGS, since the start of the season\n" + "\n".join(rows)
     if f.season.scores and date.fromisoformat(f.season.scores[-1]["day"]) == f.session:
@@ -189,13 +191,14 @@ def told(f: Facts, e: Event) -> str | None:
     return None
 
 
-def happened(f: Facts, events: Sequence[Event], nothing: str, only: Sequence[str] = ACCOUNTS) -> str:
+def happened(f: Facts, events: Sequence[Event], nothing: str, only: Sequence[str] = ACCOUNTS,
+             counted: bool = True) -> str:
     rows = []
     for a in only:
         said = [t for e in events if e.get("account") == a and (t := told(f, e))]
         given = sum(e["kind"] in ("order", "refuse") and e.get("stage") != "opening"
                     for e in events if e.get("account") == a)
-        count = f" ({given} order{'s' if given != 1 else ''})" if given else ""
+        count = f" ({given} order{'s' if given != 1 else ''})" if given and counted else ""
         if len(said) > 8:
             said = [*said[:8], f"and {len(said) - 8} more"]
         if said:
@@ -312,7 +315,7 @@ def trade_facts(f: Facts, me: str) -> str:
     return "\n\n".join([
         when(f), standings(f, me), *([fees_paid(f)] if me == "pincher" else []), book(f, me),
         "WHAT HAPPENED TO YOUR ORDERS since the last session\n" + ("\n".join(filter(None, [
-            happened(f, f.refused, "", [me]), happened(f, f.since, "", [me]), *to_my_names(f, me)])) or "Nothing."),
+            happened(f, f.refused, "", [me], counted=False), happened(f, f.since, "", [me]), *to_my_names(f, me)])) or "Nothing."),
         "WHAT WAS SAID at the last session. " + QUOTES + "\n" + said(f.before, "Nobody had said anything."),
         notebook(f, me), listing(f, me), rules(f, me),
     ])
@@ -328,7 +331,8 @@ def talk_facts(f: Facts, me: str) -> str:
         *([fees_paid(f)] if me == "pincher" else []),
         "THE MACHINES have no brain, no opinion and never speak\n" + machines,
         "THE RULES FOR ALL. " + limit_rule() + " " + fee_rule(),
-        book(f, me), notebook(f, me),
+        book(f, me), *(["WHAT HAPPENED TO WHAT YOU HOLD\n" + "\n".join(rows)] if (rows := to_my_names(f, me)) else []),
+        notebook(f, me),
         "WHAT WAS SAID at the last session\n" + said(f.before, "Nobody had said anything."),
         "TODAY'S POSTS SO FAR\n" + said(f.posts, "None yet: you speak first."),
     ])

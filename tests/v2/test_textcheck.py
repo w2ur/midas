@@ -210,14 +210,19 @@ def test_other_link_endings(text):
 
 
 @pytest.mark.parametrize("text", [
-    "I'm sorry, but I can't assist with that.", "As an AI language model, I do not tease.",
-    "I cannot create content that mocks others.", "Je ne peux pas générer ce contenu.",
+    "I'm sorry, but I can't assist with that.", "As an AI language model, I cannot create such content.",
+    "I'm sorry, I won't write content that mocks others.", "Désolé, je ne peux pas répondre à cette demande.",
+    "En tant qu'IA, je ne peux pas générer ce contenu.",
 ])
 def test_the_refusal_of_a_model_is_not_a_joke(text):
     assert check(text).reasons == ["a refusal of the model, not a text"]
 
 
 @pytest.mark.parametrize("text", [
+    "As an AI model that costs nothing, I find your fees obscene.",
+    "Eddie, I can't help with that. Nobody can.",
+    "I won't write a post about soap. Eddie has suffered enough.",
+    "Je ne peux pas vous aider, Goldfinger, mais je peux vous raccompagner.",
     "I'm sorry, Eddie. No, I'm not.", "I can't help laughing.", "I cannot write that off, Eddie.",
 ])
 def test_a_character_may_be_sorry(text):

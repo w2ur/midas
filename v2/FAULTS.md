@@ -40,7 +40,7 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 | `watcher-outage` | The program watching orders was blocked; ten were lost. | tested | Nothing watches. Each complete day is looked at once, even late, with the same result: `test_waiting_orders_are_checked_on_every_day_however_late_the_program_runs`. |
 | `untradable-names` | 118 names did not exist at the supplier. | tested | On the real files, each name has the history the machines need and a price less than a week behind the others: `test_every_name_has_the_prices_the_machines_need`. |
 | `manager-exits-dropped` | Some orders to close were dropped in silence. | tested | Every order given is saved, or refused with its reason: `test_every_order_given_is_saved_or_refused_never_lost`. |
-| `missing-session-09-09` | The model account was at its limit. | tested | A silent character stops the run, which is tried again twice in the night: `test_a_duel_character_down_is_asked_again_later`. A night without any of the five is a missed session, not five absences: `test_five_silent_characters_are_a_missed_session_not_a_published_one`. Each failure is on record with its cause. If the account stays at its limit until the last try, the session is lost. |
+| `missing-session-09-09` | The model account was at its limit. | tested | A silent character stops the evening's run and is asked again in the night: `test_a_duel_character_down_is_asked_again_later`. If it stays silent the session goes on without it, on record: `test_a_duel_character_down_all_night_is_absent_on_record`. A night without any of the five is a missed session, not five absences: `test_five_silent_characters_are_a_missed_session_not_a_published_one`. Each failure is on record with its cause. If the account stays at its limit until the last try, the session is lost. |
 | `late-funds` | Eighteen funds were always a day behind. | tested | None is on the lists, and a price that is not there freezes the name: `test_a_missing_price_freezes_that_name_alone_until_released`. |
 | `store-gaps` | Whole days of prices were missing and the alert closed itself. | tested | A session without its prices starts the collection again: `test_prices_late_then_arriving_the_same_evening`. An alert names the day and stays until that very day is in: `test_a_day_of_prices_that_never_came_is_named`. For one name missing, see `late-funds`. |
 | `prices-a-day-old-by-design` | Each session used the day before's prices. | tested | No session without that day's US close: `test_a_character_plays_a_session_once_and_only_on_settled_prices`. |
@@ -126,6 +126,15 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 - If 9 April is lost, the last days are settled and scored by the next timer (Monday 12
   April, 21:50 UTC), without any character: no post, and no biography rewritten for week
   10. The session timer must therefore stay on for a week after the season.
+- Many posts go to the second reader because of the word that opens a sentence: 28 of 50 in
+  a sample chosen to be hard. It costs calls, not posts. Count them in the rehearsal.
+- A text of more than 600 characters is removed at once, without a second try.
+- A release pushed while a session is being played loses that session. The command refuses
+  then, and nothing stops a push made late.
+- One git command that hangs takes up to 180 seconds before it counts as failed. Several in
+  a row can end a command of the cloud session, which is then started again.
+- From the 03:50 UTC run on, a single silent duel character is no longer waited for. If the
+  evening's run never started, it has had one run to answer, not two.
 - A split that did not happen, written for the very day of a spin-off, gives a wrong number of
   shares. The look shows that number before anything is saved.
 

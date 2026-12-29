@@ -276,7 +276,9 @@ def test_a_duel_character_down_is_asked_again_later(stage):
 
 def test_a_duel_character_down_all_night_is_absent_on_record(stage):
     stage.down.add("gold")
-    assert [e.split(":")[0] for e in stage.night(MONDAY)] == ["STOP", "STOP", "DONE"]
+    ends = stage.night(MONDAY)
+    # Held for one retry, not for two: the run of 10:50 may never start.
+    assert ends[0] == "STOP: no answer from Goldfinger" and ends[1].endswith("is published.")
     rec = stage.record(MONDAY)
     assert rec["characters"]["gold"]["status"] == "absent"
     assert ("gold", "post") not in stage.asked

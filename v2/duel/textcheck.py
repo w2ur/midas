@@ -157,13 +157,13 @@ _ADVICE = [
     )
 ]
 
-#: How a model declines to answer. "I'm sorry, Eddie" is a character's own.
-_DECLINES = re.compile(
-    r"\bas an ai (?:language )?(?:model|assistant)\b"
-    r"|\bi (?:can't|cannot|won't|am unable to|am not able to) (?:assist|comply|fulfil|help with (?:that|this)"
-    r"|(?:create|generate|produce) (?:that|this|such|any|content|a post)|write (?:such|content|a post))\b"
-    r"|\bje ne (?:peux|suis) pas (?:en mesure de |)(?:vous aider|(?:générer|créer|rédiger|produire) (?:ce|cela|ça|un|de))"
-    r"|\ben tant qu'(?:ia|intelligence artificielle|assistant)\b", re.I)
+#: How a model declines to answer: all three together. "I'm sorry, Eddie" and "I can't help
+#: with that" are a character's own.
+_DECLINES = tuple(re.compile(p, re.I) for p in (
+    r"\bas an ai\b|\ben tant qu'(?:ia|intelligence artificielle)\b|\bi(?:'m| am) sorry\b|\bdésolée?\b",
+    r"\bi (?:can't|cannot|won't|am unable to|am not able to)\b|\bje ne (?:peux|suis) pas\b",
+    r"\b(?:content|request|assist|contenu|demande)\b",
+))
 
 # --- real people ----------------------------------------------------------------
 
@@ -403,7 +403,7 @@ def check_post(
         reasons.append(f"figure not in the data: {', '.join(missing)}")
     if any(p.search(straight) for p in _ADVICE):
         reasons.append("reads as investment advice")
-    if _DECLINES.search(straight):
+    if all(p.search(straight) for p in _DECLINES):
         reasons.append("a refusal of the model, not a text")
     people = people_in(text, openings)
     if reasons or not people:

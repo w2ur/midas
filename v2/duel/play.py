@@ -57,7 +57,10 @@ COMMAND = timedelta(minutes=9)
 LATE_IN_COMMAND = timedelta(minutes=2)
 #: How long one run waits for prices, and how often it starts the collection again.
 PATIENCE, ASK_AGAIN = timedelta(minutes=75), timedelta(minutes=30)
-#: This close to the deadline no other run will come: a silent duel character sits out.
+#: Before this, a silent duel character holds the session for the next run. After it, the
+#: session goes on without that character if another one of the five answered.
+FIRST_RETRY = timedelta(hours=12)
+#: This close to the deadline no other run will come: the silent ones sit out, all five too.
 LAST_TRY = timedelta(hours=3)
 #: And this close, nobody is waited for any more.
 HURRY = timedelta(minutes=20)
@@ -472,6 +475,14 @@ class _Run:
             if waiting:
                 raise waiting
 
+    def _held(self, kind: str) -> bool:
+        """Does a duel character's silence stop the session here? A run at 21:50 always
+        stops: one retry is planned for this. The run of 03:50 stops only when none of the
+        five answered, since the one of 10:50 may never start."""
+        some = any(self.answers.get(f"{kind}:{c}", {}).get("status", "none") not in ("none", "absent")
+                   for c in DUELS)
+        return self._left() > (FIRST_RETRY if some else LAST_TRY)
+
     # -- 2. orders --
 
     def _trades(self) -> None:
@@ -485,14 +496,16 @@ class _Run:
                 return
             facts = self._facts()
             data = self._ask(key, c, prompts.trade(facts, c), _is_trade)
-            if data is None and c in DUELS and self._left() > LAST_TRY:
-                silent.append(CHARACTERS[c])
+            if data is None and c in DUELS and self._held("trade"):
+                silent.append(c)
                 return
             self._save_trade(c, key, data, prompts.trade_facts(facts, c))
 
         self._gather(self._order(), one)
-        if silent:
-            raise Stop(f"no answer from {', '.join(silent)}")
+        if silent and self._held("trade"):
+            raise Stop(f"no answer from {', '.join(CHARACTERS[c] for c in silent)}")
+        for c in silent:  # asked before another one had answered
+            one(c)
         if all(self.answers[f"trade:{c}"]["status"] == "absent" for c in DUELS):
             raise Stop("none of the five duel characters answered")
 
@@ -529,6 +542,7 @@ class _Run:
         return self.answers.get(f"trade:{c}", {}).get("status") == "absent"
 
     def _posts(self) -> None:
+        silent = []
         for c in self._order():
             if (key := f"post:{c}") in self.answers or self._absent(c):
                 continue
@@ -537,14 +551,21 @@ class _Run:
             data = self._ask(key, c, prompts.post(facts, c, closed), _is_text)
             if data is None:
                 why = f"no post from {CHARACTERS[c]}"
-                if c in DUELS and self._left() > LAST_TRY:
+                if c in DUELS and self._left() > FIRST_RETRY:
                     raise Stop(why)
+                if c in DUELS and self._held("post"):
+                    silent.append(CHARACTERS[c])  # another one may answer yet
+                    continue
                 self._note(why)
             entry = self._checked(key, c, "post", data, prompts.talk_facts(facts, c))
             if entry["status"] == "published":
                 self._aim(c, entry, data, facts, closed)
             self.answers[key] = entry
             self._save()
+        if silent and self._held("post"):
+            raise Stop(f"no post from {', '.join(silent)}")
+        if silent:
+            self._posts()  # nobody is asked again: their silence is now recorded
 
     def _attacked_twice(self) -> list[tuple[str, str]]:
         trades = [(p["trade"]["of"], p["trade"]["ticker"]) for p in self._said() if p.get("trade")]
@@ -605,8 +626,8 @@ class _Run:
 
     def _bios(self) -> None:
         """Every week scored whose loser still has its old biography: one on a Friday, or
-        on the Monday after a Friday that was lost."""
-        done = {b["week"] for r in self.records.values() for b in r.get("bios", ())}
+        later when the Friday was lost or its winner silent."""
+        done = {b["week"] for r in self.records.values() for b in r.get("bios", ()) if b["status"] != "none"}
         for score in self.season.scores:
             week, writer, loser = score["week"], score["forfeit"]["first"], score["forfeit"]["last"]
             key = f"bio:{week}"
@@ -616,6 +637,11 @@ class _Run:
             if not self._absent(writer):
                 facts = self._facts()
                 data = self._ask(key, writer, prompts.bio(facts, writer, loser, week, self._bio_of(loser)), _is_text)
+                if data is None:
+                    why = f"no biography from {CHARACTERS[writer]}"
+                    if writer in DUELS and self._left() > FIRST_RETRY:
+                        raise Stop(why)
+                    self._note(why)
                 entry = self._checked(key, writer, "bio", data, prompts.talk_facts(facts, writer))
             self.answers[key] = {**entry, "week": week, "of": loser}
             self._save()
@@ -748,7 +774,7 @@ def _numbers(orders: Any) -> list[float]:
     for o in orders:
         if isinstance(o, dict):
             for k, v in o.items():
-                if k != "why" and isinstance(v, (int, float, str)) and not isinstance(v, bool):
+                if prompts.one_line(k).lower() != "why" and isinstance(v, (int, float, str)) and not isinstance(v, bool):
                     try:
                         found.append(float(re.sub(r"[$,\s]", "", v) if isinstance(v, str) else v))
                     except (ValueError, OverflowError):
@@ -764,8 +790,9 @@ def _clean(given: Any, known: list[float], withheld: list[str], depth: int = 0) 
     if depth > 4:
         return None
     if isinstance(given, dict):
-        return {prompts.one_line(k)[:SHORT]: _reason(v, known, withheld) if k == "why" and v
-                else _clean(v, known, withheld, depth + 1) for k, v in list(given.items())[:MOST_ORDERS]}
+        fields = [(prompts.one_line(k)[:SHORT], v) for k, v in list(given.items())[:MOST_ORDERS]]
+        return {k: _reason(v, known, withheld) if k.lower() == "why" and v
+                else _clean(v, known, withheld, depth + 1) for k, v in fields}
     if isinstance(given, list):
         return [_clean(v, known, withheld, depth + 1) for v in given[:MOST_ORDERS]]
     return given

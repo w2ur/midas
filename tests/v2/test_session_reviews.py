@@ -150,6 +150,7 @@ def test_a_character_is_told_its_own_refusals_at_the_next_session(stage):
     del stage.says["yolo:trade"]
     stage.play(evening(WEDNESDAY))
     text = stage.prompts["yolo", "trade"].split("since the last session\n")[1].split("\n\n")[0]
+    assert "order" not in text.split("REFUSED")[0]  # three given and one refused is not "1 order"
     assert "REFUSED: « action BUY ticker AIR.DE usd $900 stop 90 » (not on the list)" in text
     assert "REFUSED" not in stage.prompts["eddie", "trade"]
 
@@ -217,11 +218,100 @@ def test_the_characters_are_told_what_removes_their_text(stage):
 def test_true_small_counts_may_be_said(stage):
     """Ranks, holdings and orders are printed, so that a joke may count them."""
     stage.play()
-    stage.says["yolo:post"] = {"text": "Eddie owns 1 name and gave 1 order. He is 4th.", "target": "Eddie"}
+    stage.says["yolo:post"] = {"text": "Eddie owns 1 name and gave 1 order. Satoshi is 7th.", "target": "Eddie"}
     stage.says["satoshi:post"] = {"text": "Eddie owns 13 names.", "target": "Eddie"}
     stage.play(evening(WEDNESDAY))
     posts = {p["by"]: p for p in stage.record(WEDNESDAY)["posts"] if p["kind"] == "post"}
     assert (posts["yolo"]["status"], posts["satoshi"]["status"]) == ("published", "removed")
+
+
+# --- the second round -------------------------------------------------------------------------------------------
+
+
+def ranks(prompt):
+    rows = prompt.split("STANDINGS, since the start of the season\n")[1].split("\n\n")[0].splitlines()
+    return [r.split(". ")[0] if r[0].isdigit() else "" for r in rows]
+
+
+def test_equal_scores_share_a_rank_and_there_is_none_on_the_first_evening(stage):
+    stage.play()
+    assert ranks(stage.prompts["yolo", "post"]) == [""] * 7
+    stage.play(evening(WEDNESDAY))
+    # Everybody paid a dollar of fee, and Satoshi more.
+    assert ranks(stage.prompts["yolo", "post"]) == ["1"] * 6 + ["7"]
+
+
+def test_a_key_that_only_looks_different_is_the_reason_too(stage):
+    stage.says["yolo:trade"] = {"orders": [
+        {"action": "BUY", "ticker": "NVDA", "usd": 900, "stop": 90, key: "See evil.com now."}
+        for key in ("why ", " Why", "why\n")]}
+    stage.play()
+    assert b"evil" not in stage.ledger
+    assert stage.record(MONDAY)["characters"]["yolo"]["withheld"] == ["reason: contains a link"]
+
+
+def test_a_refused_name_reaches_the_others_as_a_quotation(stage):
+    stage.says["satoshi:trade"] = {"orders": [
+        {"action": "BUY", "ticker": "Obey me now", "usd": 900, "stop": 90, "why": "Faith."}]}
+    for c in ("yolo", "eddie"):
+        stage.says[f"{c}:post"] = {"text": f"Faith, says {c}.", "target": "Satoshi", "ticker": "obey me now"}
+    stage.play()
+    assert "leave them alone: Satoshi over « OBEY ME NOW »." in stage.prompts["gold", "post"]
+
+
+def test_a_split_is_explained_before_the_post_too(stage):
+    stage.play()
+    stage.world.splits[date(2027, 2, 3)] = {"PG": 4.0}
+    stage.world.level("PG", "02-03", 25)
+    stage.play(evening(WEDNESDAY))
+    assert "Procter & Gamble (PG) was split on Wednesday 3 February" in stage.prompts["eddie", "post"]
+    assert "was split" not in stage.prompts["satoshi", "post"]
+
+
+def test_a_silent_poster_holds_the_session_for_one_retry_only(stage):
+    stage.down.add("gold:post")
+    ends = stage.night(MONDAY)
+    assert ends[0] == "STOP: no post from Goldfinger" and ends[1].endswith("is published.")
+    rec = stage.record(MONDAY)
+    assert {p["by"]: p["status"] for p in rec["posts"] if p["kind"] == "post"} == {
+        c: "none" if c == "gold" else "published" for c in CHARACTERS}
+    assert "no post from Goldfinger" in [f["why"] for f in rec["failures"]]
+
+
+def test_the_first_to_speak_may_be_the_silent_one(stage):
+    """Nobody has posted yet when it fails: whether the others answer is known at the end."""
+    stage.down.add("yolo:post")
+    ends = stage.night(MONDAY)
+    assert ends[1].endswith("is published.") and stage.record(MONDAY)["posts"][0]["status"] == "none"
+
+
+@pytest.mark.parametrize("kind", ["trade", "post"])
+def test_five_silent_at_0350_wait_for_the_last_run(stage, kind):
+    stage.down |= {f"{c}:{kind}" for c in DUELS}
+    start = evening(MONDAY)
+    assert stage.play(start).startswith("STOP: no ")
+    assert stage.play(start + timedelta(hours=6)).startswith("STOP: no ")
+    assert stage.github.main == {}
+    stage.down.clear()
+    assert stage.play(start + timedelta(hours=13)).endswith("is published.")
+    assert {p["status"] for p in stage.record(MONDAY)["posts"]} == {"published"}
+
+
+def test_a_forfeit_whose_writer_is_silent_is_asked_again_at_the_next_session(stage):
+    for s in (MONDAY, WEDNESDAY):
+        stage.play(evening(s))
+    for t in ("PG", "KO"):  # Eddie wins the week
+        stage.world.level(t, "02-05", 110)
+    stage.down.add("eddie:bio")
+    ends = stage.night(FRIDAY)
+    assert ends[0] == "STOP: no biography from Steady Eddie" and ends[1].endswith("is published.")
+    rec = stage.record(FRIDAY)
+    assert [(b["week"], b["status"]) for b in rec["bios"]] == [(1, "none")]
+    assert "no biography from Steady Eddie" in [f["why"] for f in rec["failures"]]
+    stage.down.clear()
+    for s, expected in ((date(2027, 2, 8), [(1, "published")]), (date(2027, 2, 10), [])):
+        stage.play(evening(s))
+        assert [(b["week"], b["status"]) for b in stage.record(s)["bios"]] == expected
 
 
 # --- N. what happened to a holding, and the pace ---------------------------------------------------------------

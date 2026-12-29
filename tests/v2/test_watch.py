@@ -161,12 +161,12 @@ def test_the_timers_start_each_of_the_30_sessions_in_time():
         assert record.due(SEASON_2, evening(s)) == s
         assert [t for t in starts if record.due(SEASON_2, t) == s] == [evening(s)]
         assert len([t for t in again if record.due(SEASON_2, t) == s]) == 2
-    # The last retry leaves time to finish, and is the one that settles for an absence.
-    from v2.duel.play import LAST_TRY
+    # The first retry goes on without one silent character, the last without all of them.
+    from v2.duel.play import FIRST_RETRY, LAST_TRY
 
     for s in SEASON_2.sessions:
         left = [SEASON_2.deadline(s) - t for t in again if record.due(SEASON_2, t) == s]
-        assert timedelta(hours=2) < left[-1] < LAST_TRY < left[0]
+        assert timedelta(hours=2) < left[1] < LAST_TRY < left[0] < FIRST_RETRY < SEASON_2.deadline(s) - evening(s)
 
 
 def spec(name, in_service=False):
