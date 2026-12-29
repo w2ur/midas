@@ -260,6 +260,8 @@ def credit(
         lines.append(f"   {({**CHARACTERS, **MACHINES})[a]}: {event['shares'][a]:.6g} shares x "
                      f"{amount:.6g} = {paid:,.6g}; book {was:,.6g} -> {now:,.6g}")
     lines.append(f"It counts {event['counts']}, after {event['after']}. No published week changes.")
+    lines += [f"Already credited for {ticker}: {paid:.6g} dollars a share on {on}."
+              for (name, on), paid in season.spun_off.items() if name == ticker]
     if total is None:
         return [], "\n".join([
             *lines, "", "Nothing is saved, and once saved it cannot be corrected. Check the day and "

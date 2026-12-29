@@ -106,6 +106,10 @@ checks that its test then fails; it was last run on 29 December 2026, and all of
 - A name released as already divided for a split to come can freeze again the next day, if
   the released day's bar contradicts itself. No figure is wrong; a second release holds.
 - A rehearsal whose dates run later than the season's hides the season from the alert.
+- One spin-off typed under two neighbouring dates is paid twice. The look lists the credits
+  already saved for that name; nothing refuses the second.
+- A split that did not happen, written for the very day of a spin-off, gives a wrong number of
+  shares. The look shows that number before anything is saved.
 
 ## What step 7 owes
 

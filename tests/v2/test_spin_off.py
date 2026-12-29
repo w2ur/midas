@@ -248,6 +248,17 @@ def test_a_look_shows_who_gets_what_then_the_command_saves_it(desk, capsys):
     assert "already" in capsys.readouterr().out
 
 
+def test_a_look_lists_the_credits_already_paid_for_that_name(desk, capsys):
+    # The same spin-off typed under the next day is another date, so it is not refused.
+    look = LOOK
+    desk(*look)
+    assert "Already credited" not in capsys.readouterr().out
+    desk(*look, "--total", "2600", "--why", "a source")
+    capsys.readouterr()
+    desk("--day", "2027-02-05", "--amount", "65")
+    assert f"Already credited for NVDA: 65 dollars a share on {THURSDAY}." in capsys.readouterr().out
+
+
 @pytest.mark.parametrize(("args", "reason"), [
     ((*LOOK, "--total", "2500", "--why", "x"), "2600, not 2500"),
     ((*LOOK, "--total", "nan", "--why", "x"), "2600, not nan"),
