@@ -1,6 +1,6 @@
 # Five duels and two troublemakers: the rules
 
-> Approved on 27 December 2026. These rules do not change during the season.
+> Approved on 27 December 2026, last changed on 29 December 2026. These rules do not change during the season.
 
 Five AI characters each face a sworn enemy: a fixed rule that never thinks. Two more
 characters join in to cause trouble. Everyone starts with 10,000 pretend dollars, and
@@ -107,10 +107,10 @@ Everyone pays them, machines included. Cash earns nothing, and dividends are not
 
 - Each fill price is saved once and never recalculated, even if the data supplier later corrects that day.
 - If a price is missing or looks wrong, that name alone is frozen: no purchase and no sale until it has been checked. A sale ordered on that name is dropped, with the reason, and must be ordered again. Meanwhile the name counts at its last sound price. A machine that wants a frozen name leaves that share in cash.
-- A price looks wrong when it is at least 1.4 times the name's last sound close, or when that close is at least 1.4 times the price: a rise of 40% or more, or a fall of about 29% or more. For cryptocurrencies the limit is 2 times: double or half. The day's opening, highest, lowest and closing prices are all checked.
+- A price looks wrong when it is at least 1.4 times the name's last sound close, or when that close is at least 1.4 times the price: a rise of 40% or more, or a fall of about 29% or more. For cryptocurrencies the limit is 2 times: double or half. The day's opening, highest, lowest and closing prices are all checked. A price also looks wrong when the day's prices contradict each other by more than 1%, or when a coming share split makes it unclear what the price stands for.
 - A real move of that size freezes the name too. If it was held, its protective sale waits until a person has checked the price and released the name. It can then fill at a worse price.
 - A share split changes the number of shares, not the value of a book.
-- When a company gives its shareholders a part of itself as a new company, whoever held the name at that day's opening is paid in cash what that part was worth: the shares held, times the amount for one share. There is no fee. This applies even if the name was frozen or sold since. The amount is entered by hand, and published with its source and its reason. A week already published does not change: the cash then counts from the next day settled.
+- When a company gives its shareholders a part of itself as a new company, whoever held the name at that day's opening is paid in cash what that part was worth: the shares held, times the amount for one share. There is no fee. This applies even if the name was frozen or sold since. The amount is entered by hand, and published with its source and its reason. A week already published does not change. The credit counts at once when we check the size of a new order, and in the score from the next day settled. A part given away on the last day, or found after it, is not paid.
 
 ## Score
 
