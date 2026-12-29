@@ -5,8 +5,7 @@ name: v2-watch
 # per cause, updated while it lasts and closed when it is over. It also records a session
 # that did not take place, which nobody else can do.
 #
-# NOT IN SERVICE. The automatic triggers below are commented out until the first trial.
-# To put it in service, uncomment them, nothing else: tests/v2/test_watch.py reads them.
+# In service since 29 December 2026, for the first rehearsal.
 #
 # Why four of them: a GitHub cron starts hours late, and one never set means silence. So
 # it also looks after each price collection (several a day, one started from outside
@@ -14,14 +13,14 @@ name: v2-watch
 on:
   workflow_dispatch:
   # TRIGGERS, begin
-  # schedule:
-  #   - cron: "47 13 * * 2,4,6"  # after 13:30 UTC, the end of a session's retries
-  # workflow_run:
-  #   workflows: ["fetch-ohlcv"]
-  #   types: [completed]
-  # push:
-  #   branches: [main]
-  #   paths: ["v2/data/**"]
+  schedule:
+    - cron: "47 13 * * 2,4,6"  # after 13:30 UTC, the end of a session's retries
+  workflow_run:
+    workflows: ["fetch-ohlcv"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["v2/data/**"]
   # TRIGGERS, end
 
 permissions:

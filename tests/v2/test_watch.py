@@ -131,7 +131,8 @@ def test_what_cannot_be_read_is_never_healthy(tmp_path, capsys):
     assert capsys.readouterr().out == ""
 
 
-def test_before_the_season_the_real_store_raises_nothing(tmp_path, capsys):
+def test_before_the_season_the_real_store_raises_nothing(tmp_path, capsys, monkeypatch):
+    monkeypatch.setitem(watch.CONFIG, "seasons", ["season-2"])
     assert watch.main(["--data", str(tmp_path), "--now", "2027-01-20T23:00+00:00", "--record"]) == 0
     lines = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
     assert [(c["cause"], c["open"]) for c in lines] == [("prices", False), ("missed", False), ("silent", False), ("mute", False)]
@@ -169,28 +170,19 @@ def test_the_timers_start_each_of_the_30_sessions_in_time():
         assert timedelta(hours=2) < left[1] < LAST_TRY < left[0] < FIRST_RETRY < SEASON_2.deadline(s) - evening(s)
 
 
-def spec(name, in_service=False):
-    text = (ROOT / ".github/workflows" / name).read_text("utf-8")
-    if in_service:
-        a, b = text.index("  # TRIGGERS, begin"), text.index("  # TRIGGERS, end")
-        text = text[:a] + re.sub(r"^  # ", "  ", text[a:b].split("\n", 1)[1], flags=re.M) + text[b:]
-    return yaml.safe_load(text)
+def spec(name):
+    return yaml.safe_load((ROOT / ".github/workflows" / name).read_text("utf-8"))
 
 
-@pytest.mark.parametrize("name", ["v2-watch.yml", "v2-collect.yml"])
-def test_nothing_starts_by_itself_before_the_first_trial(name):
-    assert set(spec(name)[True]) == {"workflow_dispatch"}
-
-
-def test_the_triggers_are_right_once_uncommented():
-    on = spec("v2-watch.yml", in_service=True)[True]
+def test_the_triggers_are_in_service_and_right():
+    on = spec("v2-watch.yml")[True]
     assert set(on) == {"workflow_dispatch", "schedule", "workflow_run", "push"}
     cron = on["schedule"][0]["cron"]
     for s in SEASON_2.sessions:
         assert fires(cron, s + timedelta(days=1))[0] > SEASON_2.deadline(s)
     from v2.duel.origin import ASK_PRICES
 
-    assert spec("v2-collect.yml", in_service=True)[True]["push"]["branches"] == [ASK_PRICES]
+    assert spec("v2-collect.yml")[True]["push"]["branches"] == [ASK_PRICES]
 
 
 def test_each_cause_has_its_own_issue_which_closes_by_itself():

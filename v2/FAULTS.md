@@ -10,9 +10,9 @@ dates, its source and a quotation. This page says what became of each in season 
 - **1 to put in service**: the program exists, and what makes it useful is not running yet.
 
 The program that plays the sessions was written on 29 December 2026. It has only played
-fake characters on a fake clock. Its timer, the triggers of `v2-watch.yml` and
-`v2-collect.yml` and the reader of alerts are not in service. Until they are, a "tested"
-that names a session is a promise about the program, not about the season.
+fake characters on a fake clock. The first rehearsal starts on 30 December 2026:
+until it is read, a "tested" that names a session is a promise about the program, not
+about the season.
 
 `tests/v2/test_old_faults.py` holds this table to the list of faults and to the tests it
 names. `python -m tests.v2.prove_faults` removes each protection, one at a time, and

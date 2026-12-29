@@ -4,14 +4,13 @@ name: v2-collect
 # It has no right to start a workflow, only to push a branch, so it pushes this one and
 # this starts `fetch-ohlcv`. The branch is never merged.
 #
-# NOT IN SERVICE. The automatic trigger is commented out until the first trial. To put it
-# in service, uncomment it, nothing else: tests/v2/test_watch.py reads it. A push runs the
-# copy of this file that is in the pushed commit, which is the one of `main`.
+# In service since 29 December 2026, for the first rehearsal. A push runs the copy of this
+# file that is in the pushed commit, which is the one of `main`.
 on:
   workflow_dispatch:
   # TRIGGERS, begin
-  # push:
-  #   branches: ["claude/midas-v2-prices"]
+  push:
+    branches: ["claude/midas-v2-prices"]
   # TRIGGERS, end
 
 permissions:
