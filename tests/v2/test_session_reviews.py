@@ -39,6 +39,7 @@ def test_a_duel_character_without_a_post_is_asked_again_by_the_next_run(stage):
     stage.down.add("gold:post")
     assert stage.play() == "STOP: no post from Goldfinger"
     assert stage.github.main == {} and "post:gold" not in stage.github.work[-1]["answers"]
+    assert ("sharp", "post") not in stage.asked  # it speaks after him, and must read him first
     stage.down.clear()
     assert stage.play(evening(MONDAY) + timedelta(hours=6)).startswith("DONE")
     assert all(p["status"] == "published" for p in stage.record(MONDAY)["posts"])
