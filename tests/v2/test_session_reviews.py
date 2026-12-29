@@ -244,8 +244,8 @@ def test_equal_scores_share_a_rank_and_there_is_none_on_the_first_evening(stage)
 
 def test_a_key_that_only_looks_different_is_the_reason_too(stage):
     stage.says["yolo:trade"] = {"orders": [
-        {"action": "BUY", "ticker": "NVDA", "usd": 900, "stop": 90, key: "See evil.com now."}
-        for key in ("why ", " Why", "why\n")]}
+        {"action": "BUY", "ticker": ticker, "usd": 900, "stop": 90, key: "See evil.com now."}
+        for ticker in ("NVDA", "AIR.DE") for key in ("why ", " Why", "why\n")]}  # one kept, one refused
     stage.play()
     assert b"evil" not in stage.ledger
     assert stage.record(MONDAY)["characters"]["yolo"]["withheld"] == ["reason: contains a link"]
