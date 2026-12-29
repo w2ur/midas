@@ -1,0 +1,7 @@
+---
+import Episode from "@/season2/ui/Episode.astro";
+import { seasons } from "@/season2/data";
+export const getStaticPaths = () => seasons().flatMap((season) => season.sessions.map((session) => ({ params: { day: session.day }, props: { season, session } })));
+const { season, session } = Astro.props;
+---
+<Episode lang="en" season={season} session={session} />

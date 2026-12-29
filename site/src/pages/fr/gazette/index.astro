@@ -1,0 +1,7 @@
+---
+import Paper from "@/season2/ui/Paper.astro";
+import { seasons } from "@/season2/data";
+// The latest issue: the trial one until the first week of the season is judged.
+const all = seasons().flatMap((season) => season.weeks.filter((w) => w.score).reverse().map((week) => ({ season, week })));
+---
+<Paper lang="fr" season={all[0]?.season ?? seasons()[0]} week={all[0]?.week} latest />

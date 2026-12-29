@@ -1,0 +1,8 @@
+---
+import { DUELS } from "../people";
+interface Props { id: string; mood?: string; class?: string; alt?: string }
+const { id, mood = "calm", class: cls, alt = "" } = Astro.props;
+const machine = Object.values(DUELS).includes(id);
+// The name is nearly always written beside the drawing, which is then silent; pass alt where it is not.
+---
+<img src={`/cast/${id}${machine ? "" : `-${mood}`}.svg`} alt={alt} width="208" height="215" loading="lazy" decoding="async" class={cls} />

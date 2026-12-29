@@ -1,0 +1,105 @@
+---
+import Layout from "./Layout.astro";
+import Fig from "./Fig.astro";
+import Say from "./Say.astro";
+import Duels from "./Duels.astro";
+import { BIO, MACHINES, modelName, nameOf, type Lang } from "../people";
+import { inLang, moods, postText, thought, threads, why, type Season, type Session } from "../data";
+import { asked, boardOn, happened } from "../tell";
+import { link } from "../links";
+import { longDay, reason, ty, weekday } from "../words";
+interface Props { lang: Lang; season: Season; session: Session }
+const { lang, season, session: s } = Astro.props;
+const fr = lang === "fr", t = (a: string, b: string) => ty(fr ? a : b, lang);
+const week = season.weeks[s.week - 1], board = boardOn(s, week), mood = moods(board?.score);
+const all = season.sessions, i = all.indexOf(s), before = all[i - 1], after = all[i + 1];
+const title = `${weekday(s.day, lang)} ${longDay(s.day, lang)}`;
+const where = season.trial ? t("Semaine d’essai", "Trial week") : t(`Semaine ${s.week} sur ${season.weeks.length}`, `Week ${s.week} of ${season.weeks.length}`);
+const absent = s.order.filter((c) => s.characters[c]?.status === "absent");
+const talk = threads(s), quiet = s.posts.length === 0;
+const bio = s.bios.at(-1);
+// A new brain is announced: the model that plays a character differs from its last session.
+const swaps = s.order.flatMap((c) => {
+  const now = s.characters[c]?.by, was = [...all.slice(0, i)].reverse().map((x) => x.characters[c]?.by).find((b) => b?.model);
+  return now?.model && was?.model && now.model !== was.model ? [{ c, was, now }] : [];
+});
+const thoughts = s.order.map((c) => ({ c, text: thought(s, c, lang) })).filter((x) => x.text);
+const did = s.order.filter((c) => s.characters[c]?.status === "played").map((c) => ({
+  c,
+  since: s.since.filter((a) => a.account === c).map((a) => happened(a, lang)).filter(Boolean) as string[],
+  orders: s.orders.filter((a) => a.account === c),
+}));
+const first = talk.flat().find((p) => p.status === "published");
+const lead = s.status === "missed" ? t("La séance n’a pas eu lieu.", "The session did not take place.") : first ? postText(s, first, lang)!.text : t("Personne n’a rien dit.", "Nobody said a word.");
+---
+<Layout lang={lang} page="episode" of={s.day} title={`${title}, Midas`} description={ty(lead, lang).slice(0, 190)} note={where}>
+  <main id="main">
+    <div class:list={["p", board ? "t" : ""]}>
+      <h1>{title}</h1>
+      {s.status === "played" && <p class="sub">{t(`${nameOf(s.order[0], lang)} parle en premier ce soir, ${nameOf(s.order.at(-1)!, lang)} en dernier. La prochaine fois, l’ordre avance d’un cran.`, `${nameOf(s.order[0], lang)} speaks first tonight, ${nameOf(s.order.at(-1)!, lang)} last. Next time the order moves up by one.`)}</p>}
+      {board && <p class="sub">{board.duels ? t("C’est vendredi : la semaine est jugée. Le meilleur gain remporte le duel.", "It is Friday: the week is judged. The better return wins the duel.") : t("Les duels sont jugés le vendredi. D’ici là, rien n’est joué.", "Duels are judged on Friday. Until then, nothing is settled.")}</p>}
+      {absent.map((c) => <p class="sub"><strong>{t(`${nameOf(c, lang)} est absent`, `${nameOf(c, lang)} is absent`)}</strong>{ty(fr ? ` : ${reason(s.characters[c].why, lang)}. Il garde ce qu’il a.` : `: ${reason(s.characters[c].why, lang)}. It keeps what it holds.`, lang)}</p>)}
+      {swaps.map((x) => <p class="sub"><strong>{t(`${nameOf(x.c, lang)} change de cerveau`, `${nameOf(x.c, lang)} has a new brain`)}</strong>{ty(fr ? ` : ${modelName(x.now, lang)} remplace ${modelName(x.was, lang)}.` : `: ${modelName(x.now, lang)} replaces ${modelName(x.was, lang)}.`, lang)}</p>)}
+    </div>
+    {s.status === "missed" && (
+      <div class="p">
+        <div class="cap"><h2>{t("Pas de séance ce soir-là", "No session that evening")}</h2><p>{ty(fr ? `La raison : ${reason(s.why, lang)}. Personne n’a rien acheté, et chacun garde ce qu’il avait.` : `The reason: ${reason(s.why, lang)}. Nobody bought anything, and everyone keeps what they had.`, lang)}</p></div>
+        <div class="mute">{MACHINES.map((m) => <Fig id={m} />)}</div>
+        <p>{t("Les machines n’ont rien remarqué.", "The machines did not notice.")}</p>
+      </div>
+    )}
+    {board && <Duels score={board.score} duels={board.duels} lang={lang} label={board.duels ? t("gain de la semaine", "this week’s return") : t("depuis le dernier vendredi compté", "since the last Friday counted")} />}
+
+    {s.status === "played" && (
+      <>
+        <div class="head"><h2>{t("Ce qu’ils se sont dit", "What they said to each other")}</h2></div>
+        {quiet && <p class="p">{t("Rien. Personne n’a répondu ce soir.", "Nothing. Nobody answered tonight.")}</p>}
+        <div class="flow">{talk.map((thread) => (
+          <div class="p">
+            {thread.map((p, k) => p.status === "published"
+              ? <Say who={p.by} text={postText(s, p, lang)!} lang={lang} mood={mood[p.by]} right={k > 0} />
+              : <p class="gone"><strong>{ty(p.status === "none" ? t(`${nameOf(p.by, lang)} n’a rien écrit`, `${nameOf(p.by, lang)} wrote nothing`) : t(`Message de ${nameOf(p.by, lang)} retiré`, `Message by ${nameOf(p.by, lang)} removed`), lang)}</strong>{ty(fr ? ` : ${reason(p.why, lang)}.` : `: ${reason(p.why, lang)}.`, lang)}</p>)}
+          </div>
+        ))}</div>
+
+        {bio && <div class="head"><h2>{t("Le gage du dernier", "The loser’s forfeit")}</h2><p>{t(`Le premier de la semaine, ${nameOf(bio.by, lang)}, réécrit la biographie du dernier, ${nameOf(bio.of, lang)}.`, `The week’s first, ${nameOf(bio.by, lang)}, rewrites the biography of the week’s last, ${nameOf(bio.of, lang)}.`)}</p></div>}
+        {bio && (
+          <div class="p">
+            {bio.status === "published"
+              ? <div class="id"><div class="fig"><Fig id={bio.of} mood="lose" /></div><p>{ty(inLang(s, `bio:${bio.week}`, bio.text, bio.lang ?? "en", lang)!.text, lang)}</p></div>
+              : <p>{ty(fr ? `Pas de gage : ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} garde sa biographie : ${BIO[bio.of][lang]}` : `No forfeit: ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} keeps its biography: ${BIO[bio.of][lang]}`, lang)}</p>}
+          </div>
+        )}
+
+        {thoughts.length > 0 && <div class="head"><h2>{t("Ce qu’ils n’ont pas dit", "What they did not say")}</h2><p>{t("Leurs pensées du soir, que les autres ne voient pas.", "Tonight’s private thoughts, which the others do not see.")}</p></div>}
+        <div class="flow">{thoughts.map((x) => <div class="p"><Say who={x.c} text={x.text!} lang={lang} mood={mood[x.c]} think /></div>)}</div>
+
+        <div class="head"><h2>{t("Ce qu’ils ont fait", "What they did")}</h2><p>{t("Leurs ordres du soir, exécutés à la prochaine ouverture des marchés.", "Tonight’s orders, carried out when the markets next open.")}</p></div>
+        <div class="flow">{did.map((d) => (
+          <div class="p did">
+            <Fig id={d.c} mood={mood[d.c]} />
+            <div>
+              <h3>{nameOf(d.c, lang)}</h3>
+              <ul>
+                {d.since.map((x) => <li>{t("Entre-temps", "Meanwhile")}{ty(fr ? " : " : ": ", lang)}{ty(x, lang)}</li>)}
+                {d.orders.map((a) => {
+                  const text = why(s, a, lang);
+                  return <li>
+                    <b>{ty(asked(a, lang), lang)}</b>
+                    {a.kind === "refuse" && <span class="no">{ty(fr ? ` Refusé : ${reason(a.reason, lang)}.` : ` Refused: ${reason(a.reason, lang)}.`, lang)}</span>}
+                    {text && <em lang={text.lang === lang ? undefined : text.lang}>{ty(text.text, text.lang)}</em>}
+                  </li>;
+                })}
+                {d.orders.length === 0 && <li>{t("Rien ce soir.", "Nothing tonight.")}</li>}
+              </ul>
+            </div>
+          </div>
+        ))}</div>
+      </>
+    )}
+    <nav class="nav2" aria-label={t("Séances", "Sessions")}>
+      {before ? <a href={link("episode", lang, before.day)}>{t(`Avant : ${weekday(before.day, lang).toLowerCase()} ${longDay(before.day, lang)}`, `Before: ${weekday(before.day, lang)} ${longDay(before.day, lang)}`)}</a> : <span />}
+      {after ? <a href={link("episode", lang, after.day)}>{t(`Après : ${weekday(after.day, lang).toLowerCase()} ${longDay(after.day, lang)}`, `After: ${weekday(after.day, lang)} ${longDay(after.day, lang)}`)}</a> : <a href={link("season", lang)}>{t("Toute la saison", "The whole season")}</a>}
+    </nav>
+  </main>
+</Layout>

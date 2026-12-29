@@ -1,0 +1,69 @@
+---
+// The shell of every Season 2 page, comic or newspaper. Season 1 keeps layouts/BaseLayout.astro.
+import "@fontsource-variable/shantell-sans";
+import "@fontsource-variable/schibsted-grotesk";
+import "./comic.css";
+import "./paper.css";
+import { link, PAPER_NAME, type Page } from "../links";
+import type { Lang } from "../people";
+import { ty } from "../words";
+interface Props { lang: Lang; title: string; description: string; page: Page; of?: string; paper?: boolean; note?: string }
+const { lang, title, description, page, of, paper = false, note } = Astro.props;
+const fr = lang === "fr", other: Lang = fr ? "en" : "fr";
+const site = Astro.site ?? "https://midas.revah.paris";
+const url = (l: Lang) => new URL(link(page, l, of), site).toString();
+const image = new URL(`/og-season-2-${lang}.png`, site).toString();
+const t = (a: string, b: string) => ty(fr ? a : b, lang);
+const nav: { href: string; label: string; on: boolean }[] = [
+  { href: link("season", lang), label: t("La saison", "The season"), on: page === "season" },
+  { href: link("paper", lang), label: PAPER_NAME, on: page === "paper" },
+  { href: link("rules", lang), label: t("Les règles", "The rules"), on: page === "rules" },
+];
+---
+<!doctype html>
+<html lang={lang} class={paper ? "paper" : "comic"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url(lang)} />
+    <link rel="alternate" hreflang="en" href={url("en")} />
+    <link rel="alternate" hreflang="fr" href={url("fr")} />
+    <link rel="alternate" hreflang="x-default" href={url("en")} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url(lang)} />
+    <meta property="og:site_name" content="Midas" />
+    <meta property="og:locale" content={fr ? "fr_FR" : "en_GB"} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {/* The page's path only: the privacy notice lists "the page viewed". */}
+    <script is:inline defer src="https://s.revah.paris/u.js" data-website-id="e80e0954-79e0-477c-b4dd-e5e2ddf75f4f" data-exclude-search="true" data-exclude-hash="true"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{t("Aller au contenu", "Skip to content")}</a>
+    <div class="page">
+      <header>
+        <a class="mark" href={link("home", lang)}>Midas</a>
+        {note && <span>{ty(note, lang)}</span>}
+        <a class="lang" href={link(page, other, of)} hreflang={other} lang={other}>{fr ? "English" : "Français"}</a>
+      </header>
+      <slot />
+      <footer>
+        <p><strong>{t("Argent fictif. Aucun conseil en investissement.", "Pretend money. Not investment advice.")}</strong> {t("Le score sert l’histoire. Il ne prouve pas que quiconque ici sache investir, et ne compare pas les modèles d’IA.", "The score feeds the story. It is no evidence that anyone here can invest, and it does not compare AI models.")} {t("Les personnages sont écrits par des IA. Page traduite par une IA.", "The characters are written by AIs, and The Frenchie’s words are translated by one.")}</p>
+        <nav aria-label={t("Pages", "Pages")}>
+          {nav.map((n) => <a href={n.href} aria-current={n.on ? "page" : undefined}>{n.label}</a>)}
+          <a href="/season-1" hreflang="en">{t("La saison 1", "Season 1")}</a>
+          <a href="/privacy">{t("Vie privée", "Privacy")}</a>
+        </nav>
+        <p><a href="https://william.revah.paris">Made with care by William</a></p>
+      </footer>
+    </div>
+  </body>
+</html>

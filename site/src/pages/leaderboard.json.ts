@@ -12,6 +12,8 @@ export const GET: APIRoute = () => {
   try {
     const board = loadCurrentLeaderboard();
     return jsonResponse({
+      // Season 1 ended in December 2026: whoever prints this must say so.
+      season: "Season 1",
       generated_at: new Date().toISOString(),
       updated_at: board?.updated_at ?? null,
       rows: board?.rows ?? [],

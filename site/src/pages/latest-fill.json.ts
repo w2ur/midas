@@ -19,7 +19,7 @@ export const GET: APIRoute = ({ site }) => {
     if (!site) throw new Error("astro.config has no `site`");
     const o = latestFill(loadAllOrders(), isTradingAgent);
     const fill = o ? toHubFill(o, getAgent(o.agent_id).display_name, site) : null;
-    return jsonResponse({ generated_at: new Date().toISOString(), fill });
+    return jsonResponse({ season: "Season 1", generated_at: new Date().toISOString(), fill });
   } catch {
     return jsonResponse({ generated_at: null, fill: null });
   }

@@ -7,6 +7,14 @@ description: The Astro static site at midas.revah.paris (Ring 3a) — why summar
 
 Moved out of `CLAUDE.md` on 2026-08-23. Nothing was cut in the move.
 
+## Season 2 owns the home page
+
+`/`, `/season`, `/episode/<date>`, `/rules`, `/paper` and their twins under `/fr/` are Season 2: `site/src/season2/`, described in `site/README.md`, drawn as `DESIGN.md` says. Everything below is about Season 1, whose front page is now `/season-1`: where it says `/` or "the front page", read `/season-1`. No old address may disappear.
+
+- The site never decides anything about the contest: scores come from the ledger's `score` lines, reasons from the words `v2/duel/` saves (`REASONS` in `words.ts`; a test fails on a new one).
+- A character's text is printed as plain text, never as HTML or Markdown.
+- The JSON endpoints read by the hub carry `season: "Season 1"`.
+
 ## Site (Ring 3a)
 
 Public narrative at `midas.revah.paris`. Static Astro site in `site/`, deployed by Vercel on every push to `main` — including daily-session commits. No API, no live data fetching. Everything renders from committed artifacts at build time.

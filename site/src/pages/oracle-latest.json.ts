@@ -10,6 +10,8 @@ export const GET: APIRoute = ({ site }) => {
     if (!site) throw new Error("astro.config has no `site`");
     const post = loadBlogLatest();
     const payload = {
+      // Season 1 ended in December 2026: whoever prints this must say so.
+      season: "Season 1",
       date: post.date,
       title: post.title,
       slug: post.slug,

@@ -261,4 +261,4 @@ Which cadence runs when, the watchdog, the web-research contract and its start d
 
 ## Site (Ring 3a)
 
-Astro static site at `midas.revah.paris`, built from `data/` and `.claude/agents/`. See the **`midas-site`** skill before touching anything under `site/`.
+Astro static site at `midas.revah.paris`, built from `data/` and `.claude/agents/`. Season 2 owns `/` and `/fr/` (`site/src/season2/`): follow **`DESIGN.md`** for anything it draws. Season 1 starts at `/season-1`, and none of its addresses may disappear. See the **`midas-site`** skill before touching anything under `site/`.

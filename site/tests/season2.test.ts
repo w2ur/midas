@@ -1,0 +1,177 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { describe, expect, it } from "vitest";
+import { REPO_ROOT } from "@/lib/paths";
+import { BIO, CHARACTERS, COMPANIES, DUELS, MACHINES, RULE, SHORT, nameOf, type Lang } from "@/season2/people";
+import { REASONS, reason, span, ty, pct } from "@/season2/words";
+import { DATA, build, calendar, ending, exchange, inLang, lineOf, load, moods, pickOf, tally, winners } from "@/season2/data";
+import { edition, movers } from "@/season2/news";
+import { asked } from "@/season2/tell";
+import { figure } from "@/season2/figures.mjs";
+import { PATHS, link } from "@/season2/links";
+import { contrast } from "./helpers/contrast";
+
+const read = (p: string) => fs.readFileSync(path.join(REPO_ROOT, p), "utf-8");
+const LANGS: Lang[] = ["en", "fr"];
+const cast = read("v2/duel/cast.py");
+/** `"key": "value"` pairs of one dictionary of cast.py. */
+const dict = (name: string) => Object.fromEntries([...cast.slice(cast.indexOf(`${name}`)).split("\n}")[0].matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+const trial = load("trial");
+
+describe("the cast shown is the cast that plays", () => {
+  it("has the same characters, machines and duels as v2/duel/cast.py", () => {
+    const people = dict("CHARACTERS: dict"), machines = dict("MACHINES: dict");
+    expect(Object.keys(people)).toEqual([...CHARACTERS]);
+    expect(dict("DUELS: dict")).toEqual(DUELS);
+    for (const [id, name] of [...Object.entries(people), ...Object.entries(machines)]) expect(nameOf(id, "en")).toBe(name);
+  });
+  it("names every company of the lists", () => {
+    const names = Object.assign({}, ...["YOLO", "EDDIE", "SATOSHI", "GOLD", "SHARP"].map((n) => dict(`${n} = {`)));
+    expect(Object.keys(names).length).toBeGreaterThan(60);
+    expect(Object.keys(COMPANIES).sort()).toEqual(Object.keys(names).sort());
+  });
+  it("has a drawing, a line and a biography for each, in both languages", () => {
+    for (const c of CHARACTERS) {
+      for (const mood of ["calm", "win", "lose"]) expect(figure(c, { mood })).toMatch(/^<svg/);
+      for (const l of LANGS) { expect(SHORT[c][l]).toBeTruthy(); expect(BIO[c][l]).toBeTruthy(); }
+    }
+    for (const m of MACHINES) { expect(figure(m)).toMatch(/^<svg/); for (const l of LANGS) expect(RULE[m][l]).toBeTruthy(); }
+    const voices = JSON.stringify(JSON.parse(read("v2/voices.json")));
+    for (const c of CHARACTERS) expect(voices).toContain(JSON.stringify(BIO[c][c === "frenchie" ? "fr" : "en"]).slice(1, -1));
+  });
+});
+
+describe("every refusal has words a visitor understands", () => {
+  const engine = read("v2/duel/engine.py"), checks = read("v2/duel/textcheck.py"), play = read("v2/duel/play.py");
+  const found = [
+    ...[...engine.matchAll(/return None, "([^"]+)"/g)].map((m) => m[1]),
+    ...[...engine.matchAll(/\.refuse\([^"]*"([^"]+)"/g)].map((m) => m[1]),
+    ...[...checks.matchAll(/reasons\.append\(f?"([^":]+)/g)].map((m) => m[1]),
+    ...[...play.matchAll(/"status": "(?:removed|none|absent)", "why": "([^"]+)"/g)].map((m) => m[1]),
+  ];
+  it("knows each reason the program can save", () => {
+    expect(found.length).toBeGreaterThan(20);
+    for (const why of found) expect(reason(why, "en"), why).not.toBe("a technical fault");
+  });
+  it("keeps no reason the program no longer has", () => {
+    const all = ["v2", "v2/duel"].flatMap((d) => fs.readdirSync(path.join(REPO_ROOT, d)).filter((f) => f.endsWith(".py")).map((f) => read(`${d}/${f}`))).join("");
+    const flat = all.replace(/"\s*\n\s*f?"/g, "");
+    for (const key of Object.keys(REASONS)) expect(flat.includes(key), key).toBe(true);
+  });
+  it("calls an unknown one a technical fault and never prints it", () => {
+    expect(reason("Traceback /home/x", "fr")).toBe("une panne technique");
+  });
+});
+
+describe("the trial week", () => {
+  it("replays to the scores the ledger saved", () => {
+    expect(trial.sound).toBe(true);
+    expect(trial.weeks[0].score!.week_score.yolo).toBeCloseTo(7.24, 2);
+    expect(tally(winners(trial.weeks[0].score!.week_score, trial.weeks[0].score!.duels))).toEqual({ ai: 1, machines: 4 });
+  });
+  it("notices books that do not match the saved scores", () => {
+    const raw = fs.readFileSync(path.join(REPO_ROOT, "site/src/season2/trial/ledger.jsonl"), "utf-8").trim().split("\n").map((x) => JSON.parse(x));
+    const records = [14, 16, 18].map((d) => JSON.parse(read(`site/src/season2/trial/sessions/2026-12-${d}.json`)));
+    expect(build("trial", raw, records).sound).toBe(true);
+    const fill = raw.find((e) => e.kind === "fill");
+    fill.shares *= 1.5;
+    expect(build("trial", raw, records).sound).toBe(false);
+  });
+  it("shows every text in both languages", () => {
+    for (const s of trial.sessions) for (const p of s.posts.filter((p) => p.status === "published")) for (const l of LANGS) expect(inLang(s, p.id, p.text, p.lang, l)!.lang, p.id).toBe(l);
+  });
+  it("finds the hand-picked words in the texts they name", () => {
+    for (const l of LANGS) expect(lineOf(trial, trial.weeks[0], l)!.by).toBe("satoshi");
+    for (const s of trial.sessions) { expect(pickOf(trial, trial.weeks[0]).exchanges?.[s.day]).toBeTruthy(); expect(exchange(trial, trial.weeks[0], s)).toHaveLength(2); }
+  });
+});
+
+describe("the seasons on disk", () => {
+  it("load and replay, whatever happened in them", () => {
+    const ids = fs.readdirSync(DATA).filter((d) => fs.existsSync(path.join(DATA, d, "sessions")));
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) { const s = load(id); expect(s.sound, id).toBe(true); expect(s.sessions.length, id).toBeGreaterThan(0); }
+  });
+  it("counts ten weeks", () => expect(calendar("season-2").weeks).toBe(10));
+});
+
+describe("words", () => {
+  it("nobody loses a tie", () => expect(Object.values(moods({ yolo: 1, "momentum-3": 1 }))).not.toContain("lose"));
+  it("cuts the line of the week at a sentence, short enough for a phone", () => {
+    const text = "One is long enough to be left out of the whole thing, surely, since it goes on and on and on. Two. Three is the end.";
+    expect(ending(text, 40)).toBe(2);
+    expect(ending("I am down 2.76% today. It hurts.", 12)).toBe(1); // a decimal point ends nothing
+    expect(ending("Down 2.76% today.", 5)).toBe(1);
+  });
+  it("writes signs, spaces and spans the way each language does", () => {
+    expect(pct(-0.001, "en")).toBe("0.00%");
+    expect(pct(-2.5, "fr")).toBe("−2,50\u00a0%");
+    expect(ty("l'or : 10 000 $ ?", "fr")).toBe("l’or\u00a0: 10\u202f000\u00a0$\u00a0?");
+    expect(span("2027-02-01", "2027-02-05", "fr")).toBe("du 1er au 5 février");
+    expect(span("2027-03-29", "2027-04-02", "en")).toBe("29 March to 2 April");
+  });
+  it("tells an absurd order without breaking", () => {
+    for (const l of LANGS) for (const a of [{ account: "yolo", kind: "refuse" }, { account: "yolo", kind: "refuse", action: "HOLD", ticker: "???" }, { account: "yolo", kind: "refuse", action: "BUY", ticker: "ZZZ" }]) expect(asked(a as never, l)).not.toMatch(/undefined|NaN/);
+  });
+});
+
+describe("The Fictional Times", () => {
+  it("prints the ledger’s figures, in both languages, whatever the result", () => {
+    const w = trial.weeks[0];
+    for (const l of LANGS) {
+      const e = edition(trial, w, l);
+      expect(e.rows).toHaveLength(12);
+      expect(e.rows[0].week).toBeCloseTo(7.24, 2);
+      expect(JSON.stringify(e)).not.toMatch(/undefined|NaN|null/);
+    }
+    for (const ai of [0, 1, 2, 3, 5]) for (const l of LANGS) {
+      const duels = Object.fromEntries(Object.entries(DUELS).map(([c, m], i) => [c, i < ai ? c : ai === 2 && i === 4 ? null : m]));
+      const e = edition(trial, { ...w, n: ai + 1, score: { ...w.score!, duels } }, l);
+      expect(e.headline).not.toMatch(/undefined|NaN/);
+    }
+  });
+  it("leaves out a name whose shares were divided in the week", () => {
+    const w = trial.weeks[0], t = movers(w)[0].t;
+    expect(movers({ ...w, divided: [t] }).map((m) => m.t)).not.toContain(t);
+  });
+});
+
+describe("the rules in French", () => {
+  const en = read("v2/RULES.md"), fr = read("site/src/season2/rules.fr.md");
+  const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
+  it("has the same headings, items and table rows", () => {
+    for (const re of [/^#+ /gm, /^\s*(?:[-*]|\d+\.) /gm, /^\|/gm]) expect(count(fr, re)).toBe(count(en, re));
+  });
+  it("carries the same figures and tickers", () => {
+    // 10,000 / 10 000, 0.05 / 0,05: one form. Dates and times are written differently, so the day numbers stay.
+    const nums = (s: string, l: Lang) => [...(l === "fr" ? s.replace(/(\d)[\u00a0\u202f ](?=\d{3}(?!\d))/g, "$1").replace(/(\d),(?=\d)/g, "$1.") : s.replace(/(\d),(?=\d{3})/g, "$1")).matchAll(/\d+(?:\.\d+)?/g)].map((m) => m[0]);
+    const a = new Set(nums(en, "en")), b = new Set(nums(fr, "fr"));
+    expect([...a].filter((x) => !b.has(x))).toEqual([]);
+    expect([...b].filter((x) => !a.has(x))).toEqual([]);
+    for (const t of Object.keys(COMPANIES)) expect(count(fr, new RegExp(`\\b${t}\\b`, "g")), t).toBeGreaterThan(0);
+  });
+});
+
+describe("the pages", () => {
+  it("have an address in each language, and French under /fr", () => {
+    for (const p of Object.values(PATHS)) { expect(p.fr.startsWith("/fr")).toBe(true); expect(p.en.startsWith("/fr")).toBe(false); }
+    expect(link("episode", "fr", "2027-02-01")).toBe("/fr/episode/2027-02-01");
+  });
+  it("say on every page that the money is pretend, and count visits without the query string", () => {
+    const layout = read("site/src/season2/ui/Layout.astro");
+    expect(layout).toContain("Pretend money. Not investment advice.");
+    expect(layout).toContain("Argent fictif. Aucun conseil en investissement.");
+    expect(layout).toMatch(/data-exclude-search="true" data-exclude-hash="true"/);
+  });
+  it("keep text readable on their grounds, light and dark", () => {
+    const full = (h: string) => (h.length === 4 ? `#${[...h.slice(1)].map((c) => c + c).join("")}` : h);
+    const pairs = (file: string, names: [string, string][]) => {
+      const css = read(`site/src/season2/ui/${file}`);
+      const sets = [...css.matchAll(/\{(--g:[^}]+)\}/g)].map((m) => Object.fromEntries(m[1].split(";").filter((x) => x.startsWith("--")).map((x) => x.split(":"))));
+      expect(sets).toHaveLength(2);
+      for (const s of sets) for (const [a, b] of names) expect(contrast(full(a.startsWith("--") ? s[a] ?? sets[0][a] : a), full(s[b] ?? sets[0][b])), `${file} ${a} on ${b}`).toBeGreaterThanOrEqual(4.5);
+    };
+    pairs("comic.css", [["--t", "--g"], ["#111111", "--p"], ["--m", "--p"], ["#a3210f", "--p"]]);
+    pairs("paper.css", [["--i", "--g"], ["--m", "--g"]]);
+  });
+});

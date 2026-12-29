@@ -1,0 +1,16 @@
+---
+import Fig from "./Fig.astro";
+import { nameOf, type Lang } from "../people";
+import { reason, ty } from "../words";
+import type { Text } from "../data";
+interface Props { who: string; text: Text; lang: Lang; mood?: string; right?: boolean; think?: boolean }
+const { who, text, lang, mood = "calm", right = false, think = false } = Astro.props;
+---
+<div class:list={["say", right && "r", think && "think"]}>
+  <div class="fig"><Fig id={who} mood={mood} /></div>
+  <div class="b">
+    <b>{nameOf(who, lang)}</b>
+    <p lang={text.lang === lang ? undefined : text.lang}>{ty(text.text, text.lang)}</p>
+    {text.untranslated && <p class="note">{ty(lang === "fr" ? `Non traduit : ${reason(text.untranslated, "fr")}.` : `Not translated: ${reason(text.untranslated, "en")}.`, lang)}</p>}
+  </div>
+</div>

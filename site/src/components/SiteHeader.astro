@@ -6,7 +6,7 @@ const { current } = Astro.props as { current?: string };
 // pages, their URLs and the sitemap are unchanged — every page still links
 // them, from the footer.
 const nav = [
-  { href: "/", label: "Front page", key: "home" },
+  { href: "/season-1", label: "Front page", key: "home" },
   { href: "/arena", label: "The Arena", key: "arena" },
   // The allocator is off the ranked board by design, but it was reachable only
   // as a dashed card at the foot of /arena — a dedicated page with no entrance.
@@ -16,8 +16,10 @@ const nav = [
 ];
 ---
 <header class="site-header">
+  <!-- Every page under this header belongs to the season that ended in December 2026. -->
+  <p class="season-mark">Season 1, finished in December 2026. <a href="/">Season 2 is here</a></p>
   <div class="masthead">
-    <a class="wordmark" href="/">MIDAS</a>
+    <a class="wordmark" href="/season-1">MIDAS</a>
 
     <nav class="primary-nav" aria-label="Primary">
       <ul>
@@ -173,6 +175,15 @@ const nav = [
     border-bottom: 1px solid var(--rule);
     background: var(--bg);
   }
+  .season-mark {
+    margin: 0;
+    padding: 0 var(--gutter);
+    border-bottom: 1px solid var(--rule);
+    font-size: var(--fs-sm);
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .season-mark a { display: inline-block; padding: 12px 0; color: var(--ink); text-underline-offset: 3px; }
   .masthead {
     display: flex;
     align-items: center;

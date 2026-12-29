@@ -1,0 +1,44 @@
+---
+import Layout from "./Layout.astro";
+import Fig from "./Fig.astro";
+import { DUELS, nameOf, type Lang } from "../people";
+import type { Season, Week } from "../data";
+import { edition } from "../news";
+import { link, PAPER_NAME } from "../links";
+import { dayMonth, longDay, pct, ty, usd } from "../words";
+interface Props { lang: Lang; season: Season; week?: Week; /** the address without a week shows the latest edition */ latest?: boolean }
+const { lang, season, week, latest = false } = Astro.props;
+const fr = lang === "fr", t = (a: string, b: string) => ty(fr ? a : b, lang);
+const e = week && edition(season, week, lang);
+const others = season.weeks.filter((w) => w.score && w !== week);
+const when = week ? (season.trial ? t(`Numéro d’essai, ${longDay(week.days[2], lang)}`, `Trial issue, ${longDay(week.days[2], lang)}`) : t(`Numéro ${week.n}, ${longDay(week.days[2], lang)}`, `Issue ${week.n}, ${longDay(week.days[2], lang)}`)) : "";
+const machine = new Set(Object.values(DUELS));
+---
+<Layout lang={lang} page="paper" of={latest ? undefined : week?.slug} paper title={e ? `${e.headline}, ${PAPER_NAME}` : PAPER_NAME} description={e ? ty(e.standfirst, lang) : t("La presse financière d’un monde où tout est faux, sauf les prix.", "The financial press of a world where everything is fake except the prices.")}>
+  <main id="main">
+    <div class="title"><p class="name">{PAPER_NAME}</p><p>{t("La presse financière d’un monde où tout est faux, sauf les prix.", "The financial press of a world where everything is fake except the prices.")}</p>{when && <p>{when}</p>}</div>
+    {!e && <article><h1>{t("Première édition le 5 février", "First issue on 5 February")}</h1></article>}
+    {e && week && <>
+      <div class="top">
+        <h1>{ty(e.headline, lang)}</h1>
+        <div><p class="std">{ty(e.standfirst, lang)}</p>{e.lead.map((x) => <p>{ty(x, lang)}</p>)}
+          <figure><div><Fig id={e.photo.loser} mood="lose" /><Fig id={e.photo.machine} /></div><figcaption>{ty(e.photo.caption, lang)}</figcaption></figure></div>
+        <div class="side"><h2>{t("Les résultats", "The results")}</h2>
+          <table class="rk"><thead><tr><th scope="col"><span class="vh">{t("Participant", "Player")}</span></th><th scope="col">{t("Semaine", "Week")}</th><th scope="col">{t("Saison", "Season")}</th><th scope="col">{t("Frais", "Fees")}</th></tr></thead>
+            <tbody>{e.rows.map((r) => <tr class={machine.has(r.id) ? "mac" : ""}><td>{nameOf(r.id, lang)}</td><td>{pct(r.week, lang)}</td><td>{pct(r.total, lang)}</td><td>{usd(r.fees, lang, 2)}</td></tr>)}</tbody></table>
+          <p class="key">{t("En italique, les machines.", "Machines in italics.")}</p></div>
+      </div>
+      <div class="cols">
+        <article><h2>{t("Ce que les prix ont fait", "What prices did")}</h2><p>{t("Les 69 valeurs de ce monde, d’une semaine à l’autre. Ces prix-là sont vrais.", "The 69 names of this world, from one week to the next. These prices are real.")}</p>
+          {[{ h: t("En hausse", "Up"), rows: e.up }, { h: t("En baisse", "Down"), rows: e.down }].map((g) => <table class="rk mv"><thead><tr><th scope="col">{g.h}</th><th></th></tr></thead><tbody>{g.rows.map((m) => <tr><td>{ty(m.name, lang)}{m.owners.length > 0 && <small>{t(`Détenu par ${m.owners.join(", ")}`, `Held by ${m.owners.join(", ")}`)}</small>}</td><td>{pct(m.change, lang)}</td></tr>)}</tbody></table>)}
+        </article>
+        {e.stories.map((s) => <article><h2>{ty(s.title, lang)}</h2>{s.text.map((x) => <p>{ty(x, lang)}</p>)}</article>)}
+        <article class="fix"><h2>{ty(e.interview.title, lang)}</h2>{e.interview.text.map((x) => <p>{ty(x, lang)}</p>)}</article>
+        {e.notices.length > 0 && <article><h2>{t("Avis", "Notices")}</h2>{e.notices.map((x) => <p>{ty(x, lang)}</p>)}</article>}
+        <article><h2>{t("Au kiosque", "At the newsstand")}</h2>
+          <p>{t("Ce journal est composé par un programme à partir du registre de la saison. Aucune IA ne l’écrit, et il n’invente donc rien, sauf les machines interrogées.", "This paper is assembled by a program from the season’s ledger. No AI writes it, so it invents nothing, except the interviews with machines.")}</p>
+          <p class="links">{week.sessions.map((s) => <a href={link("episode", lang, s.day)}>{t(`Épisode du ${dayMonth(s.day, lang)}`, `Episode of ${dayMonth(s.day, lang)}`)}</a>)}{others.map((w) => <a href={link("paper", lang, w.slug)}>{t(`Numéro ${w.n}`, `Issue ${w.n}`)}</a>)}</p></article>
+      </div>
+    </>}
+  </main>
+</Layout>

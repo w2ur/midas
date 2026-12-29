@@ -14,6 +14,8 @@ export const GET: APIRoute = () => {
   try {
     const date = latestPostsDate();
     const payload = {
+      // Season 1 ended in December 2026: whoever prints this must say so.
+      season: "Season 1",
       generated_at: new Date().toISOString(),
       date,
       items: toHubItems(flattenChronological(loadPostsLatest())),

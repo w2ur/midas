@@ -1,0 +1,20 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import { marked } from "marked";
+import Layout from "./Layout.astro";
+import { REPO_ROOT } from "@/lib/paths";
+import type { Lang } from "../people";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+// English: the frozen rules themselves, never a copy. French: their translation, which
+// tests/season2.test.ts holds to the same figures, tickers and structure.
+const file = lang === "en" ? path.join(REPO_ROOT, "v2/RULES.md") : path.join(REPO_ROOT, "site/src/season2/rules.fr.md");
+const html = await marked.parse(fs.readFileSync(file, "utf-8"));
+---
+<Layout lang={lang} page="rules" title={lang === "fr" ? "Les règles de la saison 2, Midas" : "The rules of Season 2, Midas"} description={lang === "fr" ? "Cinq duels, deux trouble-fête, 69 valeurs, de l’argent fictif : toutes les règles, fixées avant la première séance." : "Five duels, two troublemakers, 69 names, pretend money: every rule, fixed before the first session."}>
+  <main id="main"><div class="rules">
+    {lang === "fr" && <p class="note">Traduit par une IA. En cas de doute, <a href="/rules" hreflang="en">la version anglaise</a> fait foi.</p>}
+    <Fragment set:html={html} />
+  </div></main>
+</Layout>

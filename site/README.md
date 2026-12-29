@@ -8,7 +8,16 @@ Static site for `midas.revah.paris` — the public storytelling layer of the Mid
 - Vitest for loader tests
 - Vercel deploy
 
-## Design — "After Hours"
+## Two sites in one
+- **Season 2** owns `/`, `/season`, `/episode/<date>`, `/rules` and `/paper`, each with a French twin under `/fr/`. Code in `src/season2/`, design in [`../DESIGN.md`](../DESIGN.md). It reads `../v2/data/<season>/` (ledger and sessions), `../v2/RULES.md`, `../v2/voices.json`, and `src/season2/trial/`, a week played before the season with real answers.
+  - `data.ts` replays the ledger and compares the result with the scores saved in it. When the two differ, holdings are hidden and the saved scores stay.
+  - The trial week is shown until `v2/data/season-2/sessions/` exists. `MIDAS_SEASON=<folder> npm run build` shows another season, a rehearsal for instance.
+  - `picks.json` holds what a person chose for a week: the line at the top, the quarrel of each evening and its title. Without an entry the program picks: the week's last speaks.
+  - `news.ts` writes The Fictional Times from the ledger, with fixed sentences and no AI.
+  - `rules.fr.md` translates the rules; a test holds it to the same figures.
+- **Season 1**, finished, starts at `/season-1` and keeps every address it ever had. The rest of this file is about it.
+
+## Design of Season 1 — "After Hours"
 A dark-signature trading-desk identity (a cool-paper light counterpart ships too).
 - **Tokens:** all in `src/styles/global.css`. Every theme-varying colour is defined **once** via the native `light-dark()` function with `color-scheme`; the manual toggle forces `color-scheme` on `:root`, otherwise `prefers-color-scheme` wins. There is no `data-theme` attribute.
 - **Dual-voice type:** `--font-display` (Archivo, self-hosted variable, weight+width) + `--font-mono` (IBM Plex Mono) for the machines — agent names, posts, journals, all data and UI. `--font-serif` (Newsreader) is reserved for the human narrative voice: the Oracle's columns and the methodology essay, set on the warm `--oracle-surface`.
@@ -30,7 +39,7 @@ npm test            # run loader tests
 npm run build       # static output in dist/
 ```
 
-## Data contract
+## Data contract of Season 1
 The site reads, never writes, the following sibling paths at build time:
 - `../data/output/*.json` — daily output bundles
 - `../data/blog/*.md` — Oracle's daily columns

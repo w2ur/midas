@@ -1,0 +1,25 @@
+---
+import Fig from "./Fig.astro";
+import { DUELS, nameOf, type Lang } from "../people";
+import { moods, tally, winners } from "../data";
+import { pct, ty } from "../words";
+interface Props { score: Record<string, number>; duels?: Record<string, string | null>; lang: Lang; label: string; class?: string }
+const { score, duels, lang, label, class: cls } = Astro.props;
+const won = winners(score, duels), n = tally(won), mood = moods(score);
+const head = lang === "fr" ? `Machines ${n.machines}, IA ${n.ai}` : `Machines ${n.machines}, AIs ${n.ai}`;
+const side = (id: string, w: string | null) => ({ id, cls: w !== null && w !== id ? "lose" : "" });
+---
+<div class:list={["p", "fight", cls]}>
+  <p class="tally"><strong>{head}</strong><span>{ty(label, lang)}</span></p>
+  <ol>
+    {Object.entries(DUELS).map(([c, m]) => (
+      <li class="duel">
+        <span><Fig id={c} mood={won[c] === null ? "calm" : mood[c]} /></span>
+        {[side(c, won[c]), side(m, won[c])].map((s) => (
+          <div class={s.cls}><span class="nm">{nameOf(s.id, lang)}</span><span class="sc">{pct(score[s.id], lang)}</span></div>
+        ))}
+        <span><Fig id={m} /></span>
+      </li>
+    ))}
+  </ol>
+</div>

@@ -41,7 +41,7 @@ function hidingRules(): string[] {
 // The front page leads with a real-looking fill, and most visitors arrive on a
 // phone: paper money is stated next to the trade, and the footer says so at
 // every width.
-describe("the front page states paper money", () => {
+describe("the season 1 front page states paper money", () => {
   // Regression: b5cdb47d1 — the footer hid its paper-money tagline below 48rem.
   it("neither the footer's styles nor a global footer rule hide anything", () => {
     const footer = read("components/SiteFooter.astro");
@@ -52,7 +52,7 @@ describe("the front page states paper money", () => {
 
   // Regression: b5cdb47d1 — the hero card said "Filled by the broker".
   it("the promise, the hero card and the tape name the paper broker", () => {
-    const index = read("pages/index.astro");
+    const index = read("pages/season-1.astro");
     expect(index).toContain("every one the paper broker refuses");
     expect(index).toContain("refusable by the paper broker");
     // The status copy lives in statusLine; the component renders it.

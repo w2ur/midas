@@ -1,0 +1,19 @@
+/* The Fictional Times: pink paper, one grotesque, rules between columns. */
+.paper{--g:#f7bfc8;--i:#1f0d12;--m:#5a2f39;--x:#1f0d12;--xi:#f7bfc8;color-scheme:light dark}
+@media(prefers-color-scheme:dark){.paper{--g:#23090f;--i:#f7c9d0;--m:#d197a2;--x:#f7bfc8;--xi:#23090f}}
+.paper *{box-sizing:border-box;margin:0;padding:0}html.paper{-webkit-text-size-adjust:100%}.paper a{color:inherit;text-underline-offset:.18em}
+.paper body{background:var(--g);color:var(--i);font:400 17px/1.46 "Schibsted Grotesk Variable",Arial,sans-serif}
+.paper ::selection{background:var(--x);color:var(--xi)}.paper :focus-visible{outline:3px solid var(--i);outline-offset:3px}
+.paper .page{max-width:1180px;margin:auto;padding:0 16px 40px}
+.paper header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--i);font-size:15px;min-height:44px}
+.paper :is(h1,h2){font-weight:900;letter-spacing:-.035em;line-height:.98;text-wrap:balance}.paper h1{font-size:clamp(35px,10vw,80px);margin:12px 0 10px}.paper h2{font-size:29px;margin-bottom:8px}
+.title{border-bottom:3px solid var(--i);padding:14px 0 10px;display:grid;gap:3px;font-size:15px}.title .name{font-weight:900;font-size:clamp(30px,8.6vw,60px);letter-spacing:-.045em;line-height:1}
+.paper p+p{margin-top:9px}.paper .title p{margin:0}.std{font-size:19px;line-height:1.35;font-weight:600;margin-bottom:10px}
+.paper article,.paper .side{border-top:3px solid var(--i);padding-top:10px;margin-top:28px;break-inside:avoid}
+.rk{width:100%;border-collapse:collapse;font-size:15.5px}.rk td{border-top:1px solid var(--i);padding:6px 0;vertical-align:top}.rk :is(td,th):nth-child(n+2){text-align:right;padding-left:8px;white-space:nowrap}.rk th{font-weight:400;font-size:14px;color:var(--m);text-align:left;padding-bottom:4px}.rk .mac td:first-child{font-style:italic}
+.mv{margin-top:12px}.mv small{display:block;font-size:14px;color:var(--m)}.key{font-size:14px;color:var(--m);margin-top:6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fix{border:3px solid var(--i);padding:14px!important}.links{display:flex;flex-wrap:wrap;gap:2px 18px;font-weight:700}.links a{padding:6px 0}
+.paper footer{margin-top:36px;border-top:3px solid var(--i);padding-top:12px;display:grid;gap:12px;font-size:15px}.paper footer nav{display:flex;flex-wrap:wrap;gap:4px 22px;font-weight:800}.paper footer a{padding:6px 0}.paper footer p+p,.paper footer p{margin:0}
+@media(min-width:900px){.paper .page{padding:0 32px 60px}.top{display:grid;grid-template-columns:7fr 5fr;gap:0 32px}.top h1{grid-column:1/-1}.paper .side{border-top:0;border-left:1px solid var(--i);padding:0 0 0 32px;margin-top:0}.cols{columns:3;column-gap:32px;column-rule:1px solid var(--i);margin-top:30px}.cols article:first-child{margin-top:0}}
+.paper figure{margin-top:16px}.paper figure div{background:#f7bfc8;border:1px solid #1f0d12;display:grid;grid-template-columns:1fr 1fr;gap:8%;padding:6% 12% 0;align-items:end}.paper figure img{display:block;width:100%;height:auto;filter:grayscale(1);mix-blend-mode:multiply}.paper figcaption{font-size:14px;color:var(--m);margin-top:6px}@media(min-width:900px){.paper figure div{padding:3% 22% 0}}

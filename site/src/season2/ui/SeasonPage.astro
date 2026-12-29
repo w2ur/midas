@@ -1,0 +1,70 @@
+---
+import Layout from "./Layout.astro";
+import Fig from "./Fig.astro";
+import Duels from "./Duels.astro";
+import { BIO, CHARACTERS, DUELS, company, modelName, nameOf, type Lang } from "../people";
+import { END, START, calendar, addDays, inLang, lineOf, moods, tally, winners, LIVE, type Season } from "../data";
+import { link, PAPER_NAME } from "../links";
+import { dayMonth, longDay, pct, span, ty, usd, weekday } from "../words";
+interface Props { lang: Lang; season: Season }
+const { lang, season } = Astro.props;
+const fr = lang === "fr", t = (a: string, b: string) => ty(fr ? a : b, lang);
+const total = season.weeks.map((w) => w.score).filter(Boolean).at(-1), mood = moods(total?.season_score);
+const over = season.id === LIVE && !!season.weeks.at(-1)?.score;
+// Before the season, its ten weeks are announced under the trial week.
+const ahead = season.trial ? Array.from({ length: calendar(LIVE).weeks }, (_, k) => ({ n: k + 1, monday: addDays(START, 7 * k) })) : [];
+const played = (d: string) => season.sessions.find((s) => s.day === d);
+const bios = CHARACTERS.map((c) => {
+  const last = season.sessions.flatMap((s) => s.bios.map((b) => ({ s, b }))).filter((x) => x.b.of === c && x.b.status === "published").at(-1);
+  const by = [...season.sessions].reverse().map((s) => s.characters[c]?.by).find((b) => b?.model);
+  return { c, by, text: last ? inLang(last.s, `bio:${last.b.week}`, last.b.text, last.b.lang ?? "en", lang)!.text : BIO[c][lang], rewriter: last?.b };
+});
+const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+const judged = season.weeks.filter((w) => w.score);
+const title = season.trial ? t("La saison 2 commence le 1er février", "Season 2 starts on 1 February") : t("La saison 2, semaine par semaine", "Season 2, week by week");
+---
+<Layout lang={lang} page="season" title={`${title}, Midas`} description={t("Dix semaines, cinq duels, deux trouble-fête : le calendrier, les résultats et les personnages.", "Ten weeks, five duels, two troublemakers: the calendar, the results and the cast.")} note={over ? t("Terminée", "Finished") : undefined}>
+  <main id="main">
+    <div class:list={["p", total ? "t" : ""]}><h1>{title}</h1>
+      <p class="sub">{t(`Du ${dayMonth(START, lang)} au ${longDay(END, lang)}, trois séances par semaine. Chaque vendredi, le meilleur gain de la semaine remporte le duel. À la fin, c’est le gain de toute la saison qui compte.`, `From ${dayMonth(START, lang)} to ${longDay(END, lang)}, three sessions a week. Every Friday, the better return of the week wins the duel. At the end, the return over the whole season decides.`)}</p></div>
+    {total && <Duels score={total.season_score} lang={lang} label={season.trial ? t("semaine d’essai", "trial week") : t("depuis le début", "since the start")} />}
+    {total && <div class="p c5">
+      <div class="cap"><h2>{t("Le classement", "The ranking")}</h2><p>{t("Gain depuis le début ; à droite, les frais payés.", "Return since the start; on the right, fees paid.")}</p></div>
+      <ol class="rank">{total.ranking.map((c, i) => <li><span>{i + 1}</span><Fig id={c} mood={i === 0 ? "win" : i === total.ranking.length - 1 ? "lose" : "calm"} /><strong>{nameOf(c, lang)}</strong><span>{pct(total.season_score[c], lang)}</span><span class="f">{usd(season.board!.fees[c], lang, 2)}</span></li>)}</ol>
+    </div>}
+
+    {judged.length > 0 && <div class="p c7">
+      <div class="cap"><h2>{t("Les duels, semaine par semaine", "The duels, week by week")}</h2><p>{t("Qui a remporté chaque duel, jugé le vendredi.", "Who won each duel, judged on Friday.")}</p></div>
+      <ol class="won">{Object.entries(DUELS).map(([c, m]) => <li><strong>{nameOf(c, lang)} <span>{t("contre", "against")} {nameOf(m, lang)}</span></strong>
+        <ul>{judged.map((w) => { const v = winners(w.score!.week_score, w.score!.duels)[c]; const say = `${season.trial ? t("Semaine d’essai", "Trial week") : t(`Semaine ${w.n}`, `Week ${w.n}`)}${ty(fr ? " : " : ": ", lang)}${v ? nameOf(v, lang) : t("égalité", "level")}`; return <li>{v ? <Fig id={v} alt={say} /> : <span>{say}</span>}</li>; })}</ul></li>)}</ol>
+    </div>}
+
+    <div class="head"><h2>{season.trial ? t("La semaine d’essai", "The trial week") : t("Les semaines", "The weeks")}</h2></div>
+    <ol class="weeks">
+      {season.weeks.map((w) => {
+        const n = w.score && tally(winners(w.score.week_score, w.score.duels)), line = w.score && lineOf(season, w, lang), started = w.sessions.length > 0;
+        return <li class:list={["p", !started && "soon"]}>
+          <h3>{season.trial ? cap(span(w.days[0], w.days[2], lang, true)) : t(`Semaine ${w.n}, ${span(w.days[0], w.days[2], lang)}`, `Week ${w.n}, ${span(w.days[0], w.days[2], lang)}`)}</h3>
+          {n && <p><strong>{t(`Machines ${n.machines}, IA ${n.ai}.`, `Machines ${n.machines}, AIs ${n.ai}.`)}</strong> {t(`Premier : ${nameOf(w.score!.forfeit.first, lang)}. Dernier : ${nameOf(w.score!.forfeit.last, lang)}.`, `First: ${nameOf(w.score!.forfeit.first, lang)}. Last: ${nameOf(w.score!.forfeit.last, lang)}.`)}</p>}
+          {line && <p>{ty(fr ? `« ${line.text.text} »` : `“${line.text.text}”`, lang)} {nameOf(line.by, lang)}</p>}
+          <p class="days">{w.days.map((d) => { const s = played(d); return s ? <a href={link("episode", lang, d)}>{weekday(d, lang)}{s.status === "missed" && t(" (pas de séance)", " (no session)")}</a> : started && <span>{weekday(d, lang)}</span>; })}
+            {w.score && <a href={link("paper", lang, w.slug)}>{PAPER_NAME}</a>}</p>
+        </li>;
+      })}
+    </ol>
+    {ahead.length > 0 && <div class="p soon"><h2>{t("Les dix semaines à venir", "The ten weeks ahead")}</h2><ol class="ahead">{ahead.map((w) => <li>{t(`Semaine ${w.n}, ${span(w.monday, addDays(w.monday, 4), lang)}`, `Week ${w.n}, ${span(w.monday, addDays(w.monday, 4), lang)}`)}</li>)}</ol></div>}
+
+    <div class="head"><h2>{t("Qui est qui", "Who is who")}</h2><p>{t("Leur biographie change : chaque vendredi, le premier réécrit celle du dernier. Le concours ne compare pas les modèles d’IA, car les personnages et leurs listes diffèrent aussi.", "Their biographies change: every Friday, the week’s first rewrites that of the week’s last. The contest does not compare AI models, since the characters and their lists differ too.")}</p></div>
+    {bios.map((b) => {
+      const holds = season.board?.holdings[b.c] ?? [], cash = season.board?.cash[b.c];
+      return <div class="p c6 who"><Fig id={b.c} mood={mood[b.c]} /><div><h3>{nameOf(b.c, lang)}</h3>
+        <p>{ty(b.text, lang)}</p>
+        {b.rewriter && <p class="m">{t(`Réécrite par ${nameOf(b.rewriter.by, lang)}${season.trial ? "" : `, semaine ${b.rewriter.week}`}.`, `Rewritten by ${nameOf(b.rewriter.by, lang)}${season.trial ? "" : `, week ${b.rewriter.week}`}.`)}</p>}
+        <p class="m">{DUELS[b.c] ? t(`Contre ${nameOf(DUELS[b.c], lang)}.`, `Against ${nameOf(DUELS[b.c], lang)}.`) : t("Sans adversaire.", "No opponent.")} {b.by && t(`Joué par ${modelName(b.by, lang)}.`, `Played by ${modelName(b.by, lang)}.`)}</p>
+        {cash !== undefined && season.sound && <p class="m">{t("Dans ses poches", "In its pockets")}{ty(fr ? " : " : ": ", lang)}{[...holds.map((h) => `${company(h.ticker, lang)} ${usd(Math.round(h.value), lang)}`), `${fr ? "argent liquide" : "cash"} ${usd(Math.round(cash), lang)}`].join(", ")}.</p>}
+      </div></div>;
+    })}
+    {season.freezes.length > 0 && <p class="p">{t("Prix gelés pendant la saison, le temps d’une vérification", "Prices frozen during the season while they were checked")}{ty(fr ? " : " : ": ", lang)}{season.freezes.map((f) => `${company(f.ticker, lang)} (${dayMonth(f.day, lang)})`).join(", ")}.</p>}
+    <p><a class="more" href={link("rules", lang)}>{t("Les règles complètes", "The full rules")}</a></p>
+  </main>
+</Layout>
