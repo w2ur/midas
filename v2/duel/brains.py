@@ -81,11 +81,13 @@ class Answer:
 
 
 def parse_json(text: str) -> Any:
-    """The JSON object in an answer, even with words around it."""
+    """The JSON object in an answer, even with words around it. Some models print
+    their thoughts first, between two marks, and those may hold brackets."""
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end < start:
         raise ValueError("no JSON object in the answer")
-    return json.loads(text[start : end + 1])
+    return json.loads(text[start : end + 1], strict=False)
 
 
 def _content(raw: str) -> tuple[str, str | None]:
@@ -183,11 +185,15 @@ def ask(
     transport: Transport = curl,
     sleep: Callable[[float], None] = time.sleep,
     config: dict = CONFIG,
+    passes: tuple[int, ...] = (1, 2),
 ) -> Answer:
-    """The first readable answer for `character`, or an `Answer` without data."""
+    """The first readable answer for `character`, or an `Answer` without data.
+
+    A session gives one pass at a time (`passes`): it waits for the second one itself,
+    since a command cannot last longer than ten minutes in the cloud."""
     result, lists = Answer(), {}
-    for attempt in (1, 2):
-        if attempt == 2:
+    for attempt in passes:
+        if attempt == 2 and 1 in passes:
             sleep(config["second_pass_after_seconds"])
         for name in config["brains"][character]:
             service = config["services"][name]
@@ -202,7 +208,7 @@ def ask(
                 note = dict(service=name, model=model, listed_by=source, turn=attempt)
                 body = dict(
                     model=model,
-                    max_tokens=config["max_tokens"],
+                    max_tokens=service.get("max_tokens", config["max_tokens"]),
                     messages=[dict(role="user", content=prompt)],
                 )
                 status, raw = transport(service["url"], body, config["timeout_seconds"])

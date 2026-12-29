@@ -12,6 +12,7 @@ ROUTER = CONFIG["services"]["openrouter"]
 LISTING, CHAT = ROUTER["listing"], ROUTER["url"]
 GROQ = CONFIG["services"]["groq"]["url"]
 NVIDIA, FLINT = ROUTER["preferred"]
+QWEN = CONFIG["services"]["groq"]["models"][0]
 
 
 def said(data, model=None):
@@ -105,9 +106,9 @@ def test_the_written_list_serves_when_the_listing_fails(answer):
 
 
 def test_groq_comes_first_and_one_answer_is_enough():
-    outside = Outside({}, groq=said({"orders": []}, "gpt-oss"))
+    outside = Outside({}, groq=said({"orders": []}, "qwen"))
     answer = outside.ask()
-    assert (answer.data, answer.service, answer.model) == ({"orders": []}, "groq", "gpt-oss")
+    assert (answer.data, answer.service, answer.model) == ({"orders": []}, "groq", "qwen")
     assert len(outside.calls) == 1 and outside.waits == [] and answer.absent is None
 
 
@@ -115,7 +116,7 @@ def test_a_busy_model_passes_the_turn_to_the_next():
     outside = Outside({NVIDIA: ("Nvidia", 100, 0), FLINT: ("Recursive", 100, 0)},
                       answers={FLINT: said('Sure! {"orders": [1]} Good luck.')})
     answer = outside.ask()
-    assert outside.calls == ["openai/gpt-oss-120b", NVIDIA, FLINT]
+    assert outside.calls == [QWEN, NVIDIA, FLINT]
     assert answer.data == {"orders": [1]} and answer.model == FLINT
     assert [a["ok"] for a in answer.attempts] == [False, False, True]
     assert answer.attempts[0]["status"] == 429 and answer.attempts[0]["why"] == "busy"
@@ -128,7 +129,7 @@ def test_one_second_pass_later_and_only_one():
 
     outside = Outside({NVIDIA: ("Nvidia", 100, 0)})
     answer = outside.ask()
-    assert outside.calls == ["openai/gpt-oss-120b", NVIDIA] * 2 and len(outside.waits) == 1
+    assert outside.calls == [QWEN, NVIDIA] * 2 and len(outside.waits) == 1
     assert answer.data is None and answer.absent == "none of its 2 models answered"
     assert [a["turn"] for a in answer.attempts] == [1, 1, 2, 2]
 

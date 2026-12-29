@@ -3,7 +3,15 @@
 import pytest
 
 from v2.duel.brains import CONFIG
-from v2.duel.textcheck import check_post, figures_of, judge_prompt, people_in, unknown_figures
+from v2.duel.textcheck import (
+    check_post,
+    figures_of,
+    judge_prompt,
+    people_in,
+    plain_problem,
+    translation_problem,
+    unknown_figures,
+)
 
 POLICY = CONFIG["real_people_policy"]
 DATA = figures_of({"standing": -3.21, "price": 1368.95}, "bought APP $4,000 at 452.04, 2 trades")
@@ -122,3 +130,28 @@ def test_known_gaps_a_name_check_cannot_see(text):
     """Pinned so that nobody believes otherwise. If one starts being caught, good:
     move it up."""
     assert people_in(text) == []
+
+
+# --- translations -----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("original", "translated", "problem"), [
+    # French writes its numbers otherwise, and The Penny-Pincher has a French name.
+    ("I put $4,000 on one stock.", "J'ai mis 4 000 $ sur une seule action.", None),
+    ("Eddie, that's $900. Down 3.5%.", "Eddie, ça fait 900 $. En baisse de 3,5 %.", None),
+    ("The Penny-Pincher owes 1 dollar to Goldfinger.", "La Pince doit 1 dollar à Goldfinger.", None),
+    ("Beaten by THE-200, at exactly 0%.", "Battu par THE-200, à exactement 0 %.", None),
+    ("Sharp Shooter lost to a coin toss.", "Sharp Shooter a perdu à pile ou face.", None),
+    ("Goldman Sachs sold 5 shares.", "Goldman Sachs a vendu 6 actions.", "a figure is missing or changed"),
+    ("Eddie sold Visa.", "Satoshi a vendu Visa.", "a name changed"),
+    ("I love it.", "J'adore, comme Elon Musk.", "it names somebody the original does not"),
+    ("I love it.", "J'adore, voir www.x.com", "contains a link"),
+])
+def test_a_translation_keeps_the_figures_and_the_names(original, translated, problem):
+    assert translation_problem(original, translated) == problem
+
+
+def test_a_reason_is_checked_without_asking_anybody():
+    assert plain_problem("It fell 3.5% and I like soap.", [3.5]) is None
+    assert plain_problem("It fell 7.5%.", [3.5])
+    assert plain_problem("See www.example.com", []) == "contains a link"

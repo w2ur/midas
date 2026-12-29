@@ -14,6 +14,7 @@ runs, so a late retry cannot change a result.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -26,6 +27,10 @@ NEW_YORK = ZoneInfo("America/New_York")
 #: A session not saved by this time on the following day is lost.
 RETRY_DEADLINE = time(13, 30)
 ONE_DAY = timedelta(days=1)
+#: Weekdays when US markets are closed, from January 2027 to the end of the season.
+CLOSURES = frozenset(
+    {date(2027, 1, 1), date(2027, 1, 18), date(2027, 2, 15), date(2027, 3, 26)}
+)
 
 
 class Step(NamedTuple):
@@ -99,11 +104,10 @@ class Calendar:
         return session.weekday() == 0 and session in self.closures
 
 
-def _season_2() -> Calendar:
-    start = date(2027, 2, 1)
+def _weeks(start: date, weeks: int) -> Calendar:
     sessions = tuple(
         start + timedelta(days=7 * week + offset)
-        for week in range(10)
+        for week in range(weeks)
         for offset in (0, 2, 4)
     )
     return Calendar(
@@ -112,8 +116,19 @@ def _season_2() -> Calendar:
         end=sessions[-1],
         sessions=sessions,
         score_days=sessions[2::3],
-        closures=frozenset({date(2027, 2, 15), date(2027, 3, 26)}),
+        closures=frozenset(d for d in CLOSURES if start <= d <= sessions[-1]),
     )
 
 
-SEASON_2 = _season_2()
+SEASON_2 = _weeks(date(2027, 2, 1), 10)
+
+
+def calendar_of(season: str) -> Calendar:
+    """`season-2`, or a rehearsal: `rehearsal-2027-01-18-2w`, two weeks from a Monday.
+    The name is also the folder under `v2/data/`."""
+    if season == "season-2":
+        return SEASON_2
+    named = re.fullmatch(r"rehearsal-(\d{4}-\d\d-\d\d)-([1-9])w", season)
+    if not named or (start := date.fromisoformat(named[1])).weekday():
+        raise ValueError(f"{season!r} is not a season")
+    return _weeks(start, int(named[2]))

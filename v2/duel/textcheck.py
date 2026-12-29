@@ -340,3 +340,84 @@ def check_post(text: str, known: Iterable[float], judge: Judge, policy: str) -> 
         False, [f"held back: names a real person and the second reader did not answer{detail}"],
         people, "no answer",
     )
+
+
+# --- the other things characters write ----------------------------------------------
+
+
+def plain_problem(text: str, known: Iterable[float]) -> str | None:
+    """Why a reason, a private thought or a notebook is withheld, or None. No second
+    model reads these, so one that may name a real person is withheld too."""
+    verdict = check_post(text, known, lambda prompt: None, "")
+    if verdict.people and not verdict.reasons[0].startswith(("contains", "figure", "reads")):
+        return "may name a real person"
+    return verdict.reasons[0].split(":")[0] if verdict.reasons else None
+
+
+def public_reason(reason: str) -> str:
+    """A verdict's reason without the words that may repeat what was removed."""
+    return reason.split(":")[0].split(" (")[0]
+
+
+# --- translations ---------------------------------------------------------------------
+
+#: How each player may be called, in either language. The Coin and Sharp Shooter are
+#: also words ("a coin toss"), so only their whole names count.
+_CAST_FORMS = {
+    "YOLO Sapiens": r"(?i:\byolo\b)", "Steady Eddie": r"(?i:\beddie\b)",
+    "Satoshi": r"(?i:\bsatoshi\b)", "Goldfinger": r"(?i:\bgoldfinger\b)",
+    "Sharp Shooter": r"(?i:\bsharp shooter\b)", "The Frenchie": r"(?i:\bfrenchie\b)",
+    "The Penny-Pincher": r"(?i:\bpenny-pincher\b|\bla pince\b)",
+    "The Coin": r"\bThe Coin\b|\bTHE COIN\b",
+    **{n: rf"(?i:\b{re.escape(n)}\b)" for n in MACHINES.values() if "-" in n},
+}
+#: Company names and tickers that are also words: one may be translated as the word.
+_ALSO_WORDS = set("Strategy Arm Visa ether bitcoin V MA GE COST APP LOW".split())
+
+
+def _written(text: str) -> list[list[float]]:
+    """Each figure of a text, as everything it can mean."""
+    return [
+        [v for v, _ in _readings(m.group().strip())]
+        for m in _FIGURE.finditer(_NAMES_WITH_DIGITS.sub(" ", text))
+    ]
+
+
+def _names(text: str) -> set[str]:
+    plain = _plain(text)
+    found = {n for n, form in _CAST_FORMS.items() if re.search(form, text)}
+    for ticker, company in COMPANIES.items():
+        for name in {ticker, company} - _ALSO_WORDS:
+            if re.search(rf"(?<!\w){re.escape(_plain(name))}(?!\w)", plain):
+                found.add(company)
+    return found
+
+
+def translation_problem(original: str, translated: str) -> str | None:
+    """Why a translation is refused, or None: a figure or a name changed, or it says
+    something the original did not (a link, advice, another person)."""
+    left = _written(translated)
+    for meanings in _written(original):
+        same = next((m for m in left if any(
+            abs(a - b) <= 1e-9 * max(abs(a), 1) for a in m for b in meanings)), None)
+        if same is None:
+            return "a figure is missing or changed"
+        left.remove(same)
+    if left:
+        return "a figure was added"
+    if _names(original) != _names(translated):
+        return "a name changed"
+    said = {_plain(w).lower() for w in re.findall(r"[^\W\d_]+", original)}
+    for person in people_in(translated):
+        if not {_plain(w).lower() for w in re.findall(r"[^\W\d_]+", person)} <= said:
+            return "it names somebody the original does not"
+    kept = {_plain(w).lower() for w in re.findall(r"[^\W\d_]+", translated)}
+    for person in people_in(original):
+        if not {_plain(w).lower() for w in re.findall(r"[^\W\d_]+", person)} & kept:
+            return "a person's name changed"
+    if _LINK.search(translated):
+        return "contains a link"
+    straight = re.sub("[\u2018\u2019\u02bc\u2032]", "'", translated)
+    if any(p.search(straight) for p in _ADVICE):
+        return "reads as investment advice"
+    return None
