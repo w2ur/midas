@@ -57,7 +57,7 @@ export const COMPANIES: Record<string, string> = Object.fromEntries(
 const GOODS: Record<string, Both> = {
   GLD: { en: "gold", fr: "or" }, SLV: { en: "silver", fr: "argent métal" }, USO: { en: "oil", fr: "pétrole" },
 };
-export const company = (t: string, l: Lang): string => GOODS[t]?.[l] ?? COMPANIES[t] ?? t;
+export const company = (t: string, l: Lang): string => (Object.hasOwn(COMPANIES, t) ? GOODS[t]?.[l] ?? COMPANIES[t] : t);
 
 const MODELS: Record<string, Both> = {
   "claude/opus": { en: "Claude Opus (Anthropic)", fr: "Claude Opus (Anthropic)" },

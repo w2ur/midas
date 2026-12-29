@@ -32,8 +32,8 @@ export interface Session {
   orders: Act[]; since: Act[]; board: Board | null;
 }
 export interface Score { week: number; day: string; week_score: Record<string, number>; season_score: Record<string, number>; duels: Record<string, string | null>; ranking: string[]; forfeit: { first: string; last: string } }
-export interface Week { n: number; slug: string; days: string[]; sessions: Session[]; score: Score | null; acts: Act[]; closes: { before: Record<string, number>; after: Record<string, number> }; /** divided this week: their two closes are not in the same unit */ divided: string[]; fees: Record<string, number>; bio: Bio | null }
-export interface Season { id: string; trial: boolean; start: string; end: string; weeks: Week[]; sessions: Session[]; board: Board | null; sound: boolean; freezes: { ticker: string; day: string }[] }
+export interface Week { n: number; slug: string; days: string[]; sessions: Session[]; score: Score | null; acts: Act[]; /** the books when the week was judged */ board: Board | null; closes: { before: Record<string, number>; after: Record<string, number> }; /** divided this week: their two closes are not in the same unit */ divided: string[]; fees: Record<string, number>; bio: Bio | null }
+export interface Season { id: string; trial: boolean; start: string; end: string; weeks: Week[]; sessions: Session[]; board: Board | null; sound: boolean; freezes: { ticker: string; day: string; week: number }[] }
 
 type Event = Record<string, any>;
 export const DATA = path.join(REPO_ROOT, "v2", "data");
@@ -71,6 +71,7 @@ export function build(id: string, events: Event[], records: Event[]): Season {
   const accounts: string[] = events.find((e) => e.kind === "open")?.accounts ?? [];
   const book = Object.fromEntries(accounts.map((a) => [a, { cash: capital, counted: capital, fees: 0, held: {} as Record<string, { n: number; cost: number }> }]));
   let closes: Record<string, number> = {}, sound = true;
+  const boards: Record<number, Board | null> = {};
   const closesAt: Record<number, Record<string, number>> = {};
   const freezes: Season["freezes"] = [], divided: { t: string; week: number }[] = [], scores: Score[] = [], acts: (Act & { week: number })[] = [];
   const worth = (a: string) => book[a].cash + Object.entries(book[a].held).reduce((s, [t, p]) => s + p.n * (closes[t] ?? 0), 0);
@@ -96,7 +97,8 @@ export function build(id: string, events: Event[], records: Event[]): Season {
   const counted = () => Math.min(scores.length + 1, count);
   // An order is saved as the model gave it, whatever its type: only words stay words.
   const word = (x: unknown): string | undefined => (typeof x === "string" && x ? x : undefined);
-  const name = (x: unknown): string | undefined => (word(x) && /^[A-Z0-9.-]{1,10}$/.test(x as string) ? (x as string) : undefined);
+  // A refused name is printed as written ("Nvidia"), as long as it can only be a name.
+  const name = (x: unknown): string | undefined => (word(x) && /^[\p{L}\p{N}$][\p{L}\p{N} $&'’-]{0,29}(\.[A-Z]{1,2})?$/u.test(x as string) ? (x as string) : undefined);
   let from = 0;
   events.forEach((e, i) => {
     const act = (more: Partial<Act> = {}): void => {
@@ -130,13 +132,14 @@ export function build(id: string, events: Event[], records: Event[]): Season {
       if (scores.length === 0) closesAt[0] = { ...e.closes, ...closesAt[0] };
     }
     else if (e.kind === "release") { if ("price" in e) closes = { ...closes, [e.ticker]: e.price }; }
-    else if (e.kind === "freeze") freezes.push({ ticker: e.ticker, day: e.day });
+    else if (e.kind === "freeze") freezes.push({ ticker: e.ticker, day: e.day, week: counted() });
     else if (e.kind === "score") {
       for (const a of accounts) {
         if (Math.abs(worth(a) - e.values[a]) > 0.005) sound = false;
         book[a].counted = e.values[a];
       }
       closesAt[e.week] = closes;
+      boards[e.week] = board();
       scores.push(e as unknown as Score);
     } else if (["order", "refuse", "expire", "stop"].includes(e.kind)) act();
 
@@ -157,7 +160,7 @@ export function build(id: string, events: Event[], records: Event[]): Season {
     const inWeek = acts.filter((a) => a.week === n);
     return {
       n, slug: id === "trial" ? "trial" : `week-${n}`, days: [monday, addDays(monday, 2), addDays(monday, 4)],
-      sessions: sessions.filter((s) => s.week === n), score: mine, acts: inWeek,
+      sessions: sessions.filter((s) => s.week === n), score: mine, acts: inWeek, board: boards[n] ?? null,
       closes: { before: closesAt[k] ?? {}, after: closesAt[n] ?? {} },
       divided: divided.filter((d) => d.week === n).map((d) => d.t),
       fees: Object.fromEntries(accounts.map((a) => [a, inWeek.reduce((t, x) => t + (x.kind === "fill" && x.account === a ? x.fee ?? 0 : 0), 0)])),
@@ -166,9 +169,10 @@ export function build(id: string, events: Event[], records: Event[]): Season {
   });
   return { id, trial: id === "trial", start, end: addDays(start, 7 * (count - 1) + 4), weeks, sessions, board: board(), sound, freezes };
 }
-/** The biography a character carries when a session opens: the last one published before it. */
-export function bioBefore(s: Season, on: Session, c: string, l: Lang): string {
-  for (const x of s.sessions.slice(0, s.sessions.indexOf(on)).reverse()) for (const b of [...x.bios].reverse())
+/** The biography a character carried when this one was due: the last one published before it. */
+export function bioBefore(s: Season, on: Session, due: Bio, l: Lang): string {
+  const c = due.of;
+  for (const x of s.sessions.slice(0, s.sessions.indexOf(on) + 1).reverse()) for (const b of (x === on ? x.bios.slice(0, x.bios.indexOf(due)) : [...x.bios]).reverse())
     if (b.of === c && b.status === "published") return inLang(x, `bio:${b.week}`, b.text, b.lang ?? "en", l)!.text;
   return BIO[c][l];
 }

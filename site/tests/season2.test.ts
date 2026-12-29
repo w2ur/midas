@@ -91,7 +91,7 @@ describe("what the trial week never showed", () => {
   const raw = () => fs.readFileSync(path.join(REPO_ROOT, "site/src/season2/trial/ledger.jsonl"), "utf-8").trim().split("\n").map((x) => JSON.parse(x));
   const records = [14, 16, 18].map((d) => JSON.parse(read(`site/src/season2/trial/sessions/2026-12-${d}.json`)));
   it("an order whose fields are not words breaks nothing", () => {
-    for (const bad of [5, true, [], {}, null, "<b>x</b>", "constructor", ""]) {
+    for (const bad of [5, true, [], {}, null, "<b>x</b>", "see evil.com/now", "a".repeat(50), ""]) {
       const events = raw(), refusal = events.find((e) => e.kind === "refuse" && e.stage === "saving");
       refusal.order = { action: "MOVE_STOP", ticker: bad, why: bad, stop: bad };
       const s = build("trial", events, records), a = s.weeks[0].acts.find((x) => x.id === refusal.id)!;
@@ -100,6 +100,19 @@ describe("what the trial week never showed", () => {
         expect(JSON.stringify(edition(s, s.weeks[0], l))).not.toMatch(/undefined|NaN|<b>|function/);
       }
     }
+  });
+  it("prints a name it does not know as it was written", () => {
+    const events = raw(), refusal = events.find((e) => e.kind === "refuse" && e.stage === "saving");
+    for (const t of ["Nvidia", "$TSLA", "BRK.B", "constructor", "Procter & Gamble"]) {
+      refusal.order = { action: "SELL", ticker: t };
+      expect(asked(build("trial", events, records).weeks[0].acts.find((x) => x.id === refusal.id)!, "en")).toBe(`Sells all its ${t}`);
+    }
+  });
+  it("prints the same issue once the next week has begun", () => {
+    const events = raw(), more = [...events, { kind: "freeze", day: "2026-12-18", ticker: "SOL-USD", why: "x" }, { kind: "close", day: "2026-12-20", closes: { "BTC-USD": 1 } }];
+    const [a, b] = [events, more].map((x) => { const s = build("season-2", x, []); return edition(s, s.weeks[0], "en"); });
+    expect(b).toEqual(a);
+    expect([...a.up, ...a.down].some((m) => m.owners.length > 0)).toBe(true);
   });
   it("counts what follows a week’s score in the next week", () => {
     const events = raw(), last = events.findLast((e) => e.kind === "score"), some = events.find((e) => e.kind === "expire" || e.kind === "fill");
@@ -134,9 +147,10 @@ describe("what the trial week never showed", () => {
   });
   it("shows the biography a character really carried", () => {
     const s = trial.sessions[2];
-    expect(bioBefore(trial, s, "satoshi", "en")).toBe(BIO.satoshi.en);
-    const later = { ...s, bios: [] };
-    expect(bioBefore({ ...trial, sessions: [...trial.sessions, later] }, later, "satoshi", "en")).toBe(s.bios[0].text);
+    expect(bioBefore(trial, s, s.bios[0], "en")).toBe(BIO.satoshi.en);
+    const lost = { ...s.bios[0], status: "removed" }, later = { ...s, bios: [lost] }, twice = { ...s, bios: [s.bios[0], lost] };
+    expect(bioBefore({ ...trial, sessions: [twice] }, twice, lost, "en")).toBe(s.bios[0].text);
+    expect(bioBefore({ ...trial, sessions: [...trial.sessions, later] }, later, lost, "en")).toBe(s.bios[0].text);
   });
 });
 

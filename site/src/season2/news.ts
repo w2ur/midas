@@ -6,7 +6,7 @@
  * take turns from week to week.
  */
 import { COMPANIES, DUELS, MACHINES, CHARACTERS, company, nameOf, type Both, type Lang } from "./people";
-import { addDays, tally, winners, type Season, type Week } from "./data";
+import { tally, winners, type Season, type Week } from "./data";
 import { forced } from "./tell";
 import { pct, price, reason, usd } from "./words";
 
@@ -57,10 +57,8 @@ export function edition(season: Season, w: Week, l: Lang): Edition {
   const rows = [...CHARACTERS, ...MACHINES].map((id) => ({ id, week: score[id], total: total[id], fees: w.fees[id] ?? 0 })).sort((a, b) => b.week - a.week);
 
   // The market of this world: its 69 names, from the closes the ledger saved.
-  const owners = (t: string) => Object.entries(season.board?.holdings ?? {}).filter(([a, h]) => !DUELS_BY_MACHINE.has(a) && h.some((x) => x.ticker === t)).map(([a]) => N(a));
-  const moves: Mover[] = season.weeks.at(-1) === w || !season.weeks.slice(k + 1).some((x) => x.sessions.length)
-    ? movers(w).map((m) => ({ name: company(m.t, l), change: m.change, owners: owners(m.t) }))
-    : movers(w).map((m) => ({ name: company(m.t, l), change: m.change, owners: [] }));
+  const owners = (t: string) => Object.entries(w.board?.holdings ?? {}).filter(([a, h]) => !DUELS_BY_MACHINE.has(a) && h.some((x) => x.ticker === t)).map(([a]) => N(a));
+  const moves: Mover[] = movers(w).map((m) => ({ name: company(m.t, l), change: m.change, owners: owners(m.t) }));
 
   const stories: Story[] = [];
   const paid = [...CHARACTERS, ...MACHINES].map((id) => ({ id, fee: w.fees[id] ?? 0 })).sort((a, b) => b.fee - a.fee), sum = paid.reduce((s, x) => s + x.fee, 0);
@@ -100,7 +98,7 @@ export function edition(season: Season, w: Week, l: Lang): Edition {
     for (const [c, x] of Object.entries(s.characters)) if (x.status === "absent") notices.push(say(`${N(c)} était absent : ${reason(x.why, l)}.`, `${N(c)} was absent: ${reason(x.why, l)}.`));
     for (const p of s.posts) if (p.status === "removed") notices.push(say(`Un message de ${N(p.by)} n’a pas paru : ${reason(p.why, l)}.`, `A message by ${N(p.by)} was not printed: ${reason(p.why, l)}.`));
   }
-  for (const f of season.freezes) if (f.day > addDays(w.days[2], -7) && f.day <= w.days[2]) notices.push(say(`${company(f.ticker, l)} : prix gelé, en cours de vérification.`, `${company(f.ticker, l)}: price frozen while it is checked.`));
+  for (const f of season.freezes) if (f.week === w.n) notices.push(say(`${company(f.ticker, l)} : prix gelé, en cours de vérification.`, `${company(f.ticker, l)}: price frozen while it is checked.`));
   const photo = { loser: worst.c, sad: beaten, machine: worst.m, caption: say(`${N(worst.c)} et ${N(worst.m)}, vendredi, après la clôture. L’un des deux a refusé de commenter. L’autre ne sait pas parler.`, `${N(worst.c)} and ${N(worst.m)} on Friday, after the close. One declined to comment. The other cannot speak.`) };
   return { photo, headline, standfirst, lead, rows, up: moves.filter((m) => m.change > 0).slice(0, 5), down: moves.filter((m) => m.change < 0).slice(-5).reverse(), stories, interview, notices };
 }

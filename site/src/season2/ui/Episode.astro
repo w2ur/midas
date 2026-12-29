@@ -66,7 +66,7 @@ const lead = s.status === "missed" ? t("La séance n’a pas eu lieu.", "The ses
           <div class="p">
             {bio.status === "published"
               ? <div class="id"><div class="fig"><Fig id={bio.of} mood="lose" /></div><p>{ty(inLang(s, `bio:${bio.week}`, bio.text, bio.lang ?? "en", lang)!.text, lang)}</p></div>
-              : <p>{ty(fr ? `Pas de gage : ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} garde sa biographie : ${bioBefore(season, s, bio.of, lang)}` : `No forfeit: ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} keeps its biography: ${bioBefore(season, s, bio.of, lang)}`, lang)}</p>}
+              : <p>{ty(fr ? `Pas de gage : ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} garde sa biographie : ${bioBefore(season, s, bio, lang)}` : `No forfeit: ${reason(bio.why, lang)}. ${nameOf(bio.of, lang)} keeps its biography: ${bioBefore(season, s, bio, lang)}`, lang)}</p>}
           </div>
         </>)}
 
