@@ -4,9 +4,9 @@
     .venv/bin/python -m tests.v2.prove_faults [name ...]
 
 A test that never failed proves nothing. For each fault marked "tested" in
-`v2/FAULTS.md`, and for each part of the price check, this copies the code, breaks the
+`v2/FAULTS.md`, and for each part of a session and of the price check, this copies the code, breaks the
 one line that protects, and runs the one test that should see it. Not collected by
-pytest: it takes about three minutes. Exit 0: every test failed when it had to, and
+pytest: it takes about six minutes. Exit 0: every test failed when it had to, and
 passes on the code as it is. 1: one did not. 2: could not run.
 """
 
@@ -24,11 +24,56 @@ GATE, FROZEN, ALERT = "v2/check_published.py", "v2/frozen.py", ".github/workflow
 HAND, REVIEW = "tests/v2/test_engine_by_hand.py", "tests/v2/test_review_engine.py"
 SPIN = "tests/v2/test_spin_off.py"
 CHECK, OLD = "tests/v2/test_price_check.py", "tests/v2/test_old_faults.py"
+PLAY, PROMPTS, ORIGIN = "v2/duel/play.py", "v2/duel/prompts.py", "v2/duel/origin.py"
+WATCH, WATCHED = "v2/watch.py", "tests/v2/test_watch.py"
+SESSIONS, ORIGINS = "tests/v2/test_sessions.py", "tests/v2/test_origin.py"
 
 Proof = tuple[str, str, str, str]  # file, line that protects, what replaces it, test
 
 #: fault id -> the protections it relies on.
 PROOFS: dict[str, list[Proof]] = {
+    "lost-fill": [
+        (GATE, "for problem in disagreements(ledger, told)]", "for problem in ()]",
+         "tests/v2/test_published.py::test_orders_without_their_session_are_refused"),
+        (PLAY, "files = {record.ledger_path(self.season_name): ledger, mine:", "files = {mine:",
+         f"{SESSIONS}::test_a_season_of_ten_weeks_played_end_to_end"),
+        (ORIGIN, 'raise Offline("main refused the session")', "return",
+         f"{ORIGINS}::test_a_refused_push_is_a_failure_never_a_silence"),
+    ],
+    "narrator-fabrication": [
+        (PROMPTS, "if not f.season.settled or f.season.settled.day != f.session:", "if False:",
+         f"{SESSIONS}::test_nobody_is_asked_to_write_on_facts_that_were_not_loaded"),
+        (PROMPTS, 'happened(f, f.since, "Nothing was bought or sold.")', 'happened(f, f.since, " ")',
+         f"{SESSIONS}::test_empty_facts_are_stated_as_empty"),
+    ],
+    "missing-session-09-09": [
+        (PLAY, "if data is None and c in DUELS and self._left() > LAST_TRY:", "if False:",
+         f"{SESSIONS}::test_a_duel_character_down_is_asked_again_later"),
+        (PLAY, 'raise Stop("none of the five duel characters answered")', "pass",
+         f"{SESSIONS}::test_five_silent_characters_are_a_missed_session_not_a_published_one"),
+    ],
+    "missing-session-10-06": [
+        (PLAY, "self.progress = there if mine else fresh", "self.progress = fresh",
+         f"{SESSIONS}::test_cut_at_every_step_then_resumed_gives_the_same_session"),
+    ],
+    "store-gaps": [
+        (WATCH, '("prices", prices_late)', '("prices", [])',
+         f"{WATCHED}::test_a_day_of_prices_that_never_came_is_named"),
+        (PLAY, "                self.origin.ask_prices(", "                str(",
+         f"{SESSIONS}::test_prices_late_then_arriving_the_same_evening"),
+    ],
+    "journal-shows-cash": [
+        (PROMPTS, "YOUR BOOK: worth ${value(b, s.closes):,.2f} in all", "YOUR BOOK: worth ${b.cash:,.2f} in all",
+         f"{SESSIONS}::test_cash_is_told_beside_the_value_never_as_the_value"),
+    ],
+    "crypto-fee-in-personas": [
+        (PROMPTS, "{rate(engine.FEE_CRYPTO)} for cryptocurrencies", "0.05% for cryptocurrencies",
+         f"{SESSIONS}::test_every_figure_of_the_rules_comes_from_the_engine"),
+    ],
+    "benchmark-in-personas": [
+        (PROMPTS, "    machine = DUELS[character]\n", '    machine = "momentum-3"\n',
+         f"{SESSIONS}::test_every_figure_of_the_rules_comes_from_the_engine"),
+    ],
     "ledger-rewrite-undisclosed": [
         (GATE, "elif not new.startswith(old):", "elif False:",
          "tests/v2/test_published.py::test_an_altered_fill_price_is_refused"),
@@ -111,8 +156,82 @@ PROOFS: dict[str, list[Proof]] = {
          f"{OLD}::test_a_session_at_dawn_keeps_the_date_of_the_evening_before"),
     ],
     "fills-without-fees": [
-        (ENGINE, "return amount * 0.004 if is_crypto(ticker) else max(1.0, amount * 0.0005)", "return 0.0",
+        (ENGINE, "return amount * FEE_CRYPTO if is_crypto(ticker) else max(FEE_LEAST, amount * FEE_STOCK)", "return 0.0",
          f"{HAND}::test_the_smallest_stock_fee_is_one_dollar_and_a_cryptocurrency_pays_0_4_percent"),
+    ],
+}
+
+#: A session's other protections, and the faults that are watched, not prevented.
+SESSION: dict[str, list[Proof]] = {
+    "a missed session is said": [
+        (WATCH, "for s in record.lost(cal, records, now)}", "for s in ()}",
+         f"{WATCHED}::test_a_missed_session_alerts_once_and_closes_when_one_is_played"),
+        (WATCH, 'if last and last["status"] == "missed":', "if lost:",
+         f"{WATCHED}::test_a_missed_session_alerts_once_and_closes_when_one_is_played"),
+    ],
+    "the timers": [
+        ("v2/config.json", '"50 21 * * 1,3,5"', '"50 21 * * 0,2,4"',
+         f"{WATCHED}::test_the_timers_start_each_of_the_30_sessions_in_time"),
+    ],
+    "a session is played once": [
+        (PLAY, "if self.origin.read(mine) is not None:", "if False:",
+         f"{SESSIONS}::test_a_session_published_while_this_one_was_ending"),
+        (PLAY, 'if self.local["tip"] != tip:', "if False:",
+         f"{SESSIONS}::test_a_run_that_lost_the_session_does_not_ask_anybody_else"),
+        (ORIGIN, "        if there != tip:\n            raise Taken", "        if False:\n            raise Taken",
+         f"{ORIGINS}::test_progress_passes_from_one_machine_to_the_next"),
+        (PLAY, "if key in self.answers:\n                return", "if False:\n                return",
+         f"{SESSIONS}::test_cut_at_every_step_then_resumed_gives_the_same_session"),
+    ],
+    "no network is not no branch": [
+        (ORIGIN, "        if not self._git(\"ls-remote\", \"origin\", f\"refs/heads/{branch}\").strip():\n            return None\n"
+         "        self._git(\"fetch\", \"-q\", \"--no-tags\", \"origin\", f\"+refs/heads/{branch}:{ref}\")\n",
+         "        try:\n            self._git(\"fetch\", \"-q\", \"--no-tags\", \"origin\", f\"+refs/heads/{branch}:{ref}\")\n"
+         "        except Offline:\n            return None\n",
+         f"{ORIGINS}::test_no_network_is_not_mistaken_for_no_branch"),
+    ],
+    "prices": [
+        (PLAY, "or self._left() <= HURRY:\n            raise Stop(why)", "and False:\n            raise Stop(why)",
+         f"{SESSIONS}::test_prices_that_never_come"),
+        (PLAY, 'if tonight else "everything")', 'if True else "everything")',
+         f"{SESSIONS}::test_prices_that_come_in_the_night"),
+    ],
+    "a side character down": [
+        (PLAY, "if data is None and c in DUELS and", "if data is None and",
+         f"{SESSIONS}::test_a_side_character_down_sits_out_and_blocks_nothing"),
+        (PLAY, '"result": _outcome(a)}', '"result": str(a)}',
+         f"{SESSIONS}::test_a_side_character_down_sits_out_and_blocks_nothing"),
+    ],
+    "texts": [
+        (PLAY, "        if not verdict.publish:", "        if False:",
+         f"{SESSIONS}::test_a_bad_post_is_dropped_and_the_session_goes_on"),
+        (PLAY, "problem = translation_problem(original, text) if text", "problem = None if text",
+         f"{SESSIONS}::test_a_translation_with_a_changed_number_or_name_is_refused"),
+        (PLAY, "if (target, ticker) in closed:", "if False:",
+         f"{SESSIONS}::test_a_third_attack_on_the_same_trade_is_dropped"),
+        (PROMPTS, '    return " ".join(text.replace("«", \'"\').replace("»", \'"\').split())', "    return text",
+         f"{SESSIONS}::test_a_characters_words_are_only_ever_a_quotation"),
+    ],
+    "holidays": [
+        (PROMPTS, 'rest = "" if f.cal.trades(f.session) else " US markets were closed today."', 'rest = ""',
+         f"{SESSIONS}::test_a_session_on_a_us_holiday"),
+        ("v2/duel/calendar.py", "date(2027, 2, 15)", "date(2027, 2, 16)",
+         f"{SESSIONS}::test_a_session_on_a_us_holiday"),
+    ],
+    "a frozen name is told": [
+        (PROMPTS, "        if t in s.frozen:\n", "        if False:\n",
+         f"{SESSIONS}::test_a_frozen_name_is_told_to_its_holder"),
+    ],
+    "the deadline": [
+        (PLAY, "if self._left() <= timedelta(0):", "if False:",
+         f"{SESSIONS}::test_nothing_is_published_after_the_deadline"),
+    ],
+    "the ledger moved": [
+        (PLAY, '            if self.progress["base"] != record.fingerprint(self.base):\n                raise',
+         "            if False:\n                raise",
+         f"{SESSIONS}::test_a_ledger_changed_meanwhile_is_never_written_over"),
+        (FROZEN, "            not_during_a_session(path, datetime.now(UTC))", "            pass",
+         f"{SESSIONS}::test_the_release_command_asks_first"),
     ],
 }
 
@@ -267,7 +386,7 @@ def passes(where: Path, test: str) -> bool:
 
 
 def main(names: list[str]) -> int:
-    everything = PROOFS | PRICE_CHECK
+    everything = PROOFS | SESSION | PRICE_CHECK
     if unknown := set(names) - set(everything):
         print(f"unknown: {sorted(unknown)}")
         return 2

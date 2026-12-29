@@ -49,6 +49,9 @@ MAX_HOLDINGS = 5
 MAX_WEIGHT = 0.40
 STOP_NEAREST, STOP_FARTHEST = 0.98, 0.70
 MACHINE_INVESTS = 0.995
+#: Fees: a share of the amount, with a minimum in dollars for stocks and funds.
+FEE_STOCK, FEE_LEAST, FEE_CRYPTO = 0.0005, 1.0, 0.004
+MOMENTUM_NAMES, MOMENTUM_DAYS, AVERAGE_DAYS, COIN_NAMES = 3, 21, 200, 5
 COIN_SEED = "midas-season-2-week-{week}"
 FORFEIT_SEED = "midas-season-2-week-{week}-{place}"
 #: More absent prices than this among the names still trading, and the day has
@@ -169,7 +172,7 @@ def value(book: Book, closes: Mapping[str, float]) -> float:
 
 
 def fee_on(ticker: str, amount: float) -> float:
-    return amount * 0.004 if is_crypto(ticker) else max(1.0, amount * 0.0005)
+    return amount * FEE_CRYPTO if is_crypto(ticker) else max(FEE_LEAST, amount * FEE_STOCK)
 
 
 def sale_fee(ticker: str, amount: float) -> float:
@@ -944,8 +947,8 @@ class _Desk:
 
 def _affordable(t: str, cash: float) -> float:
     if is_crypto(t):
-        return cash / 1.004
-    return min(cash - 1.0, cash / 1.0005)
+        return cash / (1 + FEE_CRYPTO)
+    return min(cash - FEE_LEAST, cash / (1 + FEE_STOCK))
 
 
 def _shown(o: Order) -> Event:
@@ -1124,20 +1127,21 @@ def _judge(
 def momentum_3(history: Mapping[str, Sequence[float]]) -> list[str]:
     """The three biggest risers over the last 21 trading days; ties keep list order."""
     names = LISTS["momentum-3"]
-    if short := [t for t in names if len(history[t]) < 22]:
-        raise ValueError(f"fewer than 22 closes for {short}")
-    rise = {t: history[t][-1] / history[t][-22] for t in names}
-    return sorted(names, key=lambda t: -rise[t])[:3]
+    if short := [t for t in names if len(history[t]) <= MOMENTUM_DAYS]:
+        raise ValueError(f"fewer than {MOMENTUM_DAYS + 1} closes for {short}")
+    rise = {t: history[t][-1] / history[t][-1 - MOMENTUM_DAYS] for t in names}
+    return sorted(names, key=lambda t: -rise[t])[:MOMENTUM_NAMES]
 
 
 def the_200(closes: Sequence[float]) -> list[str]:
-    if len(closes) < 200:
-        raise ValueError("fewer than 200 closes for bitcoin")
-    return ["BTC-USD"] if closes[-1] > math.fsum(closes[-200:]) / 200 else []
+    if len(closes) < AVERAGE_DAYS:
+        raise ValueError(f"fewer than {AVERAGE_DAYS} closes for bitcoin")
+    average = math.fsum(closes[-AVERAGE_DAYS:]) / AVERAGE_DAYS
+    return ["BTC-USD"] if closes[-1] > average else []
 
 
 def the_coin(week: int, seed: str = COIN_SEED) -> list[str]:
-    return random.Random(seed.format(week=week)).sample(list(LISTS["the-coin"]), 5)
+    return random.Random(seed.format(week=week)).sample(list(LISTS["the-coin"]), COIN_NAMES)
 
 
 def run_machines(

@@ -23,7 +23,7 @@ from v2.duel.engine import SessionRefused, settle, submit
 from v2.duel.ledger import dump
 
 ROOT = Path(__file__).parents[2]
-STATUSES = ("impossible", "tested", "watched", "to do in step 6")
+STATUSES = ("impossible", "tested", "watched", "to put in service")
 
 
 @pytest.fixture

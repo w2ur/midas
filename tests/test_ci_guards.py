@@ -1336,6 +1336,10 @@ class TestPushGateMatchesExitCodes:
         )
 
 
+#: Created by the first session of season 2. Remove this once it has been.
+_NOT_CREATED_YET = {("v2-watch.yml", "v2/data")}
+
+
 def test_every_push_with_retry_caller_path_resolves_in_the_repo():
     """A skipped path is now silent, so the paths themselves need a guard.
 
@@ -1367,6 +1371,8 @@ def test_every_push_with_retry_caller_path_resolves_in_the_repo():
     assert callers, "no workflow uses push-with-retry — has it been renamed?"
     for workflow, paths in callers:
         for path in paths.split():
+            if (workflow, path) in _NOT_CREATED_YET:
+                continue
             assert (REPO_ROOT / path).exists(), (
                 f"{workflow} stages {path!r}, which does not exist — the action "
                 "will skip it silently and the job will stay green"

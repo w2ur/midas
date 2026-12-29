@@ -1,0 +1,157 @@
+name: v2-watch
+
+# Season 2 looked at from outside: did the prices arrive, did the sessions take place,
+# does a character stay silent? `v2/watch.py` answers; this files what it says, one issue
+# per cause, updated while it lasts and closed when it is over. It also records a session
+# that did not take place, which nobody else can do.
+#
+# NOT IN SERVICE. The automatic triggers below are commented out until the first trial.
+# To put it in service, uncomment them, nothing else: tests/v2/test_watch.py reads them.
+#
+# Why four of them: a GitHub cron starts hours late, and one never set means silence. So
+# it also looks after each price collection (several a day, one started from outside
+# GitHub), and after each session, which closes at once what the session solved.
+on:
+  workflow_dispatch:
+  # TRIGGERS, begin
+  # schedule:
+  #   - cron: "47 13 * * 2,4,6"  # after 13:30 UTC, the end of a session's retries
+  # workflow_run:
+  #   workflows: ["fetch-ohlcv"]
+  #   types: [completed]
+  # push:
+  #   branches: [main]
+  #   paths: ["v2/data/**"]
+  # TRIGGERS, end
+
+permissions:
+  actions: write   # dispatch session-integrity on the commit this run pushes
+  contents: write  # record a missed session
+  issues: write
+
+concurrency:
+  group: v2-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Record HEAD before writing
+        id: before
+        if: always()
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # What the last runs of a session wrote about their own failures, if anything. Its
+      # absence is normal; that it could not be read is not, and fails the job.
+      - name: Read what the session left
+        id: left
+        run: |
+          set -euo pipefail
+          branch=claude/midas-v2-progress
+          if [[ -n "$(git ls-remote origin "refs/heads/$branch")" ]]; then
+            git fetch -q --depth=1 origin "$branch"
+            git show FETCH_HEAD:progress.json > "$RUNNER_TEMP/progress.json"
+            echo "option=--progress $RUNNER_TEMP/progress.json" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Look
+        id: look
+        env:
+          OPTION: ${{ steps.left.outputs.option }}
+        run: |
+          set -euo pipefail
+          # Two words or none, written above: splitting it is meant.
+          python v2/watch.py --record $OPTION > "$RUNNER_TEMP/causes.jsonl"
+          cat "$RUNNER_TEMP/causes.jsonl"
+          while IFS= read -r line; do
+            cause=$(jq -r .cause <<<"$line")
+            details=$(jq -r .details <<<"$line")
+            {
+              echo "$cause=$(jq -r 'if .open then "failure" else "success" end' <<<"$line")"
+              echo "${cause}_state=$(cksum <<<"$details" | tr ' ' -)"
+              echo "${cause}_details<<WATCH_EOF"
+              printf '%s\n' "$details"
+              echo "WATCH_EOF"
+            } >> "$GITHUB_OUTPUT"
+          done < "$RUNNER_TEMP/causes.jsonl"
+
+      - name: Publish the missed sessions
+        uses: ./.github/actions/push-with-retry
+        with:
+          paths: v2/data
+          message: "chore(v2): record a missed session"
+
+      - name: Prices that have not arrived
+        if: always() && steps.look.outputs.prices != ''
+        uses: ./.github/actions/failure-issue
+        with:
+          outcome: ${{ steps.look.outputs.prices }}
+          state: ${{ steps.look.outputs.prices_state }}
+          title: "season 2: the prices of a day have not arrived"
+          details: ${{ steps.look.outputs.prices_details }}
+          body: |
+            The daily prices of our own names are missing. No session can be played on
+            that day without them. Names we do not use are not counted here: an issue
+            of `fetch-ohlcv` alone does not concern season 2.
+
+            Start the collection by hand: `gh workflow run fetch-ohlcv.yml --ref main`,
+            with `-f close_run=us` for the US prices of today. This issue closes by
+            itself once they are in.
+
+      - name: Sessions that did not take place
+        if: always() && steps.look.outputs.missed != ''
+        uses: ./.github/actions/failure-issue
+        with:
+          outcome: ${{ steps.look.outputs.missed }}
+          state: ${{ steps.look.outputs.missed_state }}
+          title: "season 2: a session did not take place"
+          details: ${{ steps.look.outputs.missed_details }}
+          body: |
+            The last session was not published before the end of its retries (13:30 UTC
+            the next day). It is recorded as missed and is not played afterwards: the
+            holdings stay as they were and count in the score.
+
+            What to check is the cause given below. With no trace at all: is the session
+            timer still set, and was the account at its limit? This issue closes by
+            itself when a session is played again.
+
+      - name: Characters that stay silent
+        if: always() && steps.look.outputs.silent != ''
+        uses: ./.github/actions/failure-issue
+        with:
+          outcome: ${{ steps.look.outputs.silent }}
+          state: ${{ steps.look.outputs.silent_state }}
+          title: "season 2: a character has been absent twice in a row"
+          details: ${{ steps.look.outputs.silent_details }}
+          body: |
+            The contest goes on without it. Its services and models are in
+            `v2/config.json`: a model withdrawn there is replaced by changing that file.
+            This issue closes by itself when it plays again.
+
+      - name: Report outcome
+        if: always()
+        uses: ./.github/actions/failure-issue
+        with:
+          outcome: ${{ job.status }}
+          title: "season 2: nobody could check the sessions"
+          body: |
+            `v2-watch` failed: it could not read the prices or the record, or could not
+            publish a missed session. Until it works again, a missing session raises no
+            alert. The run says where it stopped.
+
+      - name: Dispatch session-integrity on the commit this run pushed
+        if: always()
+        uses: ./.github/actions/dispatch-session-integrity
+        with:
+          before: ${{ steps.before.outputs.sha }}

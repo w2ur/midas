@@ -1,0 +1,39 @@
+name: v2-collect
+
+# A session of season 2 that finds no prices starts the collection again the same evening.
+# It has no right to start a workflow, only to push a branch, so it pushes this one and
+# this starts `fetch-ohlcv`. The branch is never merged.
+#
+# NOT IN SERVICE. The automatic trigger is commented out until the first trial. To put it
+# in service, uncomment it, nothing else: tests/v2/test_watch.py reads it. A push runs the
+# copy of this file that is in the pushed commit, which is the one of `main`.
+on:
+  workflow_dispatch:
+  # TRIGGERS, begin
+  # push:
+  #   branches: ["claude/midas-v2-prices"]
+  # TRIGGERS, end
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The evening pass asks for today's US prices. The full one stops at yesterday: it is
+      # the right one after midnight UTC, and for cryptocurrencies.
+      - name: Start the collection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ github.event.head_commit.message }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$ASKED" == "collect prices: us close"* ]]; then
+            gh workflow run fetch-ohlcv.yml --repo "$REPO" --ref main -f close_run=us
+          else
+            gh workflow run fetch-ohlcv.yml --repo "$REPO" --ref main
+          fi
