@@ -10,7 +10,7 @@ import { tally, winners, type Season, type Week } from "./data";
 import { forced } from "./tell";
 import { pct, price, reason, usd } from "./words";
 
-export interface Story { title: string; text: string[] }
+export interface Story { title: string; text: string[]; /** followed by the chart of the week's fees */ fees?: true }
 export interface Mover { name: string; change: number; owners: string[] }
 export interface Edition { photo: { loser: string; sad: boolean; machine: string; caption: string }; headline: string; standfirst: string; lead: string[]; rows: { id: string; week: number; total: number; fees: number }[]; up: Mover[]; down: Mover[]; stories: Story[]; interview: Story; notices: string[] }
 
@@ -37,7 +37,7 @@ export function edition(season: Season, w: Week, l: Lang): Edition {
     : n.ai === 0 ? say("Débâcle : aucune IA ne bat sa machine", "Rout: not one AI beats its machine")
     : n.machines === 0 ? say("Séisme : les machines n’ont rien gagné", "Shock: the machines won nothing")
     : n.machines > n.ai ? say(`${NUM.fr[n.machines]} IA ${n.machines === 1 ? "battue" : "battues"} par des machines sans cervelle`, `${NUM.en[n.machines]} ${n.machines === 1 ? "AI" : "AIs"} beaten by brainless machines`)
-    : say(`L’intelligence l’emporte, ${n.ai} à ${n.machines}. Les experts vérifient`, `Intelligence wins ${n.ai} to ${n.machines}. Experts are checking`);
+    : say(`L’intelligence l’emporte, ${n.ai}\u00a0à\u00a0${n.machines}. Les experts vérifient`, `Intelligence wins ${n.ai} to ${n.machines}. Experts are checking`);
   const beaten = won[worst.c] === worst.m;
   const standfirst = [
     n.ai === 0 ? "" : n.ai < n.machines ? say(`${N(best.c)} sauve l’honneur contre ${N(best.m)}.`, `${N(best.c)} saves face against ${N(best.m)}.`)
@@ -63,6 +63,7 @@ export function edition(season: Season, w: Week, l: Lang): Edition {
   const stories: Story[] = [];
   const paid = [...CHARACTERS, ...MACHINES].map((id) => ({ id, fee: w.fees[id] ?? 0 })).sort((a, b) => b.fee - a.fee), sum = paid.reduce((s, x) => s + x.fee, 0);
   if (sum > 0) stories.push({
+    fees: true,
     title: say(["Les frais, seul secteur en croissance", "Les frais ne connaissent pas la crise", "Les frais se portent bien, merci"][k % 3], ["Fees, the only growing industry", "Fees know no crisis", "Fees are doing well, thank you"][k % 3]),
     text: [say(`Les douze participants ont versé ${usd(sum, l, 2)} de frais cette semaine. ${N(paid[0].id)} en a payé ${usd(paid[0].fee, l, 2)} à lui seul. ${paid.at(-1)!.fee === 0 ? `${list(paid.filter((x) => x.fee === 0).map((x) => N(x.id)), l)} n’${paid.filter((x) => x.fee === 0).length > 1 ? "ont" : "a"} rien payé, faute d’avoir rien acheté ni vendu.` : "La Pince a été prévenue."}`, `The twelve players paid ${usd(sum, l, 2)} in fees this week. ${N(paid[0].id)} alone paid ${usd(paid[0].fee, l, 2)}. ${paid.at(-1)!.fee === 0 ? `${list(paid.filter((x) => x.fee === 0).map((x) => N(x.id)), l)} paid nothing, having bought and sold nothing.` : "The Penny-Pincher has been informed."}`)],
   });

@@ -1,0 +1,26 @@
+---
+// Two lines, or more, over the days of the season. The text is HTML, so it keeps its size
+// whatever the width. Pointing at a day puts that day's figures in the heading.
+import type { Lang } from "../people";
+import { axis } from "../chart";
+import { pct, shortDay } from "../words";
+interface Props { lang: Lang; days: string[]; series: { name: string; values: number[]; machine?: boolean }[]; /** the figures the scale must hold, when several charts share it */ scale?: number[]; tall?: boolean }
+const { lang, days, series, scale = series.flatMap((s) => s.values), tall = false } = Astro.props;
+const { lo, hi, ticks } = axis(scale);
+const y = (v: number) => ((hi - v) / (hi - lo)) * 100, x = (i: number) => (i / Math.max(1, days.length - 1)) * 100;
+const round = (n: number) => Math.round(n * 100) / 100;
+const last = days.length - 1, when = `${shortDay(days[0], lang)}`;
+---
+<div class:list={["ln", tall && "tall"]} data-days={JSON.stringify(days.map((d) => shortDay(d, lang)))}>
+  <ul class="lk">{series.map((s) => <li class={s.machine ? "m" : "a"}><i></i><span>{s.name}</span><b data-values={JSON.stringify(s.values.map((v) => pct(v, lang)))}>{pct(s.values[last], lang)}</b></li>)}</ul>
+  <div class="plot">
+    {ticks.map((k) => <span class:list={["tk", k === 0 && "zero"]} style={`top:${round(y(k))}%`}><em>{pct(k, lang, Number.isInteger(k) ? 0 : 1)}</em></span>)}
+    <div class="area">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={series.map((s) => `${s.name} ${pct(s.values[last], lang)}`).join(", ")}>
+        {[...series].reverse().map((s) => <polyline class={s.machine ? "m" : "a"} vector-effect="non-scaling-stroke" points={s.values.map((v, i) => `${round(x(i))},${round(y(v))}`).join(" ")} />)}
+      </svg>
+      <u hidden></u>
+    </div>
+  </div>
+  <p class="xs"><span>{when}</span><span>{shortDay(days[last], lang)}</span></p>
+</div>

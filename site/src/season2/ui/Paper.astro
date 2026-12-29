@@ -1,9 +1,11 @@
 ---
 import Layout from "./Layout.astro";
 import Fig from "./Fig.astro";
-import { DUELS, nameOf, type Lang } from "../people";
+import Lines from "./Lines.astro";
+import { CHARACTERS, DUELS, MACHINES, company, nameOf, type Lang } from "../people";
 import type { Season, Week } from "../data";
 import { edition } from "../news";
+import { mean } from "../chart";
 import { link, PAPER_NAME } from "../links";
 import { dayMonth, longDay, pct, ty, usd } from "../words";
 interface Props { lang: Lang; season: Season; week?: Week; /** the address without a week shows the latest edition */ latest?: boolean }
@@ -12,7 +14,21 @@ const fr = lang === "fr", t = (a: string, b: string) => ty(fr ? a : b, lang);
 const e = week && edition(season, week, lang);
 const others = season.weeks.filter((w) => w.score && w !== week);
 const when = week ? (season.trial ? t(`Numéro d’essai, ${longDay(week.days[2], lang)}`, `Trial issue, ${longDay(week.days[2], lang)}`) : t(`Numéro ${week.n}, ${longDay(week.days[2], lang)}`, `Issue ${week.n}, ${longDay(week.days[2], lang)}`)) : "";
-const machine = new Set(Object.values(DUELS));
+const machine = new Set(MACHINES);
+
+// The charts. Dark ink is always an AI character, blue always a machine.
+const points = season.sound && week ? week.points : [], days = points.map((p) => p.day);
+const run = (id: string) => points.map((p) => p.values[id]);
+const averages = [Object.keys(DUELS), MACHINES].map((ids) => points.map((p) => mean(ids.map((id) => p.values[id]))));
+const [ai, brainless] = averages.map((a) => Math.round((a.at(-1) ?? 0) * 100));
+const ahead = ai === brainless ? t("En moyenne, égalité parfaite", "On average, a perfect tie") : ai > brainless ? t("En moyenne, les IA mènent", "On average, the AIs lead") : t("En moyenne, les machines mènent", "On average, the machines lead");
+const scale = Object.entries(DUELS).flatMap(([c, m]) => [...run(c), ...run(m)]);
+const paid = (e?.rows ?? []).filter((r) => r.fees > 0).sort((a, b) => b.fees - a.fees), most = paid[0]?.fees ?? 1;
+const books = season.sound && week?.board ? CHARACTERS.map((c) => {
+  const held = week.board!.holdings[c], cash = week.board!.cash[c], sum = held.reduce((a, h) => a + h.value, 0);
+  return { c, share: Math.max(0, Math.min(100, (sum / (sum + cash)) * 100)), top: held[0] };
+}).sort((a, b) => b.share - a.share) : [];
+const swing = Math.max(1, ...[...(e?.up ?? []), ...(e?.down ?? [])].map((m) => Math.abs(m.change)));
 ---
 <Layout lang={lang} page="paper" of={latest ? undefined : week?.slug} paper title={e ? `${e.headline}, ${PAPER_NAME}` : PAPER_NAME} description={e ? ty(e.standfirst, lang) : t("La presse financière d’un monde où tout est faux, sauf les prix.", "The financial press of a world where everything is fake except the prices.")}>
   <main id="main">
@@ -22,23 +38,46 @@ const machine = new Set(Object.values(DUELS));
       <div class="top">
         <h1>{ty(e.headline, lang)}</h1>
         <div><p class="std">{ty(e.standfirst, lang)}</p>{e.lead.map((x) => <p>{ty(x, lang)}</p>)}
-          <figure><div><Fig id={e.photo.loser} mood={e.photo.sad ? "lose" : "calm"} /><Fig id={e.photo.machine} /></div><figcaption>{ty(e.photo.caption, lang)}</figcaption></figure></div>
+          {points.length > 1 && <section class="ch"><h2>{ahead}</h2><p class="key">{t("Gain moyen des cinq IA et des cinq machines depuis le départ.", "Average return of the five AIs and the five machines since the start.")}</p>
+            <Lines lang={lang} days={days} tall series={[{ name: t("Les cinq IA", "The five AIs"), values: averages[0] }, { name: t("Les cinq machines", "The five machines"), values: averages[1], machine: true }]} /></section>}</div>
         <div class="side"><h2>{t("Les résultats", "The results")}</h2>
           <table class="rk"><thead><tr><th scope="col"><span class="vh">{t("Participant", "Player")}</span></th><th scope="col">{t("Semaine", "Week")}</th><th scope="col">{t("Saison", "Season")}</th><th scope="col">{t("Frais", "Fees")}</th></tr></thead>
             <tbody>{e.rows.map((r) => <tr class={machine.has(r.id) ? "mac" : ""}><td>{nameOf(r.id, lang)}</td><td>{pct(r.week, lang)}</td><td>{pct(r.total, lang)}</td><td>{usd(r.fees, lang, 2)}</td></tr>)}</tbody></table>
           <p class="key">{t("En italique, les machines.", "Machines in italics.")}</p></div>
       </div>
+      {points.length > 1 && <section class="band"><h2>{t("Les cinq duels, jour après jour", "The five duels, day by day")}</h2><p class="key">{t("Gain de chacun depuis le départ, tous à la même échelle.", "Each one’s return since the start, all on the same scale.")}</p>
+        <div class="five">{Object.entries(DUELS).map(([c, m]) => <Lines lang={lang} days={days} scale={scale} series={[{ name: nameOf(c, lang), values: run(c) }, { name: nameOf(m, lang), values: run(m), machine: true }]} />)}</div>
+        <details><summary>{t("Tous les chiffres, jour par jour", "Every figure, day by day")}</summary><div class="wide"><table class="rk"><thead><tr><th scope="col">{t("Jour", "Day")}</th>{[...CHARACTERS, ...MACHINES].map((id) => <th scope="col">{nameOf(id, lang)}</th>)}</tr></thead><tbody>{points.map((p) => <tr><td>{dayMonth(p.day, lang)}</td>{[...CHARACTERS, ...MACHINES].map((id) => <td>{pct(p.values[id], lang)}</td>)}</tr>)}</tbody></table></div></details>
+      </section>}
       <div class="cols">
         <article><h2>{t("Ce que les prix ont fait", "What prices did")}</h2><p>{week.n === 1 && !season.trial ? t("Les 69 valeurs de ce monde, de leur premier prix de la semaine à vendredi. Ces prix-là sont vrais.", "The 69 names of this world, from their first price of the week to Friday. These prices are real.") : t("Les 69 valeurs de ce monde, d’une semaine à l’autre. Ces prix-là sont vrais.", "The 69 names of this world, from one week to the next. These prices are real.")}</p>
-          {[{ h: t("En hausse", "Up"), rows: e.up }, { h: t("En baisse", "Down"), rows: e.down }].filter((g) => g.rows.length > 0).map((g) => <table class="rk mv"><thead><tr><th scope="col">{g.h}</th><th></th></tr></thead><tbody>{g.rows.map((m) => <tr><td>{ty(m.name, lang)}{m.owners.length > 0 && <small>{t(`Détenu par ${m.owners.join(", ")}`, `Held by ${m.owners.join(", ")}`)}</small>}</td><td>{pct(m.change, lang)}</td></tr>)}</tbody></table>)}
+          <ul class="bars mv">{[...e.up, ...[...e.down].reverse()].map((m) => <li><span>{ty(m.name, lang)}{m.owners.length > 0 && <small>{t(`Détenu par ${m.owners.join(", ")}`, `Held by ${m.owners.join(", ")}`)}</small>}</span><b>{pct(m.change, lang)}</b><i class={m.change < 0 ? "dn" : "up"}><i style={`width:${(Math.abs(m.change) / swing) * 50}%`}></i></i></li>)}</ul>
         </article>
-        {e.stories.map((s) => <article><h2>{ty(s.title, lang)}</h2>{s.text.map((x) => <p>{ty(x, lang)}</p>)}</article>)}
+        {books.length > 0 && <article><h2>{t("Où est leur argent", "Where their money is")}</h2><p>{t("La part placée de chaque portefeuille, vendredi, et sa plus grosse ligne. Le reste dort.", "The invested part of each book on Friday, and its largest holding. The rest sleeps.")}</p>
+          <ul class="bars">{books.map((b) => <li><span>{nameOf(b.c, lang)}{b.top && <small>{ty(company(b.top.ticker, lang), lang)}</small>}</span><b>{pct(b.share, lang, 0).replace("+", "")}</b><i class="box"><i style={`width:${b.share}%`}></i></i></li>)}</ul></article>}
+        {e.stories.map((s) => <article><h2>{ty(s.title, lang)}</h2>{s.text.map((x) => <p>{ty(x, lang)}</p>)}
+          {s.fees && <><p class="key">{t("Frais de la semaine. En bleu, les machines.", "Fees of the week. Machines in blue.")}</p><ul class="bars">{paid.map((r) => <li class={machine.has(r.id) ? "m" : ""}><span>{nameOf(r.id, lang)}</span><b>{usd(r.fees, lang, 2)}</b><i><i style={`width:${(r.fees / most) * 100}%`}></i></i></li>)}</ul></>}</article>)}
+        <article class="photo"><figure><div><Fig id={e.photo.loser} mood={e.photo.sad ? "lose" : "calm"} /><Fig id={e.photo.machine} /></div><figcaption>{ty(e.photo.caption, lang)}</figcaption></figure></article>
         <article class="fix"><h2>{ty(e.interview.title, lang)}</h2>{e.interview.text.map((x) => <p>{ty(x, lang)}</p>)}</article>
         {e.notices.length > 0 && <article><h2>{t("Avis", "Notices")}</h2>{e.notices.map((x) => <p>{ty(x, lang)}</p>)}</article>}
         <article><h2>{t("Au kiosque", "At the newsstand")}</h2>
-          <p>{t("Ce journal est composé par un programme à partir du registre de la saison. Aucune IA ne l’écrit, et il n’invente donc rien, sauf les machines interrogées.", "This paper is assembled by a program from the season’s ledger. No AI writes it, so it invents nothing, except the interviews with machines.")}</p>
+          <p>{t("Ce journal est composé par un programme à partir du registre de la saison. Aucune IA ne l’écrit, et il n’invente donc rien, sauf les entretiens et les légendes.", "This paper is assembled by a program from the season’s ledger. No AI writes it, so it invents nothing, except the interviews and the captions.")}</p>
           <p class="links">{week.sessions.map((s) => <a href={link("episode", lang, s.day)}>{t(`Épisode du ${dayMonth(s.day, lang)}`, `Episode of ${dayMonth(s.day, lang)}`)}</a>)}{others.map((w) => <a href={link("paper", lang, w.slug)}>{t(`Numéro ${w.n}`, `Issue ${w.n}`)}</a>)}</p></article>
       </div>
     </>}
   </main>
 </Layout>
+<script is:inline>
+  // Pointing at a day puts that day's figures in the heading of the chart.
+  document.querySelectorAll(".ln").forEach(function (box) {
+    var days = JSON.parse(box.dataset.days), area = box.querySelector(".area"), line = area.querySelector("u"), end = box.querySelector(".xs span:last-child");
+    var cells = [].map.call(box.querySelectorAll("b[data-values]"), function (b) { return { b: b, v: JSON.parse(b.dataset.values) }; });
+    var show = function (i, on) {
+      cells.forEach(function (c) { c.b.textContent = c.v[i]; });
+      end.textContent = days[i]; line.hidden = !on; line.style.left = (i / Math.max(1, days.length - 1)) * 100 + "%";
+    };
+    var at = function (e) { var r = area.getBoundingClientRect(); show(Math.max(0, Math.min(days.length - 1, Math.round(((e.clientX - r.left) / r.width) * (days.length - 1)))), true); };
+    area.addEventListener("pointermove", at); area.addEventListener("pointerdown", at);
+    ["pointerleave", "pointercancel"].forEach(function (k) { area.addEventListener(k, function () { show(days.length - 1, false); }); });
+  });
+</script>

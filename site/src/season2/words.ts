@@ -36,6 +36,8 @@ export const weekday = (day: string, l: Lang): string => {
   return w[0].toUpperCase() + w.slice(1);
 };
 export const dayMonth = (day: string, l: Lang): string => say(day, l, { day: "numeric", month: "long" });
+/** For the foot of a chart. */
+export const shortDay = (day: string, l: Lang): string => say(day, l, { day: "numeric", month: "short" });
 export const longDay = (day: string, l: Lang): string => say(day, l, { day: "numeric", month: "long", year: "numeric" });
 
 /**

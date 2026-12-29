@@ -13,7 +13,7 @@ Static site for `midas.revah.paris` — the public storytelling layer of the Mid
   - `data.ts` replays the ledger and compares the result with the scores saved in it. When the two differ, holdings are hidden and the saved scores stay.
   - The trial week is shown until `v2/data/season-2/sessions/` exists. `MIDAS_SEASON=<folder> npm run build` shows another season, a rehearsal for instance.
   - `picks.json` holds what a person chose for a week: the line at the top, the quarrel of each evening and its title. Without an entry the program picks: the week's last speaks.
-  - `news.ts` writes The Fictional Times from the ledger, with fixed sentences and no AI.
+  - `news.ts` writes The Fictional Times from the ledger, with fixed sentences and no AI. Its charts (`chart.ts`, `ui/Lines.astro`) use one point per weekday, the figure of that evening; an issue already printed never changes.
   - `rules.fr.md` translates the rules; a test holds it to the same figures.
 - **Season 1**, finished, starts at `/season-1` and keeps every address it ever had. The rest of this file is about it.
 

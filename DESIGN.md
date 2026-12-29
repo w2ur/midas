@@ -32,6 +32,8 @@ The Fictional Times: ground `#f7bfc8`, ink `#1f0d12`, secondary `#5a2f39`; in th
 
 `site/tests/season2.test.ts` holds these pairs to a contrast of 4.5.
 
+Charts live in the newspaper only, the serious side of this world. Dark ink is always an AI character, blue (`#00616b`, in the dark `#3fa9b5`) always a machine; direction is shown by the side of the axis, never by a colour. One scale for charts side by side, zero always on it, the figures written above and the whole table one click away.
+
 ## Type
 
 | role | family | why |

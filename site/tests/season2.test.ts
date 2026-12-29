@@ -7,6 +7,7 @@ import { REASONS, reason, span, ty, pct } from "@/season2/words";
 import { DATA, bioBefore, build, calendar, ending, exchange, inLang, lineOf, load, moods, pickOf, tally, winners } from "@/season2/data";
 import { edition, movers } from "@/season2/news";
 import { asked, forced, happened } from "@/season2/tell";
+import { axis, mean } from "@/season2/chart";
 import { figure } from "@/season2/figures.mjs";
 import { PATHS, link } from "@/season2/links";
 import { contrast } from "./helpers/contrast";
@@ -109,9 +110,10 @@ describe("what the trial week never showed", () => {
     }
   });
   it("prints the same issue once the next week has begun", () => {
-    const events = raw(), more = [...events, { kind: "freeze", day: "2026-12-18", ticker: "SOL-USD", why: "x" }, { kind: "close", day: "2026-12-20", closes: { "BTC-USD": 1 } }];
+    const events = raw(), more = [...events, { kind: "freeze", day: "2026-12-18", ticker: "SOL-USD", why: "x" }, { kind: "close", day: "2026-12-18", closes: { "BTC-USD": 1 } }];
     const [a, b] = [events, more].map((x) => { const s = build("season-2", x, []); return edition(s, s.weeks[0], "en"); });
     expect(b).toEqual(a);
+    expect(build("season-2", more, []).weeks[0].points).toEqual(build("season-2", events, []).weeks[0].points);
     expect([...a.up, ...a.down].some((m) => m.owners.length > 0)).toBe(true);
   });
   it("counts what follows a week’s score in the next week", () => {
@@ -184,6 +186,41 @@ describe("words", () => {
   });
 });
 
+describe("the charts of the newspaper", () => {
+  it("run from zero to the judged figures, one point per weekday", () => {
+    const w = trial.weeks[0], days = w.points.map((p) => p.day);
+    expect(days).toEqual(["2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]);
+    for (const id of [...CHARACTERS, ...MACHINES]) {
+      expect(w.points[0].values[id], id).toBeCloseTo(0, 6);
+      expect(w.points.at(-1)!.values[id], id).toBeCloseTo(w.score!.season_score[id], 6);
+    }
+  });
+  it("agree with the board each episode shows", () => {
+    // The trial's sessions sat before the open: Wednesday's shows Tuesday evening's figures.
+    // The season's sit after the close, on the evening's own (see the live test below).
+    const s = trial.sessions[1], p = trial.weeks[0].points.find((x) => x.day === "2026-12-15")!;
+    const stocks = CHARACTERS.filter((c) => !s.board!.holdings[c].some((h) => h.ticker.endsWith("-USD")));
+    expect(stocks.length).toBeGreaterThan(3);
+    for (const c of stocks) expect(p.values[c]).toBeCloseTo(s.board!.score[c], 6);
+  });
+  it("keep the evening’s figure when the night’s cryptocurrencies arrive", () => {
+    const open = { kind: "open", capital: 10_000, accounts: ["satoshi"] };
+    const events = [open, { kind: "close", day: "2027-02-01", part: "crypto", closes: { "BTC-USD": 100 } },
+      { kind: "fill", account: "satoshi", id: "a", day: "2027-02-02", side: "BUY", ticker: "BTC-USD", shares: 50, price: 100, amount: 5000, fee: 0 },
+      { kind: "close", day: "2027-02-02", part: "crypto", closes: { "BTC-USD": 110 } }, { kind: "close", day: "2027-02-03", part: "stocks", closes: {} }, { kind: "close", day: "2027-02-03", part: "crypto", closes: { "BTC-USD": 200 } },
+      { kind: "score", week: 1, day: "2027-02-05", values: { satoshi: 15_000 }, week_score: {}, season_score: { satoshi: 50 }, duels: {}, ranking: [], forfeit: {} }];
+    expect(build("season-2", events, []).weeks[0].points.map((p) => [p.day, p.values.satoshi])).toEqual([["2027-01-29", 0], ["2027-02-01", 0], ["2027-02-02", 5], ["2027-02-03", 5], ["2027-02-05", 50]]);
+  });
+  it("keep every figure and zero inside the scale, with few round marks", () => {
+    for (const v of [[0], [7.24, -5.7], [0.03, 0.01], [-40, -2], [310, -80], [5, -5], [1e-9]]) {
+      const { lo, hi, ticks } = axis(v);
+      expect(lo).toBeLessThanOrEqual(Math.min(0, ...v)); expect(hi).toBeGreaterThanOrEqual(Math.max(...v) - 1e-6);
+      expect(hi).toBeGreaterThan(lo); expect(ticks).toContain(0); expect(ticks.length).toBeLessThanOrEqual(6);
+    }
+    expect(mean([1, 2, 6])).toBe(3);
+  });
+});
+
 describe("The Fictional Times", () => {
   it("prints the ledger’s figures, in both languages, whatever the result", () => {
     const w = trial.weeks[0];
@@ -241,6 +278,6 @@ describe("the pages", () => {
       for (const s of sets) for (const [a, b] of names) expect(contrast(full(a.startsWith("--") ? s[a] ?? sets[0][a] : a), full(s[b] ?? sets[0][b])), `${file} ${a} on ${b}`).toBeGreaterThanOrEqual(4.5);
     };
     pairs("comic.css", [["--t", "--g"], ["#111111", "--p"], ["--m", "--p"], ["#a3210f", "--p"]]);
-    pairs("paper.css", [["--i", "--g"], ["--m", "--g"]]);
+    pairs("paper.css", [["--i", "--g"], ["--m", "--g"], ["--b", "--g"]]);
   });
 });

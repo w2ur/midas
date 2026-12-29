@@ -32,7 +32,9 @@ export interface Session {
   orders: Act[]; since: Act[]; board: Board | null;
 }
 export interface Score { week: number; day: string; week_score: Record<string, number>; season_score: Record<string, number>; duels: Record<string, string | null>; ranking: string[]; forfeit: { first: string; last: string } }
-export interface Week { n: number; slug: string; days: string[]; sessions: Session[]; score: Score | null; acts: Act[]; /** the books when the week was judged */ board: Board | null; closes: { before: Record<string, number>; after: Record<string, number> }; /** divided this week: their two closes are not in the same unit */ divided: string[]; fees: Record<string, number>; bio: Bio | null }
+export interface Week { n: number; slug: string; days: string[]; sessions: Session[]; score: Score | null; acts: Act[]; /** the books when the week was judged */ board: Board | null; /** day by day, from the start to the day it was judged */ points: Point[]; closes: { before: Record<string, number>; after: Record<string, number> }; /** divided this week: their two closes are not in the same unit */ divided: string[]; fees: Record<string, number>; bio: Bio | null }
+/** What each account has gained since the start, in percent, at the end of a weekday. */
+export interface Point { day: string; values: Record<string, number> }
 export interface Season { id: string; trial: boolean; start: string; end: string; weeks: Week[]; sessions: Session[]; board: Board | null; sound: boolean; freezes: { ticker: string; day: string; week: number }[] }
 
 type Event = Record<string, any>;
@@ -71,6 +73,14 @@ export function build(id: string, events: Event[], records: Event[]): Season {
   const accounts: string[] = events.find((e) => e.kind === "open")?.accounts ?? [];
   const book = Object.fromEntries(accounts.map((a) => [a, { cash: capital, counted: capital, fees: 0, held: {} as Record<string, { n: number; cost: number }> }]));
   let closes: Record<string, number> = {}, sound = true;
+  const points: Point[] = [];
+  // One point per weekday: the evening's, the one its episode shows. The cryptocurrencies of
+  // that day, settled in the night, count in the next point. The judged figure replaces Friday's.
+  const mark = (day: string, values: Record<string, number>, judged = false): void => {
+    if (accounts.length === 0 || [0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())) return;
+    if (points.at(-1)?.day === day) { if (!judged) return; points.pop(); }
+    points.push({ day, values });
+  };
   const boards: Record<number, Board | null> = {};
   const closesAt: Record<number, Record<string, number>> = {};
   const freezes: Season["freezes"] = [], divided: { t: string; week: number }[] = [], scores: Score[] = [], acts: (Act & { week: number })[] = [];
@@ -130,6 +140,7 @@ export function build(id: string, events: Event[], records: Event[]): Season {
       closes = { ...closes, ...e.closes };
       // Week 1 starts from the first price each name has: stocks have none the day before.
       if (scores.length === 0) closesAt[0] = { ...e.closes, ...closesAt[0] };
+      mark(e.day, board()?.score ?? {});
     }
     else if (e.kind === "release") { if ("price" in e) closes = { ...closes, [e.ticker]: e.price }; }
     else if (e.kind === "freeze") freezes.push({ ticker: e.ticker, day: e.day, week: counted() });
@@ -140,6 +151,7 @@ export function build(id: string, events: Event[], records: Event[]): Season {
       }
       closesAt[e.week] = closes;
       boards[e.week] = board();
+      mark(e.day, e.season_score, true);
       scores.push(e as unknown as Score);
     } else if (["order", "refuse", "expire", "stop"].includes(e.kind)) act();
 
@@ -155,12 +167,14 @@ export function build(id: string, events: Event[], records: Event[]): Season {
     }
   });
 
+  // Everyone leaves from zero, on the last weekday before the first session.
+  if (points.length > 0 && points[0].day >= start) points.unshift({ day: addDays(start, -3), values: Object.fromEntries(accounts.map((a) => [a, 0])) });
   const weeks: Week[] = Array.from({ length: count }, (_, k) => {
     const n = k + 1, mine = scores.find((s) => s.week === n) ?? null, monday = addDays(start, 7 * k);
     const inWeek = acts.filter((a) => a.week === n);
     return {
       n, slug: id === "trial" ? "trial" : `week-${n}`, days: [monday, addDays(monday, 2), addDays(monday, 4)],
-      sessions: sessions.filter((s) => s.week === n), score: mine, acts: inWeek, board: boards[n] ?? null,
+      sessions: sessions.filter((s) => s.week === n), score: mine, acts: inWeek, board: boards[n] ?? null, points: mine ? points.filter((p) => p.day <= mine.day) : [],
       closes: { before: closesAt[k] ?? {}, after: closesAt[n] ?? {} },
       divided: divided.filter((d) => d.week === n).map((d) => d.t),
       fees: Object.fromEntries(accounts.map((a) => [a, inWeek.reduce((t, x) => t + (x.kind === "fill" && x.account === a ? x.fee ?? 0 : 0), 0)])),
