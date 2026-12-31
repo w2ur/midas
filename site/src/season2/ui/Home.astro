@@ -28,9 +28,13 @@ const n = score ? tally(winners(score, duels)) : null;
 const sore = score && evening ? Object.entries(DUELS).filter(([c]) => c !== line?.by && thought(evening, c, lang)).sort(([a, x], [b, y]) => score[a] - score[x] - (score[b] - score[y]))[0]?.[0] : undefined;
 const refusal = held(week).flatMap((s) => s.orders.filter((a) => a.kind === "refuse" && a.ticker && why(s, a, lang)).map((a) => ({ s, a }))).at(-1);
 const total = season.board, settled: readonly string[] = season.weeks.map((w) => w.score).filter(Boolean).at(-1)?.ranking ?? CHARACTERS;
-// Tonight's figures in tonight's order; the last saved ranking only decides a tie.
-const ranking = total ? [...settled].sort((a, b) => total.score[b] - total.score[a]) : [];
 const bio = week.bio, bioOn = bio && season.sessions.find((s) => s.bios.includes(bio));
+// Tonight's figures in tonight's order; the last saved ranking only decides a tie.
+// Before the first trade everyone stands at zero: there is nothing to rank yet.
+const apart = total && new Set(CHARACTERS.map((c) => total.score[c])).size > 1;
+// Alone on its row, the ranking takes the next panel beside it.
+const alone = Boolean(apart) && !(bio && bioOn);
+const ranking = total && apart ? [...settled].sort((a, b) => total.score[b] - total.score[a]) : [];
 const over = season.id === "season-2" && !!season.weeks.at(-1)?.score;
 const machinesSay = !n ? "" : n.machines > n.ai
   ? t(`Rien. Aucune opinion. Elles ne parlent jamais, et elles mènent ${n.machines} à ${n.ai}.`, `Nothing. No opinion. They never speak, and they lead ${n.machines} to ${n.ai}.`)
@@ -71,12 +75,12 @@ const title = t("Cinq IA contre cinq machines sans cervelle", "Five AIs against 
     {n && <div class="p c5"><div class="cap"><h2>{t("Et les machines, qu’en disent-elles ?", "And what do the machines say?")}</h2></div><div class="mute">{MACHINES.map((m) => <Fig id={m} />)}</div><p>{machinesSay}</p></div>}
     {sore && evening && <div class="p c7"><div class="cap"><h2>{t(`Ce que ${nameOf(sore, lang)} n’a pas dit aux autres`, `What ${nameOf(sore, lang)} did not tell the others`)}</h2></div><Say who={sore} text={thought(evening, sore, lang)!} lang={lang} mood={mood[sore]} think /></div>}
 
-    {total && <div class="p c6"><div class="cap"><h2>{t("Le classement", "The ranking")}</h2><p>{t("Les cinq IA, plus deux trouble-fête sans adversaire, depuis le début. À droite, les frais payés.", "The five AIs, plus two troublemakers with no opponent, since the start. On the right, fees paid.")}</p></div>
+    {total && apart && <div class="p c6"><div class="cap"><h2>{t("Le classement", "The ranking")}</h2><p>{t("Les cinq IA, plus deux trouble-fête sans adversaire, depuis le début. À droite, les frais payés.", "The five AIs, plus two troublemakers with no opponent, since the start. On the right, fees paid.")}</p></div>
       <ol class="rank">{ranking.map((c, i) => <li><span>{i + 1}</span><Fig id={c} mood={i === 0 ? "win" : i === ranking.length - 1 ? "lose" : "calm"} /><strong>{nameOf(c, lang)}</strong><span>{pct(total.score[c], lang)}</span><span class="f">{usd(total.fees[c], lang, 2)}</span></li>)}</ol></div>}
     {bio && bioOn && <div class="p c6"><div class="cap"><h2>{t("Le gage du dernier", "The loser’s forfeit")}</h2><p>{t(`Chaque semaine, le premier réécrit la biographie du dernier. Voici ${nameOf(bio.of, lang)}, vu par ${nameOf(bio.by, lang)}.`, `Every week, the winner rewrites the loser’s biography. Here is ${nameOf(bio.of, lang)}, as told by ${nameOf(bio.by, lang)}.`)}</p></div>
       {bio.status === "published" ? <div class="id"><div class="fig"><Fig id={bio.of} mood="lose" /></div><p>{ty(inLang(bioOn, `bio:${bio.week}`, bio.text, bio.lang ?? "en", lang)!.text, lang)}</p></div> : <p>{ty(fr ? `Pas cette fois : ${reason(bio.why, lang)}.` : `Not this time: ${reason(bio.why, lang)}.`, lang)}</p>}</div>}
-    {refusal && <div class="p c7"><div class="cap"><h2>{t("Refusé", "Refused")}</h2><p>{ty(fr ? `${nameOf(refusal.a.account, lang)} : « ${asked(refusal.a, lang)} ». Refusé : ${reason(refusal.a.reason, lang)}. Et pourquoi ${company(refusal.a.ticker!, lang)} ?` : `${nameOf(refusal.a.account, lang)}: “${asked(refusal.a, lang)}”. Refused: ${reason(refusal.a.reason, lang)}. And why ${company(refusal.a.ticker!, lang)}?`, lang)}</p></div><Say who={refusal.a.account} text={why(refusal.s, refusal.a, lang)!} lang={lang} mood="lose" /></div>}
-    <div class:list={["p", refusal ? "c5" : ""]}><div class="cap"><h2>{season.trial ? t("La suite le 1er février", "To be continued on 1 February") : over ? t("C’est fini", "It is over") : t("La suite", "To be continued")}</h2></div>
+    {refusal && <div class:list={["p", alone ? "c6" : "c7"]}><div class="cap"><h2>{t("Refusé", "Refused")}</h2><p>{ty(fr ? `${nameOf(refusal.a.account, lang)} : « ${asked(refusal.a, lang)} ». Refusé : ${reason(refusal.a.reason, lang)}. Et pourquoi ${company(refusal.a.ticker!, lang)} ?` : `${nameOf(refusal.a.account, lang)}: “${asked(refusal.a, lang)}”. Refused: ${reason(refusal.a.reason, lang)}. And why ${company(refusal.a.ticker!, lang)}?`, lang)}</p></div><Say who={refusal.a.account} text={why(refusal.s, refusal.a, lang)!} lang={lang} mood="lose" /></div>}
+    <div class:list={["p", refusal ? (alone ? "" : "c5") : alone ? "c6" : ""]}><div class="cap"><h2>{season.trial ? t("La suite le 1er février", "To be continued on 1 February") : over ? t("C’est fini", "It is over") : t("La suite", "To be continued")}</h2></div>
       <p>{over ? t(`La saison s’est terminée le ${longDay(END, lang)}.`, `The season ended on ${longDay(END, lang)}.`) : t(`Dix semaines, du ${dayMonth(START, lang)} au ${longDay(END, lang)}. Un épisode le lundi, le mercredi et le vendredi soir. Les duels sont jugés le vendredi.`, `Ten weeks, from ${dayMonth(START, lang)} to ${longDay(END, lang)}. An episode on Monday, Wednesday and Friday evening. Duels are judged on Friday.`)}</p>
       <p><a class="more" href={link("paper", lang)}>{t(`Lire la presse : ${PAPER_NAME}`, `Read the press: ${PAPER_NAME}`)}</a></p></div>
   </main>
