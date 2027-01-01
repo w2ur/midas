@@ -107,7 +107,9 @@ def test_progress_passes_from_one_machine_to_the_next(machine, github):
     tip = a.save({"session": "s", "n": 1}, None, [], lambda: None)
     tip = a.save({"session": "s", "n": 2}, tip, [], lambda: None)
     assert b.progress() == (tip, {"session": "s", "n": 2})
-    assert git(github, "ls-tree", "-r", "--name-only", WORK) == "progress.json"
+    assert git(github, "ls-tree", "-r", "--name-only", WORK).split() == ["progress.json", "site/vercel.json"]
+    # Regression: 0af59945d, where every step of a session was a failed Vercel deployment.
+    assert json.loads(git(github, "show", f"{WORK}:site/vercel.json")) == {"git": {"deploymentEnabled": False}}
     b.save({"session": "s", "n": 3}, tip, [], lambda: None)
     with pytest.raises(Taken):
         a.save({"session": "s", "n": 4}, tip, [], lambda: None)
