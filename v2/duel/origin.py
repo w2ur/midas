@@ -24,6 +24,9 @@ WORK = "claude/midas-v2-progress"
 #: A push to this one starts the price collection again: `.github/workflows/v2-collect.yml`.
 ASK_PRICES = "claude/midas-v2-prices"
 _MAIN, _WORK, _ASKED = "refs/midas/main", "refs/midas/work", "refs/midas/asked"
+#: Vercel builds a preview of every branch from its `site/`. The work branch has none, so
+#: each step would be a failed deployment: this file, read from the commit pushed, stops it.
+_NO_SITE = {"site/vercel.json": b'{"git":{"deploymentEnabled":false}}\n'}
 WHO = {"NAME": "Claude", "EMAIL": "noreply@anthropic.com"}
 TRIES = 5
 #: No housekeeping behind our back: it repacks while the next command writes.
@@ -139,14 +142,14 @@ class Origin:
 
     def save(self, progress: Mapping, tip: str | None, sent: list[str], keep: Callable[[], None]) -> str:
         """Push `progress` on top of `tip`, and give the new tip. Its commit holds that
-        one file, so no workflow starts on it.
+        file and `_NO_SITE`: no workflow and no deployment starts on it.
 
         `sent` lists the commits pushed whose arrival is not known. `keep` writes it to
         disk before each push: a run that is cut, or gets no answer, then knows its own
         commit when it finds it there."""
         raw = (json.dumps(progress, allow_nan=False) + "\n").encode()
         for _ in range(2):
-            commit = self._commit(None, {"progress.json": raw}, f"progress: {progress['session']}",
+            commit = self._commit(None, {"progress.json": raw, **_NO_SITE}, f"progress: {progress['session']}",
                                   [tip] if tip else [])
             sent.append(commit)
             keep()
