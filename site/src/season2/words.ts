@@ -6,6 +6,7 @@ export function ty(s: string, l: Lang): string {
   if (l === "en") return curly;
   return curly
     // A translation sometimes keeps the English way of writing a figure.
+    .replace(/\$(\d+(?:,\d{3})*)(?:\.(\d+))?(?![\d,.]*\d)/g, (_, n, d) => `${n.replaceAll(",", "\u202f")}${d ? `,${d}` : ""}\u00a0$`)
     .replace(/(\d)\.(\d+)(?=[ \u00a0]?[%$])/g, "$1,$2")
     .replace(/(^|[\s(«])-(?=\d)/g, "$1−")
     .replace(/(\d)%/g, "$1\u00a0%")

@@ -8,7 +8,7 @@
 import { COMPANIES, DUELS, MACHINES, CHARACTERS, company, nameOf, type Both, type Lang } from "./people";
 import { tally, winners, type Season, type Week } from "./data";
 import { forced } from "./tell";
-import { pct, price, reason, usd } from "./words";
+import { dayMonth, pct, price, reason, usd } from "./words";
 
 export interface Story { title: string; text: string[]; /** followed by the chart of the week's fees */ fees?: true }
 export interface Mover { name: string; change: number; owners: string[] }
@@ -30,6 +30,10 @@ export function edition(season: Season, w: Week, l: Lang): Edition {
   const fr = l === "fr", say = (a: string, b: string) => (fr ? a : b), N = (id: string) => nameOf(id, l), k = w.n - 1;
   const score = w.score.week_score, total = w.score.season_score, won = winners(score, w.score.duels), n = tally(won), draws = 5 - n.ai - n.machines;
   const { first, last } = w.score.forfeit;
+  const level = (place: string[] | undefined, who: string): string => {
+    const others = (place ?? []).filter((c) => c !== who).map(N);
+    return others.length ? say(`, à égalité avec ${list(others, l)}, que le règlement départage`, `, level with ${list(others, l)}, split by the rules`) : "";
+  };
   const gaps = Object.entries(DUELS).map(([c, m]) => ({ c, m, gap: score[c] - score[m] })).sort((a, b) => a.gap - b.gap);
   const worst = gaps[0], best = gaps.at(-1)!;
 
@@ -49,7 +53,7 @@ export function edition(season: Season, w: Week, l: Lang): Edition {
 
   const fills = w.acts.filter((a) => a.kind === "fill"), bought = fills.filter((a) => a.side === "BUY" && !DUELS_BY_MACHINE.has(a.account));
   const lead = [
-    say(`Des sept personnages, ${N(first)} finit la semaine en tête, à ${pct(score[first], l)}. ${N(last)} ferme la marche, à ${pct(score[last], l)}${w.bio?.status === "published" ? ", et perd le droit d’écrire sa propre biographie" : ""}.`, `Of the seven characters, ${N(first)} ends the week in front, at ${pct(score[first], l)}. ${N(last)} brings up the rear at ${pct(score[last], l)}${w.bio?.status === "published" ? ", and loses the right to write its own biography" : ""}.`),
+    say(`Des sept personnages, ${N(first)} finit la semaine en tête, à ${pct(score[first], l)}${level(w.score.first, first)}. ${N(last)} ferme la marche, à ${pct(score[last], l)}${level(w.score.last, last)}${w.bio?.status === "published" ? ", et perd le droit d’écrire sa propre biographie" : ""}.`, `Of the seven characters, ${N(first)} ends the week in front, at ${pct(score[first], l)}${level(w.score.first, first)}. ${N(last)} brings up the rear at ${pct(score[last], l)}${level(w.score.last, last)}${w.bio?.status === "published" ? ", and loses the right to write its own biography" : ""}.`),
     worst.gap < 0 ? say(`L’écart le plus cruel sépare ${N(worst.c)} de ${N(worst.m)} : ${pct(score[worst.c], l)} contre ${pct(score[worst.m], l)}.`, `The cruellest gap lies between ${N(worst.c)} and ${N(worst.m)}: ${pct(score[worst.c], l)} against ${pct(score[worst.m], l)}.`) : "",
     draws > 0 ? say(`${draws === 1 ? "Un duel finit" : `${draws} duels finissent`} à égalité.`, `${draws === 1 ? "One duel ends" : `${draws} duels end`} level.`) : "",
   ].filter(Boolean);
@@ -95,7 +99,7 @@ export function edition(season: Season, w: Week, l: Lang): Edition {
 
   const notices: string[] = [];
   for (const s of w.sessions) {
-    if (s.status === "missed") notices.push(say(`Séance manquée : ${reason(s.why, l)}.`, `Session missed: ${reason(s.why, l)}.`));
+    if (s.status === "missed") notices.push(say(`Séance du ${dayMonth(s.day, l)} manquée : ${reason(s.why, l)}.`, `Session of ${dayMonth(s.day, l)} missed: ${reason(s.why, l)}.`));
     for (const [c, x] of Object.entries(s.characters)) if (x.status === "absent") notices.push(say(`${N(c)} était absent : ${reason(x.why, l)}.`, `${N(c)} was absent: ${reason(x.why, l)}.`));
     for (const p of s.posts) if (p.status === "removed") notices.push(say(`Un message de ${N(p.by)} n’a pas paru : ${reason(p.why, l)}.`, `A message by ${N(p.by)} was not printed: ${reason(p.why, l)}.`));
   }

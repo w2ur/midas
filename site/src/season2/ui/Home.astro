@@ -72,7 +72,7 @@ const title = t("Cinq IA contre cinq machines sans cervelle", "Five AIs against 
       </>;
     })}
 
-    {n && <div class="p c5"><div class="cap"><h2>{t("Et les machines, qu’en disent-elles ?", "And what do the machines say?")}</h2></div><div class="mute">{MACHINES.map((m) => <Fig id={m} />)}</div><p>{machinesSay}</p></div>}
+    {n && <div class:list={["p", sore && evening ? "c5" : ""]}><div class="cap"><h2>{t("Et les machines, qu’en disent-elles ?", "And what do the machines say?")}</h2></div><div class="mute">{MACHINES.map((m) => <Fig id={m} />)}</div><p>{machinesSay}</p></div>}
     {sore && evening && <div class="p c7"><div class="cap"><h2>{t(`Ce que ${nameOf(sore, lang)} n’a pas dit aux autres`, `What ${nameOf(sore, lang)} did not tell the others`)}</h2></div><Say who={sore} text={thought(evening, sore, lang)!} lang={lang} mood={mood[sore]} think /></div>}
 
     {total && apart && <div class="p c6"><div class="cap"><h2>{t("Le classement", "The ranking")}</h2><p>{t("Les cinq IA, plus deux trouble-fête sans adversaire, depuis le début. À droite, les frais payés.", "The five AIs, plus two troublemakers with no opponent, since the start. On the right, fees paid.")}</p></div>

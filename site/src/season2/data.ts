@@ -31,7 +31,7 @@ export interface Session {
   /** what each account ordered that evening, and what happened to it since the session before */
   orders: Act[]; since: Act[]; board: Board | null;
 }
-export interface Score { week: number; day: string; week_score: Record<string, number>; season_score: Record<string, number>; duels: Record<string, string | null>; ranking: string[]; forfeit: { first: string; last: string } }
+export interface Score { week: number; day: string; week_score: Record<string, number>; season_score: Record<string, number>; duels: Record<string, string | null>; ranking: string[]; /** everyone level on that place, before the rules choose one */ first?: string[]; last?: string[]; forfeit: { first: string; last: string } }
 export interface Week { n: number; slug: string; days: string[]; sessions: Session[]; score: Score | null; acts: Act[]; /** the books when the week was judged */ board: Board | null; /** day by day, from the start to the day it was judged */ points: Point[]; closes: { before: Record<string, number>; after: Record<string, number> }; /** divided this week: their two closes are not in the same unit */ divided: string[]; fees: Record<string, number>; bio: Bio | null }
 /** What each account has gained since the start, in percent, at the end of a weekday. */
 export interface Point { day: string; values: Record<string, number> }

@@ -14,7 +14,7 @@ html.comic{-webkit-text-size-adjust:100%;color-scheme:light dark}
 .comic main{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .p{background:var(--p);color:#111;border:3px solid var(--l);padding:12px;min-width:0}
 .comic h1{font-size:clamp(26px,7.1vw,62px)}.sub{margin-top:4px;font-size:15px;line-height:1.35}
-.comic .fight{padding:0}.tally{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:7px 10px;border-bottom:3px solid var(--l)}
+.comic .fight{padding:0;display:grid;grid-template-rows:auto;grid-auto-rows:1fr}.tally{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:7px 10px;border-bottom:3px solid var(--l)}
 .tally strong{font-size:18px;font-weight:800}.tally span{font-size:14px;color:var(--m);text-align:right}
 .duel{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1fr) 44px;gap:9px;align-items:center;padding:3px 8px 0;border-bottom:2px solid var(--l)}.duel:last-child{border:0}
 .duel>div:nth-child(3){text-align:right}.duel>span{align-self:end}.duel>span:last-child{align-self:center;padding-bottom:3px}
@@ -31,7 +31,7 @@ html.comic{-webkit-text-size-adjust:100%;color-scheme:light dark}
 .best{padding:8px 8px 0}.best .b{font-size:15.5px;font-weight:600;line-height:1.3;padding:7px 11px;margin-bottom:8px}.best .say{grid-template-columns:92px minmax(0,1fr);gap:14px}
 .cap{font-size:15px;margin-bottom:12px}.cap h2,.cap h3{font-size:25px;margin-bottom:4px}
 .head{padding:26px 0 2px}.head h2{font-size:32px}.head p{margin-top:4px;max-width:44em}.more{font-weight:700;display:inline-block;padding:6px 0}
-.mute{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+.mute{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0;max-width:440px}
 .cast{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.cast article{display:grid;grid-template-columns:78px minmax(0,1fr) 70px;gap:8px 8px;align-items:center;align-content:start}
 .cast h3{font-size:20px;text-align:center}.cast small{display:block;line-height:1.2;font-size:15px;font-weight:500}.cast p{grid-column:1/-1;font-size:15.5px;line-height:1.38}.duo h3{font-size:17px}
 .rank li{display:grid;grid-template-columns:16px 36px minmax(0,1fr) auto auto;gap:7px;align-items:center;padding:4px 0 0;border-top:2px solid #111}.rank li:first-child{border:0}.rank .f{font-size:14px;color:var(--m);width:62px;text-align:right}

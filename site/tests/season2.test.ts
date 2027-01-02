@@ -178,6 +178,9 @@ describe("words", () => {
     expect(pct(-2.5, "fr")).toBe("−2,50\u00a0%");
     expect(ty("l'or : 10 000 $ ?", "fr")).toBe("l’or\u00a0: 10\u202f000\u00a0$\u00a0?");
     expect(ty("à -1.90% et -2.5 %", "fr")).toBe("à −1,90\u00a0% et −2,5\u00a0%");
+    // Seen on 1 January 2027: a translation kept the English way of writing an amount.
+    expect(ty("Pour $14.00, $3,900 et $1,234.50.", "fr")).toBe("Pour 14,00\u00a0$, 3\u202f900\u00a0$ et 1\u202f234,50\u00a0$.");
+    expect(ty("For $14.00.", "en")).toBe("For $14.00.");
     expect(span("2027-02-01", "2027-02-05", "fr")).toBe("du 1er au 5 février");
     expect(span("2027-03-29", "2027-04-02", "en")).toBe("29 March to 2 April");
   });
@@ -222,6 +225,15 @@ describe("the charts of the newspaper", () => {
 });
 
 describe("The Fictional Times", () => {
+  it("says who is level with the first, and which evening was missed", () => {
+    const w = trial.weeks[0], score = { ...w.score!, first: ["frenchie", "pincher"], last: ["sharp"], forfeit: { first: "frenchie", last: "sharp" } };
+    const sessions = [{ ...w.sessions[0], status: "missed" as const }, ...w.sessions.slice(1)];
+    const e = edition(trial, { ...w, score, sessions }, "fr");
+    expect(e.lead[0]).toContain("à égalité avec La Pince, que le règlement départage");
+    expect(e.lead[0].match(/égalité/g)).toHaveLength(1);
+    expect(e.notices.join(" ")).toContain("Séance du 14 décembre manquée");
+    expect(edition(trial, w, "fr").lead[0]).not.toContain("égalité");
+  });
   it("prints the ledger’s figures, in both languages, whatever the result", () => {
     const w = trial.weeks[0];
     for (const l of LANGS) {
